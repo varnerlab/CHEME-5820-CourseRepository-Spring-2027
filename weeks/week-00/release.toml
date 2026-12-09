@@ -1,0 +1,21 @@
+schema_version = 2
+week = 0
+version = "1.0"
+status = "ready"
+title = "Course setup and system check"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "W0a/CHEME-5820-W0a-Onboarding-SystemCheck-Spring-2027.ipynb",
+]
+supporting_notebooks = []
+datasets = []
+student_paths = ["README.md", "release.toml", "W0a"]
+instructor_only_paths = [
+  "../../instructor/validation/week-00",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-00/runtests.jl"
+external_packages_required = true
+network_required = false
