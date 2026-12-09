@@ -129,4 +129,81 @@ function cluster(data::Array{<:Number,2}, algorithm::T; d = Euclidean(), verbose
     # call the _cluster(...) method for the type of algorithm -
     return _cluster(data, algorithm; d = d, verbose = verbose, tmpdir = tmpdir);
 end
+
+"""
+    cluster_with_restarts(data::Array{<:Number,2}, K::Int; number_of_restarts::Int = 10,
+        maxiter::Int = 1000, ϵ::Float64 = 1e-6, d = Euclidean()) -> NamedTuple
+
+Run naive K-means from several starts and keep the run with the lowest energy. Each start places
+the `K` centroids on `K` different rows of `data`, drawn at random, so that no cluster starts empty.
+The energy of a run is the sum, over all points, of the squared distance `d(point, centroid)^2` to
+the centroid of the point's cluster. Call `Random.seed!(...)` first to get the same result on every
+laptop.
+
+### Arguments
+- `data::Array{<:Number,2}`: the data matrix, one point per row.
+- `K::Int`: the number of clusters, from `1` to the number of rows.
+- `number_of_restarts::Int = 10`: the number of K-means runs, at least `1`.
+- `maxiter::Int = 1000`: the maximum number of iterations of each run.
+- `ϵ::Float64 = 1e-6`: the tolerance of each run (see `cluster(...)`).
+- `d = Euclidean()`: the distance function, called as `d(a, b)`.
+
+### Returns
+- `NamedTuple`: `assignments` (the cluster of each point), `centroids` (a `Dict` from cluster number
+  to centroid), and `energy` (the energy of the kept run).
+
+### Throws
+- `ArgumentError`: when `K` is outside `1` to the number of rows, or `number_of_restarts` is below `1`.
+
+### Example
+```julia
+Random.seed!(1234); # the starts are drawn at random
+result = cluster_with_restarts(X, 3);
+result.assignments # the cluster of each row of X
+```
+"""
+function cluster_with_restarts(data::Array{<:Number,2}, K::Int; number_of_restarts::Int = 10,
+    maxiter::Int = 1000, ϵ::Float64 = 1e-6, d = Euclidean())::NamedTuple
+
+    # check the arguments -
+    (number_of_points, dimension) = size(data);
+    if K < 1 || K > number_of_points
+        throw(ArgumentError("K must be from 1 to the number of rows of data ($(number_of_points)); got $(K)"));
+    end
+    if number_of_restarts < 1
+        throw(ArgumentError("number_of_restarts must be at least 1; got $(number_of_restarts)"));
+    end
+
+    # initialize -
+    best_result = nothing;
+    best_energy = Inf;
+
+    # run K-means from each start, and keep the run with the lowest energy -
+    for restart ∈ 1:number_of_restarts
+
+        # build a model, then move its centroids onto K different rows of the data -
+        model = build(MyNaiveKMeansClusteringAlgorithm, (K = K, maxiter = maxiter, dimension = dimension,
+            number_of_points = number_of_points, ϵ = ϵ, scale_factor = 1.0));
+        rows = randperm(number_of_points)[1:K]; # K different rows, drawn at random
+        for k ∈ 1:K
+            model.centroids[k] = Float64.(data[rows[k], :]);
+        end
+
+        # run K-means, then compute the energy of the result -
+        result = cluster(data, model; d = d);
+        energy = 0.0;
+        for i ∈ 1:number_of_points
+            centroid = result.centroids[result.assignments[i]];
+            energy += d(data[i, :], centroid)^2;
+        end
+
+        # keep this run when its energy is the lowest so far -
+        if energy < best_energy
+            best_energy = energy;
+            best_result = result;
+        end
+    end
+
+    return (assignments = best_result.assignments, centroids = best_result.centroids, energy = best_energy);
+end
 # --- PUBLIC API ABOVE HERE --------------------------------------------------------------------------------------- #

@@ -132,6 +132,7 @@ export MyKNNClassificationModel, MyWeightedKernelizedKNNClassificationModel; # K
 export MySoftmaxRegressionClassificationModel; # softmax regression (week 3)
 export MyAbstractUnsupervisedClusteringAlgorithm, MyNaiveKMeansClusteringAlgorithm; # K-means (weeks 1 and 2)
 export cluster; # group the rows of a data matrix with K-means
+export cluster_with_restarts; # K-means from several starts on data points, keeping the lowest energy
 export logits; # the class scores of a softmax regression model
 # Text records (no course notebook uses these) -
 export MySarcasmRecordModel;
