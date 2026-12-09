@@ -1,0 +1,33 @@
+schema_version = 2
+week = 4
+version = "1.0"
+status = "ready"
+title = "Kernel methods and K-nearest neighbors"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L4a/CHEME-5820-L4a-Lecture-KernelFunctions-Spring-2027.ipynb",
+  "L4b/CHEME-5820-L4b-Lab-KernelRegression-Spring-2027.ipynb",
+  "L4c/CHEME-5820-L4c-Lecture-KNNClassification-Spring-2027.ipynb",
+  "L4d/CHEME-5820-L4d-Lab-KNNBiodegradation-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L4a/CHEME-5820-L4a-Example-FirmSimilarityScores-Spring-2027.ipynb",
+  "L4a/CHEME-5820-L4a-Derivation-CovarianceRedux-Spring-2027.ipynb",
+  "L4a/CHEME-5820-L4a-Advanced-MercerTheorem-Spring-2027.ipynb",
+  "L4c/CHEME-5820-L4c-Example-KernelizedKNN-Spring-2027.ipynb",
+  "L4c/CHEME-5820-L4c-Advanced-ConcentrationOfDistances-Spring-2027.ipynb",
+]
+datasets = [
+  "data/sp500-daily-vwap-2014-2024.jld2",
+  "L4a/data/Ticker-data.csv",
+]
+student_paths = ["README.md", "release.toml", "data", "L4a", "L4b", "L4c", "L4d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-04",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-04/runtests.jl"
+external_packages_required = true
+network_required = false

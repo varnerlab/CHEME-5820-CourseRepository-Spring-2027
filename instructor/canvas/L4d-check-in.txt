@@ -1,0 +1,21 @@
+INSTRUCTOR-FACING CANVAS COPY: L4d lab check-in
+
+Set up this check-in with the steps in instructor/canvas/CHECK-IN-TEMPLATE.txt.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L4d <session code> <report .csv>
+
+Title:
+L4d Lab Check-in: K-Nearest Neighbors Classification of a QSAR Chemical Compound Dataset
+
+Student instructions:
+Type the session code on the board to open this check-in. Answer the three discussion
+activities from today's lab, name your partner, and type the check-in number that the
+last cell of the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Predict: Before the sweep in Task 3, how did you predict the test accuracy would change as K grows from 1 to 843 at gamma = 0.5: rise, fall, or rise and then fall? Why?
+2. Check: What is the best test accuracy in knn_sweep_results, and which K and gamma give it? How does the accuracy in accuracy_by_K change as K grows at gamma = 0.5, and was your prediction right?
+3. Explain: In two or three sentences, why can weighting each neighbor by its kernel similarity change the vote, compared with a vote in which each of the K neighbors counts once?
+4. Who did you work with?
+5. Check-in number: type the number that the last cell of the lab printed.
