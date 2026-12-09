@@ -404,7 +404,7 @@ end
     mutable struct MyLogisticRegressionClassificationModel <: AbstractClassificationAlgorithm
 
 The settings of a logistic regression classifier that `learn(X, y, model)` in Binary.jl trains
-by gradient descent. No course notebook uses this type.
+by gradient descent. The CHEME 5820 L3b lab trains its ten one-versus-rest classifiers with this type.
 
 Each label is `-1` or `+1`. In each pass, `learn` adds up the gradient of the loss `L` over all
 training examples. It estimates each partial derivative by a forward difference with step `h`:
