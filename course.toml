@@ -1,0 +1,5 @@
+# Course identity. scripts/build_week.py and docs/make.jl read this file.
+number = "5820"
+title = "CHEME 5820"
+term = "Spring 2027"
+repository = "varnerlab/CHEME-5820-CourseRepository-Spring-2027"
