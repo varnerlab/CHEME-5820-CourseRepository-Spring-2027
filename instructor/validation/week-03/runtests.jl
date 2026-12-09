@@ -21,6 +21,8 @@ const L3A_EXAMPLE = run_notebook(joinpath(WEEK03, "L3a", "CHEME-5820-L3a-Example
 const L3B = run_notebook(joinpath(WEEK03, "L3b", "CHEME-5820-L3b-Lab-SoftmaxVersusOneVersusRest-Spring-2027.ipynb");
     substitutions = CHECKIN, preload = [L3B_SOLUTION])
 const L3B_NUMBER = L3B.checkin_number(4821)
+const L3C_LECTURE = run_notebook(joinpath(WEEK03, "L3c", "CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb"))
+const L3C_EXAMPLE = run_notebook(joinpath(WEEK03, "L3c", "CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb"))
 
 @testset "L3a softmax regression example" begin
     @test L3A_EXAMPLE.test_accuracy > 0.85
@@ -87,6 +89,12 @@ end
     data = load(joinpath(WEEK03, "data", "mnist-digits-1000.jld2"))
     k = findall(data["split"] .== "test")[checkin_case(4821, 2000)]
     @test L3B_NUMBER == round(sum(Float64.(data["images"][:, :, k])) / 784 / 255; digits = 3)
+end
+
+@testset "L3c temperature scaling repairs an overconfident model" begin
+    @test L3C_EXAMPLE.fitted_temperature > 1.0 # the model is overconfident
+    @test L3C_EXAMPLE.ece_after < L3C_EXAMPLE.ece_before
+    @test L3C_EXAMPLE.accuracy_after == L3C_EXAMPLE.accuracy_before # the predicted classes do not change
 end
 
 @testset "week 3 names this course and term" begin
