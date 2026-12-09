@@ -1,0 +1,33 @@
+INSTRUCTOR-FACING CANVAS COPY: lab check-in template
+
+Copy this file to instructor/canvas/L{n}{x}-check-in.txt for each lab, and fill in the
+three discussion activities from the lab notebook. Canvas does not import this file, so
+enter the check-in by hand:
+
+1. In Canvas, go to Quizzes > + Quiz (Classic Quizzes). Set Quiz Type to "Graded Survey"
+   with 1 point, so that a student receives full credit for submitting.
+2. Copy the title and the student instructions below into the quiz details.
+3. Under Options, check "Require an access code" and type the session code: a number
+   from 1000 to 9999 that you choose for this lab session. Do not write the code in
+   this file or anywhere else in the repository.
+4. Set "Available from" to the start of the lab session and "Until" to its end.
+5. Add the five questions below as Essay questions.
+6. Publish the check-in and add it to the week's module.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L{n}{x} <session code> <report .csv>
+
+Title:
+L{n}{x} Lab Check-in: {lab title}
+
+Student instructions:
+Type the session code on the board to open this check-in. Answer the three discussion
+activities from today's lab, name your partner, and type the check-in number that the
+last cell of the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Predict: {the question of the lab's first discussion activity}
+2. Check: {the question of the lab's second discussion activity}
+3. Explain: {the question of the lab's third discussion activity}
+4. Who did you work with?
+5. Check-in number: type the number that the last cell of the lab printed.

@@ -76,6 +76,7 @@ include("Online.jl"); # play(...) for the weighted majority algorithm (week 10, 
 include("QLearning.jl"); # solve(...) for the Q-learning agent (week 12)
 include("Hopfield.jl"); # recover(...) for Hopfield networks
 include("Indifference.jl"); # evaluate and indifference for linear utility functions
+include("CheckIn.jl"); # checkin_case: picks one case of a lab's data from the session code (lab check-ins)
 # ----------------------------------------------------------------------------------------------- #
 
 # Exports. `export name` lets a notebook write `name` instead of
@@ -254,6 +255,9 @@ export play; # play the weighted majority algorithm (L10b) or a zero-sum game
 # Utility functions (Indifference.jl) -
 export evaluate; # the utility of a basket of goods
 export indifference; # points of equal utility (an indifference curve)
+
+# Lab check-ins (CheckIn.jl) -
+export checkin_case; # picks one case of a lab's data from the session code
 
 # social-graph market methods -
 # A market of traders on a social graph (week 16, L16a, SocialMarket.jl) -
