@@ -1,8 +1,8 @@
-# Student code for the L3d lab. Complete the TODO steps in the six functions reliability_table(...),
-# expected_calibration_error(...), log_loss(...), brier_score(...), fit_temperature(...), and
-# minimum_expected_cost_decision(...). The function softmax(...) is complete, and your fit_temperature(...)
-# calls softmax(...). Save this file, then rerun the setup cell of the notebook to load your changes. The test
-# cells of the notebook check your functions.
+# Student code for the L3d lab. Complete the TODO steps in the six functions
+# reliability_table(...), expected_calibration_error(...), log_loss(...), brier_score(...),
+# fit_temperature(...), and minimum_expected_cost_decision(...). The function softmax(...) is
+# complete, and your fit_temperature(...) calls softmax(...). Save this file, then rerun the setup
+# cell of the notebook to load your changes. The test cells of the notebook check your functions.
 
 module L3dCalibration
 
