@@ -1,0 +1,68 @@
+# Shared notebook runner for the weekly validation suites.
+#
+# Each week's runtests.jl calls run_notebook to execute a notebook's code cells in order,
+# the way a student runs them in VS Code, and then tests the variables the notebook made.
+
+import JSON  # reads the notebook file
+import REPL  # REPL.softscope applies Jupyter's scoping rules to each cell
+
+# Plots draw without a display window during validation -
+ENV["GKSwstype"] = "100"
+
+"""
+    run_notebook(path; substitutions = Pair{String,String}[], preload = String[]) -> Module
+
+Run the code cells of the notebook at `path`, in order, inside a new module, and return that
+module so that a test can read the notebook's variables, for example `workspace.total`.
+
+Arguments:
+- `path::AbstractString`: the notebook file (`.ipynb`).
+- `substitutions::Vector{Pair{String,String}}`: text replacements applied to every code cell before
+  it runs, for example `["session_code = 0" => "session_code = 4821"]`. A left side that matches
+  no code cell throws an `ArgumentError`, so that a renamed variable cannot skip a substitution.
+- `preload::Vector{String}`: files included into the module before the first cell runs. A lab's
+  validation preloads `src/Compute-solution.jl`, so that the lab's `Include.jl` skips the student file.
+
+Returns:
+- `Module`: the module that holds every variable the notebook defined.
+"""
+function run_notebook(path::AbstractString;
+    substitutions::Vector{Pair{String,String}} = Pair{String,String}[],
+    preload::Vector{String} = String[])::Module
+
+    # Read the code cells and apply the substitutions -
+    notebook = JSON.parsefile(path)
+    sources = String[]
+    for cell in notebook["cells"]
+        if cell["cell_type"] == "code"
+            push!(sources, join(cell["source"]))
+        end
+    end
+    for (old_text, new_text) in substitutions
+        matched = false
+        for index in eachindex(sources)
+            if occursin(old_text, sources[index])
+                sources[index] = replace(sources[index], old_text => new_text)
+                matched = true
+            end
+        end
+        if matched == false
+            throw(ArgumentError("the substitution \"$(old_text)\" matches no code cell of $(basename(path))"))
+        end
+    end
+
+    # Make a fresh module with its own include, so that a cell's include(...) resolves files
+    # relative to the notebook folder -
+    workspace = Module(:NotebookValidation)
+    Core.eval(workspace, :(include(path::AbstractString) = Base.include(@__MODULE__, path)))
+    for file in preload
+        Base.include(workspace, file)
+    end
+
+    # Run each cell with Jupyter's soft scope, so that a top-level loop can update a global -
+    for (index, source) in enumerate(sources)
+        Base.include_string(REPL.softscope, workspace, source,
+            joinpath(dirname(path), "validation-cell-$(index).jl"))
+    end
+    return workspace
+end
