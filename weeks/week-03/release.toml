@@ -1,0 +1,29 @@
+schema_version = 2
+week = 3
+version = "1.0"
+status = "ready"
+title = "Softmax regression and calibrated decisions"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L3a/CHEME-5820-L3a-Lecture-SoftmaxRegression-Spring-2027.ipynb",
+  "L3b/CHEME-5820-L3b-Lab-SoftmaxVersusOneVersusRest-Spring-2027.ipynb",
+  "L3c/CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb",
+  "L3d/CHEME-5820-L3d-Lab-CalibratedCheckReading-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L3a/CHEME-5820-L3a-Example-SoftmaxDigits-Spring-2027.ipynb",
+  "L3c/CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb",
+]
+datasets = [
+  "data/mnist-digits-1000.jld2",
+]
+student_paths = ["README.md", "release.toml", "data", "L3a", "L3b", "L3c", "L3d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-03",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-03/runtests.jl"
+external_packages_required = true
+network_required = false

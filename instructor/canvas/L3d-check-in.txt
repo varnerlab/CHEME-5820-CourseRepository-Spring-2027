@@ -1,0 +1,21 @@
+INSTRUCTOR-FACING CANVAS COPY: L3d lab check-in
+
+Set up this check-in with the steps in instructor/canvas/CHECK-IN-TEMPLATE.txt.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L3d <session code> <report .csv>
+
+Title:
+L3d Lab Check-in: Calibrate a Classifier and Make Decisions
+
+Student instructions:
+Type the session code on the board to open this check-in. Answer the three discussion
+activities from today's lab, name your partner, and type the check-in number that the
+last cell of the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Predict: Before you drew the reliability diagram, did you predict that the trained model is overconfident or underconfident? Why?
+2. Check: What are the expected calibration errors of the test digits before and after temperature scaling, and what is the fitted temperature? Use the calibration table of Task 5.
+3. Explain: In two or three sentences, why does temperature scaling leave the test accuracy unchanged, but change how many digits go to the clerk?
+4. Who did you work with?
+5. Check-in number: type the number that the last cell of the lab printed.
