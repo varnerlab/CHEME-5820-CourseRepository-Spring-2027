@@ -31,7 +31,8 @@ TEXT_SUFFIXES = {".ipynb", ".jl", ".md", ".toml", ".csv", ".txt", ".svg", ".html
                  ".tex", ".py", ".json", ".net", ".edgelist", ".sty", ".yml", ".yaml"}
 VERSION = re.compile(r"^(\d+)\.(\d+)$")
 TAG = re.compile(r"^week-(\d{2})\.(\d+)$")
-MEETING_DIR = re.compile(r"^L\d+[a-z]$")
+# Class-meeting folders: L1b, L5c, ... and the week 0 onboarding folder W0a
+MEETING_DIR = re.compile(r"^(L\d+|W0)[a-z]$")
 ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 COURSE_KEYS = ("number", "title", "term", "repository")
 
@@ -236,7 +237,10 @@ notebook has no run buttons, the Jupyter extension is missing or disabled. If a
 package cannot be loaded, confirm that the VS Code terminal is in the top-level
 folder containing `Project.toml` and repeat the setup commands. Bring the exact
 error message to office hours if the problem continues.
-
+"""
+    # Describe the reference solutions only when a lab in this bundle has one -
+    if any(bundle.rglob("*-solution.jl")):
+        content += """
 ## Lab reference solutions
 
 Each file in a lab's `src` folder that you complete has its reference

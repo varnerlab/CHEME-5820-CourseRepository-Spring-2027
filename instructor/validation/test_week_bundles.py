@@ -102,6 +102,26 @@ class WeeklyBundleTests(unittest.TestCase):
             self.assertNotIn("Fall 2026", text)
 
 
+    def test_week_zero_onboarding_folder_is_a_meeting(self):
+        # The release workflow checks the notebooks of the included meetings, so week 0 must list W0a.
+        with tempfile.TemporaryDirectory() as temporary:
+            week = Path(temporary) / "week-00"
+            (week / "W0a").mkdir(parents=True)
+            scope = builder.release_scope({}, week, 0, 0)
+            self.assertEqual(scope["included"], ["W0a"])
+
+    def test_solution_section_appears_only_with_solutions(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            week = _week_with_meetings(root, "L1b", "L1c", "L1d")
+            scope = builder.release_scope({}, week, 1, 0)
+            builder.write_bundle_readme(root, 1, "week-01.0", "Clustering", scope)
+            self.assertNotIn("Lab reference solutions", (root / "README.md").read_text())
+            (week / "L1d" / "Compute-solution.jl").write_text("return 42\n")
+            builder.write_bundle_readme(root, 1, "week-01.0", "Clustering", scope)
+            self.assertIn("Lab reference solutions", (root / "README.md").read_text())
+
+
 def _week_with_meetings(root: Path, *meetings: str) -> Path:
     week = root / "week-06"
     for name in meetings + ("src",):
