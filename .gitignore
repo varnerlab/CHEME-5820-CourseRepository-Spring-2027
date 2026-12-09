@@ -57,6 +57,8 @@ private/
 
 # Instructor scratch copies inside meeting folders; keep them out of student bundles
 weeks/*/*/tmp/
+# Plot frames that the L1c example writes; each run makes them again
+weeks/*/*/frames/
 
 # Lab check-in results hold student names; keep them out of the repository
 *-checked.csv

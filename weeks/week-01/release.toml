@@ -1,0 +1,33 @@
+schema_version = 2
+week = 1
+version = "1.0"
+status = "ready"
+title = "K-means clustering"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L1b/CHEME-5820-L1b-Lab-SetupAndSystemCheck-Spring-2027.ipynb",
+  "L1c/CHEME-5820-L1c-Lecture-KMeans-Spring-2027.ipynb",
+  "L1d/CHEME-5820-L1d-Lab-KMeansHeartFailure-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L1c/CHEME-5820-L1c-Example-KMeansCustomerSpending-Spring-2027.ipynb",
+  "L1c/CHEME-5820-L1c-Advanced-SilhouetteScore-Spring-2027.ipynb",
+  "L1c/CHEME-5820-L1c-Advanced-CHIScore-Spring-2027.ipynb",
+  "L1d/CHEME-5820-L1d-Lab-KMeansHeartFailureSolution-Spring-2027.ipynb",
+  "L1d/CHEME-5820-L1d-Algorithm-KMeans-Spring-2027.ipynb",
+]
+datasets = []
+student_paths = ["README.md", "release.toml", "L1b", "L1c", "L1d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-01",
+  # Output folders that the notebooks write; each Include.jl creates them again on a student's laptop.
+  "L1c/tmp",
+  "L1c/frames",
+  "L1d/tmp",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-01/runtests.jl"
+external_packages_required = true
+network_required = false

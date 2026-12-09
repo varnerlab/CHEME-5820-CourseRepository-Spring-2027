@@ -1,0 +1,19 @@
+INSTRUCTOR-FACING CANVAS COPY: L1b lab check-in
+
+Set up this check-in with the steps in instructor/canvas/CHECK-IN-TEMPLATE.txt. The L1b setup
+lab has no discussion activities, so this check-in has two questions in place of the five.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L1b <session code> <report .csv>
+
+Title:
+L1b Lab Check-in: Setup and System Check
+
+Student instructions:
+Type the session code on the board to open this check-in. Tell us whether the system check at
+the end of the L1b lab passed on your laptop, and type the check-in number that the last cell of
+the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Did the system check at the end of this lab pass on your laptop? If not, paste the first line of the error.
+2. Check-in number: type the number that the last cell of the lab printed.
