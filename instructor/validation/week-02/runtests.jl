@@ -21,6 +21,12 @@ const L2A_EXAMPLE = run_notebook(joinpath(WEEK02, "L2a", "CHEME-5820-L2a-Example
 const L2B = run_notebook(joinpath(WEEK02, "L2b", "CHEME-5820-L2b-Lab-SpectralClustering-Spring-2027.ipynb");
     substitutions = CHECKIN, preload = [L2B_SOLUTION])
 const L2B_NUMBER = L2B.checkin_number(4821)
+const L2C_LECTURE = run_notebook(joinpath(WEEK02, "L2c", "CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb"))
+const L2D_STUDENT = run_notebook(joinpath(WEEK02, "L2d", "CHEME-5820-L2d-Lab-LDAHeartFailure-Spring-2027.ipynb");
+    substitutions = CHECKIN)
+const L2D_SOLUTION = run_notebook(joinpath(WEEK02, "L2d", "CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb");
+    substitutions = CHECKIN)
+const L2D_NUMBER = L2D_STUDENT.checkin_number(4821)
 
 @testset "L2a spectral clustering example" begin
     eigenvalues = L2A_EXAMPLE.eigenvalues
@@ -108,4 +114,38 @@ end
     @test L2B.agreement_table[2, :kmeans] < 1.0 # moons
     @test L2B.agreement_table[2, :spectral] == 1.0 # moons
     @test L2B_NUMBER == round(rings[checkin_case(4821, 300), :x1]; digits = 3)
+end
+
+@testset "L2d LDA lab" begin
+    for lab ∈ (L2D_STUDENT, L2D_SOLUTION)
+        # the LDA direction attains the largest generalized eigenvalue, the maximum of Fisher's criterion -
+        J = (lab.w' * lab.S_b * lab.w) / (lab.w' * lab.S_w * lab.w)
+        @test J ≈ lab.λ̂ rtol = 1e-6
+        @test lab.S_w ≈ transpose(lab.S_w)
+        @test sum(lab.CM_lda) == 299 # every patient is classified once
+        # the table of LDA weights lists every feature, largest weight first -
+        @test nrow(lab.feature_weights) == 12
+        @test issorted(abs.(lab.feature_weights[:, :weight]), rev = true)
+    end
+    @test L2D_STUDENT.CM_lda == L2D_SOLUTION.CM_lda
+    @test L2D_NUMBER == round(MyHeartDiseaseClinicalDataset()[checkin_case(4821, 299), :platelets] / 1000; digits = 3)
+end
+
+@testset "week 2 names this course and term" begin
+    files = String[joinpath(WEEK02, "README.md")]
+    for (root, _, names) in walkdir(WEEK02)
+        for name in names
+            if endswith(name, ".ipynb") || endswith(name, ".jl")
+                push!(files, joinpath(root, name))
+            end
+        end
+    end
+    @test length(files) >= 14
+    for path in files
+        text = read(path, String)
+        @test !occursin("Spring 2026", text)
+        @test !occursin("Spring-2026", text)
+        @test !occursin("pwd()", text)
+        @test !occursin("L3d", text) # the 2026 LDA derivation is now the L2c lecture
+    end
 end

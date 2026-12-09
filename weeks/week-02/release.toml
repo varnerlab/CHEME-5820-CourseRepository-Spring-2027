@@ -1,0 +1,30 @@
+schema_version = 2
+week = 2
+version = "1.0"
+status = "ready"
+title = "Spectral clustering and linear discriminant analysis"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L2a/CHEME-5820-L2a-Lecture-SpectralClustering-Spring-2027.ipynb",
+  "L2b/CHEME-5820-L2b-Lab-SpectralClustering-Spring-2027.ipynb",
+  "L2c/CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb",
+  "L2d/CHEME-5820-L2d-Lab-LDAHeartFailure-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L2a/CHEME-5820-L2a-Example-SpectralClusteringCustomers-Spring-2027.ipynb",
+  "L2d/CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb",
+]
+datasets = [
+  "L2b/data/rings.csv",
+  "L2b/data/moons.csv",
+]
+student_paths = ["README.md", "release.toml", "L2a", "L2b", "L2c", "L2d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-02",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-02/runtests.jl"
+external_packages_required = true
+network_required = false
