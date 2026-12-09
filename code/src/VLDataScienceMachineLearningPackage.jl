@@ -77,6 +77,8 @@ include("QLearning.jl"); # solve(...) for the Q-learning agent (week 12)
 include("Hopfield.jl"); # recover(...) for Hopfield networks
 include("Indifference.jl"); # evaluate and indifference for linear utility functions
 include("CheckIn.jl"); # checkin_case: picks one case of a lab's data from the session code (lab check-ins)
+include("KMeans.jl"); # cluster(...): naive K-means clustering (CHEME 5820 weeks 1 and 2)
+include("Softmax.jl"); # softmax regression: build, learn, logits, and classify (CHEME 5820 week 3)
 # ----------------------------------------------------------------------------------------------- #
 
 # Exports. `export name` lets a notebook write `name` instead of
@@ -92,6 +94,9 @@ export MyKaggleHousingPricesDataset; # house sale prices, as a DataFrame (weeks 
 export MyBanknoteAuthenticationDataset; # genuine and forged banknote measurements, as a DataFrame (week 9)
 export MyEnglishLanguageVocabularyModel; # English words grouped by first letter (week 11, L11b)
 export MyMNISTHandwrittenDigitImageDataset; # images of handwritten digits 0 to 9
+export MyKaggleCustomerSpendingDataset; # mall customers, as a DataFrame (CHEME 5820 L1c, L2a)
+export MyHeartDiseaseClinicalDataset; # heart failure clinical records, as a DataFrame (CHEME 5820 L1d, L2d)
+export MyQSARBiodegradationDataset; # chemical descriptors and biodegradability, as a DataFrame (CHEME 5820 L4d)
 
 # types -
 # Abstract types -
@@ -122,6 +127,12 @@ export AbstractUtilityFunctionType; # utility functions
 export MyLinearProgrammingProblemModel;
 # Classification (week 9) -
 export MyPerceptronClassificationModel, MyLogisticRegressionClassificationModel;
+# Classification and clustering (CHEME 5820 weeks 1 to 4) -
+export MyKNNClassificationModel, MyWeightedKernelizedKNNClassificationModel; # K-nearest neighbors (week 4)
+export MySoftmaxRegressionClassificationModel; # softmax regression (week 3)
+export MyAbstractUnsupervisedClusteringAlgorithm, MyNaiveKMeansClusteringAlgorithm; # K-means (weeks 1 and 2)
+export cluster; # group the rows of a data matrix with K-means
+export logits; # the class scores of a softmax regression model
 # Text records (no course notebook uses these) -
 export MySarcasmRecordModel;
 export MySarcasmRecordCorpusModel;

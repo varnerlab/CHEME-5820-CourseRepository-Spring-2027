@@ -49,7 +49,12 @@
 #   MyLinearProgrammingProblemModel     the data of a linear program: A, b, c, and the bounds [AbstractLinearProgrammingProblemType]
 # Classification (week 9):
 #   MyPerceptronClassificationModel     the perceptron parameters and mistake threshold (L9a, L9b, L9d) [AbstractClassificationAlgorithm]
-#   MyLogisticRegressionClassificationModel  logistic regression settings (no course notebook uses it) [AbstractClassificationAlgorithm]
+#   MyLogisticRegressionClassificationModel  logistic regression settings (CHEME 5820 L3b one-versus-rest) [AbstractClassificationAlgorithm]
+# Classification and clustering added for CHEME 5820 Spring 2027:
+#   MyKNNClassificationModel            K-nearest neighbors with a distance function (week 4) [AbstractClassificationAlgorithm]
+#   MyWeightedKernelizedKNNClassificationModel  K-nearest neighbors weighted by a kernel (week 4) [AbstractClassificationAlgorithm]
+#   MySoftmaxRegressionClassificationModel  softmax regression for K classes (week 3) [AbstractClassificationAlgorithm]
+#   MyNaiveKMeansClusteringAlgorithm    K-means clustering (weeks 1 and 2) [MyAbstractUnsupervisedClusteringAlgorithm]
 # Graphs (weeks 4 and 5):
 #   MyGraphNodeModel                    one node of a graph [AbstractGraphNodeModel]
 #   MyGraphEdgeModel                    one edge of a graph, read from an edge file [AbstractGraphEdgeModel]
@@ -218,13 +223,14 @@ abstract type AbstractFixedStepAlgorithm end
 """
     abstract type AbstractClassificationAlgorithm end
 
-The family of binary classifiers: models that sort each example into one of two classes,
-labeled `-1` and `+1`.
+The family of classifiers: models that sort each example into one of several classes.
 
-The members are [`MyPerceptronClassificationModel`](@ref) and
-[`MyLogisticRegressionClassificationModel`](@ref). The functions [`learn`](@ref) and
-[`classify`](@ref) in Binary.jl accept any member of this family and run the method written for
-that member (week 9).
+The binary members, with labels `-1` and `+1`, are [`MyPerceptronClassificationModel`](@ref) and
+[`MyLogisticRegressionClassificationModel`](@ref). The K-nearest neighbors members,
+[`MyKNNClassificationModel`](@ref) and [`MyWeightedKernelizedKNNClassificationModel`](@ref), accept
+any integer labels. The softmax member, [`MySoftmaxRegressionClassificationModel`](@ref), uses the
+labels `1` to `K`. The functions [`learn`](@ref) and [`classify`](@ref) accept any member of this
+family and run the method written for that member.
 """
 abstract type AbstractClassificationAlgorithm end
 
@@ -438,6 +444,156 @@ mutable struct MyLogisticRegressionClassificationModel <: AbstractClassification
 
     # empty constructor: new() makes a model with no fields set; build(...) in Factory.jl fills them in -
     MyLogisticRegressionClassificationModel() = new();
+end
+
+"""
+    mutable struct MyKNNClassificationModel <: AbstractClassificationAlgorithm
+
+A K-nearest neighbors (KNN) classifier, used in CHEME 5820 week 4 (L4c and L4d). The model stores
+the training data. To classify a test vector, `classify(test, model)` in Binary.jl computes the
+distance `d(test, x)` to every training example `x`, takes the `K` examples with the smallest
+distances, and returns the label that appears most often among them.
+
+### Fields
+- `K::Int64`: the number of neighbors that vote.
+- `d::Function`: the distance function, called as `d(a, b)` for two feature vectors. A smaller
+  value means more alike.
+- `X::Matrix{Float64}`: the training features, one example per row.
+- `y::Vector{Int64}`: the label of each training example.
+
+### How to create one
+Call `build(MyKNNClassificationModel, (K = ..., features = ..., labels = ..., d = ...))`, defined
+in Factory.jl. The key for `X` is `features`, and the key for `y` is `labels`.
+"""
+mutable struct MyKNNClassificationModel <: AbstractClassificationAlgorithm
+
+    # data -
+    K::Int64; # number of neighbors that vote
+    d::Function; # distance function, called as d(a, b); smaller means more alike
+    X::Matrix{Float64}; # training features, one example per row
+    y::Vector{Int64}; # training labels
+
+    # empty constructor: new() makes a model with no fields set; build(...) in Factory.jl fills them in -
+    MyKNNClassificationModel() = new();
+end
+
+"""
+    mutable struct MyWeightedKernelizedKNNClassificationModel <: AbstractClassificationAlgorithm
+
+A weighted kernelized K-nearest neighbors classifier, used in CHEME 5820 week 4 (L4c and L4d).
+The model measures how alike two feature vectors are with a kernel (similarity) function `k`. To
+classify a test vector, `classify(test, model)` in Binary.jl takes the `K` training examples with
+the largest similarity `k(test, x)`, adds up the similarities of the neighbors in each class, and
+returns the class with the largest sum.
+
+### Fields
+- `K::Int64`: the number of neighbors that vote.
+- `k::Function`: the kernel function, called as `k(a, b)` for two feature vectors. A larger value
+  means more alike.
+- `X::Matrix{Float64}`: the training features, one example per row.
+- `y::Vector{Int64}`: the label of each training example.
+
+### How to create one
+Call `build(MyWeightedKernelizedKNNClassificationModel, (K = ..., features = ..., labels = ..., k = ...))`,
+defined in Factory.jl.
+"""
+mutable struct MyWeightedKernelizedKNNClassificationModel <: AbstractClassificationAlgorithm
+
+    # data -
+    K::Int64; # number of neighbors that vote
+    k::Function; # kernel (similarity) function, called as k(a, b); larger means more alike
+    X::Matrix{Float64}; # training features, one example per row
+    y::Vector{Int64}; # training labels
+
+    # empty constructor: new() makes a model with no fields set; build(...) in Factory.jl fills them in -
+    MyWeightedKernelizedKNNClassificationModel() = new();
+end
+
+"""
+    mutable struct MySoftmaxRegressionClassificationModel <: AbstractClassificationAlgorithm
+
+A softmax (multinomial logistic) regression classifier for `K` classes, used in CHEME 5820 week 3
+(L3a to L3d). The classes are labeled `1` to `K`. For a feature vector `x` with `d` entries, the
+model computes one score (logit) per class, `zⱼ = W[j, 1:d]ᵀx + W[j, d + 1]`, and the probability
+of class `j` is the softmax `exp(zⱼ) / Σₖ exp(zₖ)`.
+
+The function `learn(X, labels, model)` in Softmax.jl fits `W` by minibatch stochastic gradient
+descent on the average cross-entropy loss, plus the L2 penalty `(λ/2)⋅‖W‖²` on every column of `W`
+except the last (bias) column.
+
+### Fields
+- `W::Matrix{Float64}`: the `K × (d + 1)` parameter matrix. Row `j` holds the feature weights of
+  class `j`, and the last column holds the biases.
+- `learning_rate::Float64`: the step size of each gradient update.
+- `λ::Float64`: the L2 regularization weight.
+- `maxiter::Int64`: the number of passes (epochs) through the training data.
+- `batchsize::Int64`: the number of examples in each minibatch.
+- `seed::Int64`: the seed of the random number generator that shuffles the examples, so that the
+  same seed gives the same model on every computer.
+
+### How to create one
+Call `build(MySoftmaxRegressionClassificationModel, (number_of_features = ..., number_of_classes = ...,
+learning_rate = ..., λ = ..., maxiter = ..., batchsize = ..., seed = ...))`, defined in Softmax.jl.
+"""
+mutable struct MySoftmaxRegressionClassificationModel <: AbstractClassificationAlgorithm
+
+    # data -
+    W::Matrix{Float64}; # K × (d + 1) parameters: feature weights, then the bias column
+    learning_rate::Float64; # step size of each gradient update
+    λ::Float64; # L2 regularization weight (not applied to the bias column)
+    maxiter::Int64; # number of passes through the training data
+    batchsize::Int64; # number of examples in each minibatch
+    seed::Int64; # seed of the random number generator that shuffles the examples
+
+    # empty constructor: new() makes a model with no fields set; build(...) fills them in -
+    MySoftmaxRegressionClassificationModel() = new();
+end
+
+"""
+    abstract type MyAbstractUnsupervisedClusteringAlgorithm end
+
+The family of clustering algorithms, which group unlabeled data. The function `cluster(...)` in
+KMeans.jl accepts any member of this family. The one member is
+[`MyNaiveKMeansClusteringAlgorithm`](@ref) (CHEME 5820 weeks 1 and 2).
+"""
+abstract type MyAbstractUnsupervisedClusteringAlgorithm end
+
+"""
+    mutable struct MyNaiveKMeansClusteringAlgorithm <: MyAbstractUnsupervisedClusteringAlgorithm
+
+The settings and the state of the naive K-means (Lloyd's) algorithm, used in CHEME 5820 week 1
+(L1c and L1d) and week 2 (L2a). The function `cluster(X, model)` in KMeans.jl alternates two steps:
+assign each point to its nearest centroid, then move each centroid to the mean of its points.
+
+### Fields
+- `K::Int64`: the number of clusters.
+- `centroids::Dict{Int64, Vector{Float64}}`: the centroid of each cluster, keyed by the cluster
+  number `1` to `K`.
+- `assignments::Vector{Int64}`: the cluster of each data point.
+- `ϵ::Float64`: the convergence tolerance. The algorithm stops when the assignments change by at
+  most `ϵ`, measured with the distance function passed to `cluster(...)`.
+- `maxiter::Int64`: the largest number of iterations.
+- `dimension::Int64`: the number of features of each data point.
+- `number_of_points::Int64`: the number of data points.
+
+### How to create one
+Call `build(MyNaiveKMeansClusteringAlgorithm, (maxiter = ..., dimension = ..., number_of_points = ...,
+K = ..., ϵ = ..., scale_factor = ...))`, defined in Factory.jl. The build draws random starting
+centroids, so call `Random.seed!(...)` first to get the same clusters on every computer.
+"""
+mutable struct MyNaiveKMeansClusteringAlgorithm <: MyAbstractUnsupervisedClusteringAlgorithm
+
+    # data -
+    K::Int64; # number of clusters
+    centroids::Dict{Int64, Vector{Float64}}; # cluster centroids, keyed by cluster number
+    assignments::Vector{Int64}; # cluster of each data point
+    ϵ::Float64; # convergence tolerance on the change in the assignments
+    maxiter::Int64; # largest number of iterations
+    dimension::Int64; # number of features of each data point
+    number_of_points::Int64; # number of data points
+
+    # empty constructor: new() makes a model with no fields set; build(...) in Factory.jl fills them in -
+    MyNaiveKMeansClusteringAlgorithm() = new();
 end
 
 """

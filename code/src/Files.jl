@@ -19,6 +19,10 @@
 #                                          [week-07 L7d lab, week-08 L8d lab]
 #   MyBanknoteAuthenticationDataset()      banknote image features and labels, as a DataFrame
 #                                          [week-09 L9a example, week-09 L9d lab]
+#   MyKaggleCustomerSpendingDataset()      mall customers: age, income, and spending score
+#                                          [CHEME 5820 week 1 L1c, week 2 L2a]
+#   MyHeartDiseaseClinicalDataset()        heart failure clinical records [CHEME 5820 L1d, L2d]
+#   MyQSARBiodegradationDataset()          molecular descriptors and biodegradability [CHEME 5820 L4d]
 #   MyEnglishLanguageVocabularyModel()     about 370,000 English words, grouped by first letter
 #                                          [week-11 L11b lab]
 #   MyGraphEdgeModels(...)                 reads an edge-list file into a dictionary of edge models
@@ -245,6 +249,66 @@ The function reads the file `data-banknote-authentication.csv` from `code/src/da
 """
 function MyBanknoteAuthenticationDataset()::DataFrame
     return CSV.read(joinpath(_PATH_TO_DATA, "data-banknote-authentication.csv"), DataFrame) # CSV.read reads the comma-separated file; the second argument, DataFrame, says to return a DataFrame
+end
+
+"""
+    MyKaggleCustomerSpendingDataset() -> DataFrame
+
+Load the mall customer dataset from Kaggle as a DataFrame. The CHEME 5820 week 1 L1c example
+clusters the customers with K-means, and the week 2 L2a example clusters them with spectral
+clustering.
+
+The function reads the file `mall-customers-dataset.csv` from `code/src/data`. The original
+dataset is at
+[Customer data on Kaggle](https://www.kaggle.com/code/heeraldedhia/kmeans-clustering-for-customer-data?select=Mall_Customers.csv).
+
+### Returns
+- `DataFrame`: 200 rows, one per customer, and 5 columns: `id`, `gender` (`"Female"` or `"Male"`),
+  `age` (years), `income` (annual income, thousands of dollars), and `spendingscore` (a score from
+  1 to 100 that the mall assigns from the customer's purchases).
+"""
+function MyKaggleCustomerSpendingDataset()::DataFrame
+    return CSV.read(joinpath(_PATH_TO_DATA, "mall-customers-dataset.csv"), DataFrame) # read the comma-separated file into a DataFrame
+end
+
+"""
+    MyHeartDiseaseClinicalDataset() -> DataFrame
+
+Load the heart failure clinical records dataset as a DataFrame. The CHEME 5820 week 1 L1d lab
+clusters the patients with K-means, and the week 2 L2d lab classifies them with linear
+discriminant analysis.
+
+The function reads the file `heart-failure-clinical-records-dataset.csv` from `code/src/data`.
+The data were published by
+[Chicco and Jurman, BMC Medical Informatics and Decision Making 20, 16 (2020)](https://doi.org/10.1186/s12911-020-1023-5).
+
+### Returns
+- `DataFrame`: 299 rows, one per patient, and 13 columns: `age`, `anaemia`,
+  `creatinine_phosphokinase`, `diabetes`, `ejection_fraction`, `high_blood_pressure`, `platelets`,
+  `serum_creatinine`, `serum_sodium`, `sex`, `smoking`, `time` (the follow-up period, in days), and
+  `death_event` (`1` when the patient died during the follow-up period, `0` otherwise).
+"""
+function MyHeartDiseaseClinicalDataset()::DataFrame
+    return CSV.read(joinpath(_PATH_TO_DATA, "heart-failure-clinical-records-dataset.csv"), DataFrame) # read the comma-separated file into a DataFrame
+end
+
+"""
+    MyQSARBiodegradationDataset() -> DataFrame
+
+Load the QSAR biodegradation dataset as a DataFrame. Each row describes one chemical with 41
+molecular descriptors, and the label says whether the chemical is readily biodegradable. The
+CHEME 5820 week 4 L4d lab classifies the chemicals with K-nearest neighbors.
+
+The function reads the file `qsar-biodegradation-dataset.csv` from `code/src/data`. The original
+dataset is Mansouri, K., Ringsted, T., Ballabio, D., Todeschini, R., and Consonni, V. (2013),
+[QSAR biodegradation, UCI Machine Learning Repository](https://doi.org/10.24432/C5H60M).
+
+### Returns
+- `DataFrame`: 1055 rows, one per chemical, and 42 columns: the descriptors `V1` to `V41`, and
+  `Class` (`1` or `2`; the L4d lab gives their meaning).
+"""
+function MyQSARBiodegradationDataset()::DataFrame
+    return CSV.read(joinpath(_PATH_TO_DATA, "qsar-biodegradation-dataset.csv"), DataFrame) # read the comma-separated file into a DataFrame
 end
 
 """

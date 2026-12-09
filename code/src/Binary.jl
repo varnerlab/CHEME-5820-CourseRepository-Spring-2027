@@ -14,7 +14,7 @@
 # Public functions:
 #   learn(features, labels, algorithm; ...)   trains a Perceptron or a logistic regression model
 #   classify(features, algorithm)             labels (Perceptron) or scores (logistic regression) each example
-#   classify(test, algorithm; reverse)        the one-example form; it always fails (see its docstring)
+#   classify(test, algorithm; reverse)        labels one example with a K-nearest neighbors model (CHEME 5820 week 4)
 #   confusion(actual, model)                  counts the true/false positives and negatives in a 2 × 2 matrix
 #
 # Private functions:
@@ -22,7 +22,9 @@
 #   _count_mistakes(features, labels, β)      counts the examples on the wrong side of the boundary, or on it
 #   _learn(...)                               the Perceptron (with the optional pocket rule) and the
 #                                             logistic regression training loops
-#   _classify(...)                            the Perceptron labels and the logistic regression probabilities
+#   _classify(...)                            the Perceptron labels, the logistic regression probabilities,
+#                                             and the K-nearest neighbors votes
+#   _vote(neighbor_labels, weights)           the label with the largest total vote among the neighbors
 #
 # No function in this file draws random numbers.
 # ------------------------------------------------------------------------------------------------ #
@@ -346,6 +348,118 @@ function _classify(features::Array{<:Number,2}, algorithm::MyLogisticRegressionC
     return labels;
 end
 
+"""
+    _vote(neighbor_labels::Vector{Int64}, weights::Vector{Float64}) -> Int64
+
+Return the label with the largest total weight among the neighbors. The neighbors come in order,
+nearest first. When two labels tie, the label of the nearer neighbor wins, because a later label
+replaces the leader only with a strictly larger total.
+
+### Arguments
+- `neighbor_labels::Vector{Int64}`: the label of each neighbor, nearest first.
+- `weights::Vector{Float64}`: the weight of each neighbor's vote (`1.0` for an unweighted vote).
+
+### Returns
+- `Int64`: the winning label.
+"""
+function _vote(neighbor_labels::Vector{Int64}, weights::Vector{Float64})::Int64
+
+    # add up the weight of each label -
+    totals = Dict{Int64, Float64}();
+    for i ∈ eachindex(neighbor_labels)
+        label = neighbor_labels[i];
+        if haskey(totals, label) == false
+            totals[label] = 0.0;
+        end
+        totals[label] += weights[i];
+    end
+
+    # pick the label with the largest total, visiting the labels nearest first -
+    winner = neighbor_labels[1];
+    for label ∈ neighbor_labels
+        if totals[label] > totals[winner]
+            winner = label;
+        end
+    end
+    return winner;
+end
+
+"""
+    _classify(test::Array{<:Number,1}, algorithm::MyKNNClassificationModel; reverse::Bool = false) -> Int64
+
+Classify one test vector with K-nearest neighbors. The method computes the distance
+`algorithm.d(test, x)` to every training example `x`, sorts the distances, and returns the label
+that appears most often among the first `K` examples.
+
+### Arguments
+- `test::Array{<:Number,1}`: the feature vector to classify.
+- `algorithm::MyKNNClassificationModel`: the model, holding the training data.
+- `reverse::Bool = false`: `false` sorts from the smallest value up, which picks the nearest
+  neighbors when `d` is a distance. Pass `true` when `d` is a similarity, where larger means more alike.
+
+### Returns
+- `Int64`: the predicted label.
+"""
+function _classify(test::Array{<:Number,1}, algorithm::MyKNNClassificationModel; reverse::Bool = false)::Int64
+
+    # compute the distance from the test vector to each training example -
+    number_of_examples = size(algorithm.X, 1);
+    distances = zeros(number_of_examples);
+    for i ∈ 1:number_of_examples
+        distances[i] = algorithm.d(test, algorithm.X[i, :]);
+    end
+
+    # the K neighbors, nearest first -
+    sorted_indices = sortperm(distances, rev = reverse);
+    neighbor_labels = zeros(Int64, algorithm.K);
+    for i ∈ 1:algorithm.K
+        neighbor_labels[i] = algorithm.y[sorted_indices[i]];
+    end
+
+    # each neighbor casts one vote -
+    return _vote(neighbor_labels, ones(algorithm.K));
+end
+
+"""
+    _classify(test::Array{<:Number,1}, algorithm::MyWeightedKernelizedKNNClassificationModel; reverse::Bool = true) -> Int64
+
+Classify one test vector with weighted kernelized K-nearest neighbors. The method computes the
+similarity `algorithm.k(test, x)` to every training example `x`, takes the `K` most similar
+examples, adds up the similarities of the neighbors in each class, and returns the class with the
+largest sum.
+
+### Arguments
+- `test::Array{<:Number,1}`: the feature vector to classify.
+- `algorithm::MyWeightedKernelizedKNNClassificationModel`: the model, holding the training data.
+- `reverse::Bool = true`: `true` sorts from the largest similarity down, which picks the most
+  similar neighbors.
+
+### Returns
+- `Int64`: the predicted label.
+"""
+function _classify(test::Array{<:Number,1}, algorithm::MyWeightedKernelizedKNNClassificationModel;
+    reverse::Bool = true)::Int64
+
+    # compute the similarity of the test vector to each training example -
+    number_of_examples = size(algorithm.X, 1);
+    similarity = zeros(number_of_examples);
+    for i ∈ 1:number_of_examples
+        similarity[i] = algorithm.k(test, algorithm.X[i, :]);
+    end
+
+    # the K neighbors, most similar first, and the weight of each vote -
+    sorted_indices = sortperm(similarity, rev = reverse);
+    neighbor_labels = zeros(Int64, algorithm.K);
+    weights = zeros(algorithm.K);
+    for i ∈ 1:algorithm.K
+        neighbor_labels[i] = algorithm.y[sorted_indices[i]];
+        weights[i] = similarity[sorted_indices[i]];
+    end
+
+    # each neighbor's vote is weighted by its similarity -
+    return _vote(neighbor_labels, weights);
+end
+
 # --- PRIVATE API ABOVE HERE -------------------------------------------------------------------------------------- #
 
 # --- PUBLIC API BELOW HERE --------------------------------------------------------------------------------------- #
@@ -428,28 +542,38 @@ end
 
 
 """
-    classify(test::Array{<:Number,1}, algorithm::AbstractClassificationAlgorithm; reverse::Bool = false)
+    classify(test::Array{<:Number,1}, algorithm::AbstractClassificationAlgorithm;
+        reverse::Union{Bool,Nothing} = nothing) -> Int64
 
-Classify one example given as a vector. This method passes `test`, `algorithm`, and the keyword
-`reverse` to `_classify(...)`, but no `_classify(...)` method in this package accepts a vector and
-the `reverse` keyword, so every call stops with a `MethodError`. To classify one example, pass it
-as a one-row matrix to the matrix method, for example `classify(reshape(x, 1, length(x)), model)`.
+Classify one example, given as a vector, with a K-nearest neighbors model (CHEME 5820 week 4).
+This method passes its arguments to the private `_classify(...)` method for the type of `algorithm`.
 
-The earlier documentation described `reverse` as the sort order of the distances in a
-nearest-neighbor (KNN) classifier. This package does not include that classifier.
+Each K-nearest neighbors model has its own default sort order: a `MyKNNClassificationModel` sorts
+its distances from the smallest up, and a `MyWeightedKernelizedKNNClassificationModel` sorts its
+similarities from the largest down. Both defaults pick the nearest neighbors. The keyword `reverse`
+overrides the default only when we pass it, for example `reverse = true` when the function `d` of a
+`MyKNNClassificationModel` is a similarity rather than a distance.
+
+The Perceptron and logistic regression models have no one-example method; pass one example to them
+as a one-row matrix, for example `classify(reshape(x, 1, length(x)), model)`.
 
 ### Arguments
 - `test::Array{<:Number,1}`: the feature vector of one example.
-- `algorithm::AbstractClassificationAlgorithm`: the trained model.
-- `reverse::Bool = false`: passed on to `_classify(...)`.
+- `algorithm::AbstractClassificationAlgorithm`: the K-nearest neighbors model.
+- `reverse::Union{Bool,Nothing} = nothing`: `nothing` keeps the model's default sort order;
+  `true` or `false` sets it.
 
-### Throws
-- `MethodError` on every call, because no matching `_classify(...)` method exists.
+### Returns
+- `Int64`: the predicted label.
 """
-function classify(test::Array{<:Number,1}, algorithm::AbstractClassificationAlgorithm; reverse::Bool = false)
+function classify(test::Array{<:Number,1}, algorithm::AbstractClassificationAlgorithm;
+    reverse::Union{Bool,Nothing} = nothing)
 
-    # call _classify(...) with a vector and the reverse keyword (no such method exists, so this fails) -
-    return _classify(test, algorithm, reverse = reverse);
+    # keep the model's own default sort order unless the caller sets one -
+    if reverse === nothing
+        return _classify(test, algorithm);
+    end
+    return _classify(test, algorithm; reverse = reverse);
 end
 
 

@@ -34,6 +34,9 @@
 #   build(T <: AbstractLinearProgrammingProblemType, data)  stores a linear program: A, b, c, lb, ub
 #   build(MyPerceptronClassificationModel, data)  stores the starting coefficients and the mistake limit
 #   build(MyLogisticRegressionClassificationModel, data)  stores the coefficients and the training settings
+#   build(MyKNNClassificationModel, data)         stores K, the training data, and the distance function (CHEME 5820 week 4)
+#   build(MyWeightedKernelizedKNNClassificationModel, data)  stores K, the training data, and the kernel (CHEME 5820 week 4)
+#   build(MyNaiveKMeansClusteringAlgorithm, data) draws random starting assignments and centroids (CHEME 5820 weeks 1 and 2)
 #   build(T <: AbstractGraphModel, edgemodels)    builds a graph: renumbers the nodes, stores edges and children
 #   build(MyGraphEdgeModel, data)                 stores one weighted edge
 #   build(MyConstrainedGraphEdgeModel, data)      stores one edge with a weight and flow bounds
@@ -382,7 +385,118 @@ function build(modeltype::Type{MyLogisticRegressionClassificationModel},
     # return the populated model -
     return model;
 end
+
+"""
+    build(modeltype::Type{MyKNNClassificationModel}, data::NamedTuple) -> MyKNNClassificationModel
+
+Build a K-nearest neighbors classifier that votes with the `K` training examples closest to a test
+vector, measured with a distance function (CHEME 5820 week 4).
+
+### Arguments
+- `modeltype::Type{MyKNNClassificationModel}`: the type to build.
+- `data::NamedTuple`: the keys `K` (the number of neighbors), `features` (the training features,
+  one example per row), `labels` (the label of each training example), and `d` (the distance
+  function, called as `d(a, b)`; smaller means more alike).
+
+### Returns
+- `MyKNNClassificationModel`: the model, holding the training data.
+"""
+function build(modeltype::Type{MyKNNClassificationModel}, data::NamedTuple)::MyKNNClassificationModel
+
+    # build an empty model, then copy the data into its fields -
+    model = modeltype();
+    model.K = data.K;
+    model.d = data.d;
+    model.X = data.features;
+    model.y = data.labels;
+
+    # return the populated model -
+    return model;
+end
+
+"""
+    build(modeltype::Type{MyWeightedKernelizedKNNClassificationModel}, data::NamedTuple) -> MyWeightedKernelizedKNNClassificationModel
+
+Build a weighted kernelized K-nearest neighbors classifier that votes with the `K` training
+examples most similar to a test vector, each vote weighted by its similarity (CHEME 5820 week 4).
+
+### Arguments
+- `modeltype::Type{MyWeightedKernelizedKNNClassificationModel}`: the type to build.
+- `data::NamedTuple`: the keys `K` (the number of neighbors), `features` (the training features,
+  one example per row), `labels` (the label of each training example), and `k` (the kernel
+  function, called as `k(a, b)`; larger means more alike).
+
+### Returns
+- `MyWeightedKernelizedKNNClassificationModel`: the model, holding the training data.
+"""
+function build(modeltype::Type{MyWeightedKernelizedKNNClassificationModel},
+    data::NamedTuple)::MyWeightedKernelizedKNNClassificationModel
+
+    # build an empty model, then copy the data into its fields -
+    model = modeltype();
+    model.K = data.K;
+    model.k = data.k;
+    model.X = data.features;
+    model.y = data.labels;
+
+    # return the populated model -
+    return model;
+end
 # -- LINEAR PROGRAMMING AND CLASSIFICATION METHODS ABOVE HERE ----------------------------------------------------------- #
+
+# -- CLUSTERING METHODS BELOW HERE -------------------------------------------------------------------------------------- #
+"""
+    build(modeltype::Type{MyNaiveKMeansClusteringAlgorithm}, data::NamedTuple) -> MyNaiveKMeansClusteringAlgorithm
+
+Build the naive K-means algorithm with random starting assignments and centroids (CHEME 5820
+weeks 1 and 2). The build draws random numbers, so call `Random.seed!(...)` first to get the same
+clusters on every computer.
+
+### Arguments
+- `modeltype::Type{MyNaiveKMeansClusteringAlgorithm}`: the type to build.
+- `data::NamedTuple`: the keys `K` (the number of clusters), `ϵ` (the convergence tolerance),
+  `maxiter` (the largest number of iterations), `dimension` (the number of features of each point),
+  `number_of_points` (the number of data points), and `scale_factor` (each starting centroid entry
+  is drawn uniformly from `0` to `scale_factor`).
+
+### Returns
+- `MyNaiveKMeansClusteringAlgorithm`: the model with random starting assignments and centroids.
+"""
+function build(modeltype::Type{MyNaiveKMeansClusteringAlgorithm},
+    data::NamedTuple)::MyNaiveKMeansClusteringAlgorithm
+
+    # build an empty model and read the settings -
+    model = modeltype();
+    K = data.K;
+    number_of_points = data.number_of_points;
+    dimension = data.dimension;
+    scale_factor = data.scale_factor;
+
+    # assign each point to a random cluster -
+    assignments = zeros(Int64, number_of_points);
+    for i ∈ 1:number_of_points
+        assignments[i] = rand(1:K);
+    end
+
+    # draw a random starting centroid for each cluster -
+    centroids = Dict{Int64, Vector{Float64}}();
+    for k ∈ 1:K
+        centroids[k] = scale_factor*rand(Float64, dimension);
+    end
+
+    # copy everything into the model -
+    model.K = K;
+    model.ϵ = data.ϵ;
+    model.maxiter = data.maxiter;
+    model.dimension = dimension;
+    model.number_of_points = number_of_points;
+    model.assignments = assignments;
+    model.centroids = centroids;
+
+    # return the populated model -
+    return model;
+end
+# -- CLUSTERING METHODS ABOVE HERE -------------------------------------------------------------------------------------- #
 
 # -- GRAPH METHODS BELOW HERE ------------------------------------------------------------------------------------------- #
 """
