@@ -1,0 +1,21 @@
+INSTRUCTOR-FACING CANVAS COPY: L2b lab check-in
+
+Set up this check-in with the steps in instructor/canvas/CHECK-IN-TEMPLATE.txt.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L2b <session code> <report .csv>
+
+Title:
+L2b Lab Check-in: Spectral Clustering of Rings and Half-Moons
+
+Student instructions:
+Type the session code on the board to open this check-in. Answer the three discussion
+activities from today's lab, name your partner, and type the check-in number that the
+last cell of the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Predict: Before you ran K-means in Task 1, where did you predict the boundary between the two K-means clusters would fall on the plot of the rings? Why?
+2. Check: In the agreement table of Task 3, what are the kmeans and spectral agreements for the rings and for the half-moons? Which method recovers the labels of each dataset?
+3. Explain: In two or three sentences, why do the eigenvectors of the normalized Laplacian separate the two rings when K-means on x1 and x2 cannot?
+4. Who did you work with?
+5. Check-in number: type the number that the last cell of the lab printed.
