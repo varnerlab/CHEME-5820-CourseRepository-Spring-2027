@@ -305,7 +305,8 @@ dataset is Mansouri, K., Ringsted, T., Ballabio, D., Todeschini, R., and Consonn
 
 ### Returns
 - `DataFrame`: 1055 rows, one per chemical, and 42 columns: the descriptors `V1` to `V41`, and
-  `Class` (`1` or `2`; the L4d lab gives their meaning).
+  `Class` (`2` for a readily biodegradable chemical, `1` for a chemical that is not readily
+  biodegradable).
 """
 function MyQSARBiodegradationDataset()::DataFrame
     return CSV.read(joinpath(_PATH_TO_DATA, "qsar-biodegradation-dataset.csv"), DataFrame) # read the comma-separated file into a DataFrame
