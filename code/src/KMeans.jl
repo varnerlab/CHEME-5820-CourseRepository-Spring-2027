@@ -153,7 +153,8 @@ laptop.
   to centroid), and `energy` (the energy of the kept run).
 
 ### Throws
-- `ArgumentError`: when `K` is outside `1` to the number of rows, or `number_of_restarts` is below `1`.
+- `ArgumentError`: when `K` is outside `1` to the number of rows, `number_of_restarts` is below `1`, or
+  `data` has a `NaN` or `Inf` entry.
 
 ### Example
 ```julia
@@ -172,6 +173,11 @@ function cluster_with_restarts(data::Array{<:Number,2}, K::Int; number_of_restar
     end
     if number_of_restarts < 1
         throw(ArgumentError("number_of_restarts must be at least 1; got $(number_of_restarts)"));
+    end
+    for value ∈ data
+        if isfinite(value) == false
+            throw(ArgumentError("data must have finite entries; found $(value)"));
+        end
     end
 
     # initialize -

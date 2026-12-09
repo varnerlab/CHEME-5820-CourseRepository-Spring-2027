@@ -43,6 +43,8 @@ end
     end
     @test_throws ArgumentError cluster_with_restarts(X, 101)
     @test_throws ArgumentError cluster_with_restarts(X, 2; number_of_restarts = 0)
+    @test_throws ArgumentError cluster_with_restarts([NaN 0.0; 1.0 1.0; 2.0 2.0], 2) # data with a NaN entry
+    @test_throws ArgumentError cluster_with_restarts([Inf 0.0; 1.0 1.0; 2.0 2.0], 2) # data with an Inf entry
 end
 
 @testset "KNN votes with the nearest neighbors" begin
