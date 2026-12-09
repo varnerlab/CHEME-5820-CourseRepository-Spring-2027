@@ -4,7 +4,7 @@
 # The QR iteration and power iteration methods for the eigenvalues and eigenvectors of a real
 # square matrix. An eigenvector v of a matrix A is a vector that A only stretches: A⋅v = λ⋅v, where
 # the number λ is the eigenvalue that goes with v. The week 14 advanced notebook (L14a) calls
-# qriteration(...) and poweriteration(...). Both follow the CHEME 5820 (Spring 2026) versions.
+# qriteration(...) and poweriteration(...). Both follow the versions in the earlier CHEME 5820 package.
 #
 # Functions in this file:
 #   _rref!(...)                     (private) put a matrix in reduced row echelon form, in place

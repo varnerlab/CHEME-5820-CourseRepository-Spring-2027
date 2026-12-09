@@ -80,3 +80,11 @@ end
     learn(X, labels, again)
     @test again.W == model.W # the same seed gives the same model on every laptop
 end
+
+@testset "the course package names no earlier term" begin
+    package_source = joinpath(@__DIR__, "..", "..", "code", "src")
+    for file in filter(name -> endswith(name, ".jl"), readdir(package_source))
+        text = read(joinpath(package_source, file), String)
+        @test !occursin("Spring 2026", text) # every bundle ships the package source
+    end
+end
