@@ -67,9 +67,9 @@ if mode == "all"
     # the report, for the tests and for the L13d notebook -
     if !trial
         report["settings"] = Dict("blas_threads" => 4, "julia_threads" => Threads.nthreads(), "training_seed" => 1)
-        open(joinpath(@__DIR__, "l13d-report.toml"), "w") do io
-            TOML.print(io, report; sorted = true)
-        end
+        io = open(joinpath(@__DIR__, "l13d-report.toml"), "w")
+        TOML.print(io, report; sorted = true)
+        close(io)
         println("MODELS-SAVED")
     end
 end

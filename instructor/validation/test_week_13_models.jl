@@ -58,3 +58,28 @@ end
     @test all(seconds .<= 120)
     @test sum(seconds) <= 360
 end
+
+const L13C = normpath(joinpath(@__DIR__, "..", "..", "weeks", "week-13", "L13c"))
+const L13B = normpath(joinpath(@__DIR__, "..", "..", "weeks", "week-13", "L13b"))
+include(joinpath(L13C, "src", "S4LanguageModel.jl"))
+using .L13cS4LanguageModel
+include(joinpath(L13B, "src", "Shakespeare.jl")) # build_vocab and encode
+
+@testset "the L13c S4 language model matches NanoGPT's size and reads Shakespeare" begin
+    text = read(joinpath(L13B, "data", "input.txt"), String)
+    vocab = build_vocab(text)
+    ids = encode(text, vocab)
+    validation_ids = ids[(round(Int, 0.9 * length(ids)) + 1):end] # the L13b lab's split
+    model = S4LanguageModel(vocab.vocab_size, 64, 32, 4, 128; rng = Xoshiro(42))
+    @test abs(n_parameters(model) - 215_552) <= 0.05 * 215_552
+    saved = JLD2.load(joinpath(L13C, "data", "s4lm_d64_m32_l4_c128.jld2"))
+    Flux.loadmodel!(model, saved["model_state"])
+    loss = validation_loss(s4lm_loss, model, validation_ids, 128)
+    @test isfinite(loss) && loss < 2.0 # a uniform guess scores log(65) ≈ 4.17
+    sample_ids = generate(model, encode("ROMEO:", vocab), 50; temperature = 0.8, rng = Xoshiro(7))
+    @test length(sample_ids) == 56 && all(1 .<= sample_ids .<= vocab.vocab_size)
+    @test sample_ids == generate(model, encode("ROMEO:", vocab), 50; temperature = 0.8, rng = Xoshiro(7))
+    report = TOML.parsefile(joinpath(@__DIR__, "..", "models", "l13c-report.toml"))
+    @test report["s4"]["validation_loss"] ≈ loss atol = 1e-4
+    @test haskey(report["nanogpt"], "validation_loss") && report["nanogpt"]["parameters"] == 215_552
+end

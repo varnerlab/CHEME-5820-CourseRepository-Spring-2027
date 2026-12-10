@@ -1,0 +1,17 @@
+lower_validation_loss = "s4"
+
+[nanogpt]
+parameters = 215552
+validation_loss = 1.591589208311657
+
+[s4]
+minutes = 22.8
+parameters = 208128
+validation_loss = 1.573945747314173
+
+[settings]
+blas_threads = 4
+gc_threads = 8
+julia_threads = 1
+seed = 42
+windows = "every non-overlapping window of 129 characters of the validation split"
