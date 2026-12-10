@@ -52,19 +52,34 @@ end
 """
     parse_answer(text) -> Union{Float64,Nothing}
 
-Read the number in one Canvas essay answer. Canvas can wrap an answer in HTML, for example
-`<p> 688.714 </p>`, so the function removes HTML tags and spaces first.
+Read the number in one Canvas essay answer. The Canvas editor can wrap an answer in HTML, for
+example `<p>688.714&nbsp;</p>`, so the function removes the HTML tags and the non-breaking spaces
+first. The function then collects every number in the answer, with its sign.
 
 ### Returns
-- `Float64`: the number, when the answer holds one.
-- `nothing`: when the answer is empty, missing, or not a number.
+- `Float64`: the number, when the answer holds exactly one number.
+- `nothing`: when the answer is missing, holds no number, or holds more than one number.
 """
 function parse_answer(text)::Union{Float64,Nothing}
     if ismissing(text)
         return nothing
     end
-    cleaned = strip(replace(string(text), r"<[^>]*>" => ""))
-    return tryparse(Float64, cleaned)
+
+    # remove the HTML tags and the non-breaking spaces that the Canvas editor adds -
+    cleaned = replace(string(text), r"<[^>]*>" => " ")
+    cleaned = replace(cleaned, "&nbsp;" => " ", "&#160;" => " ", "\u00a0" => " ")
+
+    # collect every number in the answer, with its sign -
+    numbers = Float64[]
+    for found in eachmatch(r"-?(?:\d+(?:\.\d+)?|\.\d+)", cleaned)
+        push!(numbers, parse(Float64, found.match))
+    end
+
+    # the answer is readable when it holds exactly one number -
+    if length(numbers) != 1
+        return nothing
+    end
+    return numbers[1]
 end
 
 """
@@ -94,20 +109,26 @@ end
 Compare each student's check-in number in a Canvas export with the expected number.
 
 ### Returns
-- `DataFrame`: one row per student, with the columns `name`, `submitted` (the answer as typed), and
-  `matches` (`true` when the answer is within `0.0005` of `expected`).
+- `DataFrame`: one row per student, with the columns `name`, `submitted` (the answer as typed),
+  `readable` (`true` when the answer holds exactly one number), and `matches` (`true` when that
+  number is within `0.0005` of `expected`).
 """
 function check_export(export_path::AbstractString, expected::Float64)::DataFrame
     table = CSV.read(export_path, DataFrame; types = String)
     answer_column = find_answer_column(table)
-    result = DataFrame(name = String[], submitted = Union{String,Missing}[], matches = Bool[])
+    result = DataFrame(name = String[], submitted = Union{String,Missing}[], readable = Bool[], matches = Bool[])
     for row in eachrow(table)
         answer = parse_answer(row[answer_column])
+        readable = false
         matches = false
-        if answer !== nothing && abs(answer - expected) <= CHECKIN_TOLERANCE
-            matches = true
+        if answer !== nothing
+            readable = true
+            if abs(answer - expected) <= CHECKIN_TOLERANCE
+                matches = true
+            end
         end
-        push!(result, (name = string(row["name"]), submitted = row[answer_column], matches = matches))
+        push!(result, (name = string(row["name"]), submitted = row[answer_column], readable = readable,
+            matches = matches))
     end
     return result
 end
@@ -138,6 +159,7 @@ function main(arguments::Vector{String})
     output_path = joinpath(dirname(export_path), splitext(basename(export_path))[1] * "-checked.csv")
     CSV.write(output_path, result)
     println("$(meeting): $(count(result.matches)) of $(nrow(result)) check-in numbers match $(expected).")
+    println("$(count(.!result.readable)) answers hold no number or more than one number; read them by hand.")
     println("Wrote $(output_path)")
     return nothing
 end

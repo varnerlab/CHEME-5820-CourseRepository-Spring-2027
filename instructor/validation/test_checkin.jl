@@ -25,18 +25,26 @@ end
     @test_throws ArgumentError expected_number(root, "L98b", 4821)
 
     @test parse_answer("<p> 688.714 </p>") == 688.714
-    @test parse_answer("about 700") === nothing
+    @test parse_answer("<p>688.714&nbsp;</p>") == 688.714 # the Canvas editor adds non-breaking spaces
+    @test parse_answer("<p>688.714</p>\n<p>&nbsp;</p>") == 688.714 # and empty paragraphs
+    @test parse_answer("688.714.") == 688.714
+    @test parse_answer("The number is 688.714") == 688.714
+    @test parse_answer("-1.25") == -1.25 # a check-in number can be negative
+    @test parse_answer("about 700") == 700.0 # readable, but it does not match
+    @test parse_answer("688.714 or 688.7") === nothing # two numbers: unreadable
+    @test parse_answer("I forgot") === nothing
     @test parse_answer(missing) === nothing
 
     export_path = joinpath(root, "export.csv")
     CSV.write(export_path, DataFrame(
-        "name" => ["Ada", "Ben", "Cy"],
-        "id" => [1, 2, 3],
+        "name" => ["Ada", "Ben", "Cy", "Di"],
+        "id" => [1, 2, 3, 4],
         "123: Check-in number: type the number that the last cell of the lab printed." =>
-            ["688.714", "<p>688.7</p>", ""],
-        "124: Who did you work with?" => ["Ben", "Ada", "Ada"]))
+            ["688.714", "<p>688.7</p>", "", "<p>688.714&nbsp;</p>"],
+        "124: Who did you work with?" => ["Ben", "Ada", "Ada", "Cy"]))
     result = check_export(export_path, 688.714)
-    @test result.name == ["Ada", "Ben", "Cy"]
-    @test result.matches == [true, false, false]
+    @test result.name == ["Ada", "Ben", "Cy", "Di"]
+    @test result.matches == [true, false, false, true]
+    @test result.readable == [true, true, false, true]
     @test_throws ArgumentError find_answer_column(DataFrame("name" => ["Ada"]))
 end
