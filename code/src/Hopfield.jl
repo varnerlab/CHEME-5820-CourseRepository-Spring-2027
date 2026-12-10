@@ -1,8 +1,8 @@
 # ------------------------------------------------------------------------------------------------ #
 # Hopfield.jl
 #
-# Hopfield networks: recall a stored memory from a noisy or partial starting state. These functions
-# come from earlier offerings of the course; no notebook in this course calls them.
+# Hopfield networks: recall a stored memory from a noisy or partial starting state. The CHEME 5820
+# week 5 notebooks call the classical network, and the week 6 notebooks call the modern one.
 #
 # A classical Hopfield network stores memories, vectors of -1 and 1 spins, in a weight matrix W.
 # Starting from a state s, it sets one spin at a time to the sign of its local field, which never

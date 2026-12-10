@@ -578,4 +578,130 @@ function MyMNISTHandwrittenDigitImageDataset(; number_of_examples::Int64 = 1000)
     # return the images, by digit -
     return training_image_dictionary;
 end
+
+"""
+    MyMNISTHandwrittenDigitImageDataset(path::String; number_of_examples::Int64 = 1000)
+        -> Dict{Int64, Array{Gray{N0f8},3}}
+
+Load grayscale images of the handwritten digits 0 to 9 from a week's digit file. Each image is
+28 × 28 pixels. The images were taken from the
+[MNIST dataset](https://www.kaggle.com/datasets/hojjatk/mnist-dataset).
+
+The file `path` is a JLD2 file with two keys: `"images"`, a `28 × 28 × N` array of `UInt8` gray
+levels (0 is black, 255 is white), and `"labels"`, the digit (0 to 9) of each image. The files
+`weeks/week-NN/data/mnist-digits-1000.jld2` and `mnist-digits-3000.jld2` have this form. For each
+digit, the function returns the first `number_of_examples` images of that digit, in the order of the
+file.
+
+### Arguments
+- `path::String`: the path of the digit file.
+- `number_of_examples::Int64 = 1000`: the number of images to return for each digit. This is a
+  keyword argument: write `MyMNISTHandwrittenDigitImageDataset(path; number_of_examples = 500)`.
+
+### Returns
+- `Dict{Int64, Array{Gray{N0f8},3}}`: the images, by digit. Each key is a digit `0` to `9`, and its
+  value is a `28 × 28 × number_of_examples` array: image `k` of digit `d` is `data[d][:,:,k]`. Each
+  pixel is a `Gray{N0f8}`, a gray level between 0 (black) and 1 (white) stored in 8 bits.
+
+### Throws
+- `ArgumentError`: if a digit has fewer than `number_of_examples` images in the file. The message
+  names the number requested and the number the file holds.
+"""
+function MyMNISTHandwrittenDigitImageDataset(path::String; number_of_examples::Int64 = 1000)::Dict{Int64, Array{Gray{N0f8},3}}
+
+    # initialize -
+    file = load(path); # a Dict with the keys "images" and "labels"
+    images = file["images"]; # 28 × 28 × N gray levels, UInt8
+    labels = file["labels"]; # the digit of each image
+    training_image_dictionary = Dict{Int64, Array{Gray{N0f8},3}}(); # digit => array of its images
+
+    # main loop: one digit each pass -
+    for digit ∈ 0:9
+
+        # find the images of this digit, in file order, and check that there are enough -
+        index_of_digit = findall(labels .== digit);
+        number_available = length(index_of_digit);
+        if (number_available < number_of_examples)
+            throw(ArgumentError("the digit file holds $(number_available) images of the digit $(digit), " *
+                "but number_of_examples = $(number_of_examples) asks for $(number_of_examples)"));
+        end
+
+        # copy the first number_of_examples images; reinterpret reads each UInt8 as a Gray{N0f8} gray level -
+        image_digit_array = Array{Gray{N0f8},3}(undef, 28, 28, number_of_examples);
+        for k ∈ 1:number_of_examples
+            image_digit_array[:, :, k] = reinterpret(Gray{N0f8}, images[:, :, index_of_digit[k]]);
+        end
+
+        # store the images of this digit under the key digit -
+        training_image_dictionary[digit] = image_digit_array;
+    end
+
+    # return the images, by digit -
+    return training_image_dictionary;
+end
+
+"""
+    MyUSPSHandwrittenDigitImageDataset(path::String) -> NamedTuple
+
+Load the USPS handwritten digits from a week's USPS file. Each record is a 16 × 16 image of a
+digit, scanned from the envelopes of the United States Postal Service, with gray levels from `-1`
+to `1`.
+
+The file `path` is a JLD2 file with two keys: `"pixels"`, a `256 × N` matrix of `Int32` values, each
+gray level times 10⁶, and `"labels"`, the digit (0 to 9) of each record. The files
+`weeks/week-NN/data/usps-digits.jld2` have this form.
+
+### Arguments
+- `path::String`: the path of the USPS file.
+
+### Returns
+- `NamedTuple` with two fields:
+  - `records::Dict{Int, Vector{Float64}}`: record number `k` → its 256 gray levels, row by row.
+  - `labels::Vector{Int}`: the digit of each record, `0` to `9`.
+"""
+function MyUSPSHandwrittenDigitImageDataset(path::String)::NamedTuple
+
+    # initialize -
+    file = load(path); # a Dict with the keys "pixels" and "labels"
+    pixels = file["pixels"]; # 256 × N, each gray level times 10⁶
+    labels = Vector{Int}(file["labels"]); # the digit of each record
+    records = Dict{Int, Vector{Float64}}(); # record number => its 256 gray levels
+
+    # convert each record back to gray levels -
+    for k ∈ 1:size(pixels, 2)
+        records[k] = pixels[:, k] ./ 1.0e6;
+    end
+
+    # return the records and their labels -
+    return (records = records, labels = labels);
+end
+
+"""
+    MyUncorreleatedBlackAndWhiteImageDataset() -> Array{Gray{N0f8},3}
+
+Load 100 black-and-white images of size 28 × 28 whose pixels are uncorrelated, so that no two
+images look alike. The classical Hopfield network of CHEME 5820 week 5 stores them as memories.
+
+The function reads the folder `images-uncorrelated-bw` in `code/src/data`, in `readdir` order
+(sorted by name as text, so `10.jpg` comes before `2.jpg`).
+
+### Returns
+- `Array{Gray{N0f8},3}`: the images, `28 × 28 × 100`: image `k` is `data[:,:,k]`.
+"""
+function MyUncorreleatedBlackAndWhiteImageDataset()::Array{Gray{N0f8},3}
+
+    # initialize -
+    path_to_images = joinpath(_PATH_TO_DATA, "images-uncorrelated-bw"); # the folder of image files
+    files = readdir(path_to_images); # the file names, sorted by name
+    number_of_images = length(files); # 100
+    image_array = Array{Gray{N0f8},3}(undef, 28, 28, number_of_images);
+
+    # load every image -
+    for k ∈ 1:number_of_images
+        image_array[:, :, k] = FileIO.load(joinpath(path_to_images, files[k]));
+    end
+
+    # return the images -
+    return image_array;
+end
 # -- PUBLIC FUNCTIONS ABOVE HERE ------------------------------------------------------------------------------ #

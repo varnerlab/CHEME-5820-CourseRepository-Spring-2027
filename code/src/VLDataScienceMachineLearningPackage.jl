@@ -31,6 +31,7 @@ using JLD2 # reads .jld2 files, a Julia data format (the stock-market dataset in
 using JSON # reads .json files (the English word list in Files.jl)
 using DataStructures # Queue and PriorityQueue for graph searches (Graphs.jl), CircularBuffer (Hopfield.jl)
 using Distributions # the Categorical distribution, for random draws with given probabilities
+import Distributions: sample # Boltzmann.jl adds methods to this sample function, the one StatsBase exports
 using LinearAlgebra # norm, dot, diag, Diagonal, and qr for vector and matrix work
 using Statistics # mean, for the average reward in regret(...) (Bandit.jl)
 using JuMP # the optimization modeling language: Model, @variable, @objective, optimize! (Solvers.jl)
@@ -74,7 +75,9 @@ include("MDP.jl"); # Markov decision process functions and value iteration (week
 include("Bandit.jl"); # solve(...) for multi-armed bandits and regret (week 10)
 include("Online.jl"); # play(...) for the weighted majority algorithm (week 10, L10b) and zero-sum games
 include("QLearning.jl"); # solve(...) for the Q-learning agent (week 12)
-include("Hopfield.jl"); # recover(...) for Hopfield networks
+include("Hopfield.jl"); # recover(...) for Hopfield networks (CHEME 5820 weeks 5 and 6)
+include("Boltzmann.jl"); # sample(...) and learn(...) for Boltzmann machines (CHEME 5820 weeks 6 and 7)
+include(joinpath("HockinMannModel", "HockinMannModel.jl")); # the Hockin–Mann coagulation model, a submodule (CHEME 5820 week 12)
 include("Indifference.jl"); # evaluate and indifference for linear utility functions
 include("CheckIn.jl"); # checkin_case: picks one case of a lab's data from the session code (lab check-ins)
 include("KMeans.jl"); # cluster(...): naive K-means clustering (CHEME 5820 weeks 1 and 2)
@@ -97,6 +100,8 @@ export MyMNISTHandwrittenDigitImageDataset; # images of handwritten digits 0 to 
 export MyKaggleCustomerSpendingDataset; # mall customers, as a DataFrame (CHEME 5820 L1c, L2a)
 export MyHeartDiseaseClinicalDataset; # heart failure clinical records, as a DataFrame (CHEME 5820 L1d, L2d)
 export MyQSARBiodegradationDataset; # chemical descriptors and biodegradability, as a DataFrame (CHEME 5820 L4d)
+export MyUSPSHandwrittenDigitImageDataset; # USPS handwritten digits from a week file (CHEME 5820 L5d, L7b)
+export MyUncorreleatedBlackAndWhiteImageDataset; # 100 uncorrelated black-and-white images (CHEME 5820 L5c)
 
 # types -
 # Abstract types -
@@ -162,9 +167,15 @@ export MyQLearningAgentModel;
 export VLLinearUtilityFunction;
 
 # Hopfield Network types -
-# Hopfield networks (no course notebook uses these) -
+# Hopfield networks (CHEME 5820 weeks 5 and 6) -
 export MyClassicalHopfieldNetworkModel;
 export MyModernHopfieldNetworkModel;
+
+# Boltzmann machines (CHEME 5820 weeks 6 and 7) -
+export AbstractBoltzmannMachineModel; # the family of Boltzmann machines
+export MySimpleBoltzmannMachineModel; # a Boltzmann machine whose units all connect
+export MyRestrictedBoltzmannMachineModel; # a restricted Boltzmann machine
+export MyRBMFeedForwardPassModel, MyRBMFeedbackPassModel; # tags for one pass of a restricted Boltzmann machine
 
 # methods -
 # Functions used across several topics -
@@ -258,6 +269,12 @@ export regret; # the regret of a bandit game, round by round
 # Hopfield methods -
 # Hopfield networks (Hopfield.jl) -
 export recover; # recover a stored memory from a starting state
+
+# Boltzmann machine methods (Boltzmann.jl) -
+export sample; # draw states of a Boltzmann machine; the same function as StatsBase.sample
+
+# The Hockin–Mann coagulation model, a submodule: call HockinMannModel.simulate(...) and the others with the module name -
+export HockinMannModel;
 
 # WMA and MWA methods -
 # Online learning (week 10, Online.jl) -

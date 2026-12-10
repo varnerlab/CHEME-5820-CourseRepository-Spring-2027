@@ -89,9 +89,13 @@
 #   MyGeneModel                         one gene: kinetic limits, degradation constants, promoter and translation states [no family]
 #   MyInputScheduleModel                a piecewise-constant inducer schedule: start times and values [no family]
 #   MyGeneNetworkModel                  a gene network read from a TOML config file [AbstractProcessModel]
-# Hopfield networks (no course notebook uses these):
+# Hopfield networks (CHEME 5820 weeks 5 and 6):
 #   MyClassicalHopfieldNetworkModel     a classical Hopfield network [AbstractlHopfieldNetworkModel]
 #   MyModernHopfieldNetworkModel        a modern Hopfield network [AbstractlHopfieldNetworkModel]
+# Boltzmann machines (CHEME 5820 weeks 6 and 7):
+#   MySimpleBoltzmannMachineModel       a Boltzmann machine whose units all connect [AbstractBoltzmannMachineModel]
+#   MyRestrictedBoltzmannMachineModel   a restricted Boltzmann machine: visible and hidden units [AbstractBoltzmannMachineModel]
+#   MyRBMFeedForwardPassModel, MyRBMFeedbackPassModel   tags for one pass of a restricted Boltzmann machine [no family]
 # Utility functions (no course notebook uses this):
 #   VLLinearUtilityFunction             a linear utility function U(x) = α₁⋅x₁ + α₂⋅x₂ + ... [AbstractUtilityFunctionType]
 # Social-graph market (week 16, L16a):
@@ -301,10 +305,19 @@ abstract type AbstractBanditProblemContextModel end
 The family of Hopfield network models. The members are [`MyClassicalHopfieldNetworkModel`](@ref)
 and [`MyModernHopfieldNetworkModel`](@ref).
 
-The name has an extra `l` after `Abstract`; we must type it exactly as spelled. No course notebook
-uses this family.
+The name has an extra `l` after `Abstract`; we must type it exactly as spelled. The CHEME 5820
+week 5 and week 6 notebooks use this family.
 """
 abstract type AbstractlHopfieldNetworkModel end
+
+"""
+    abstract type AbstractBoltzmannMachineModel end
+
+The family of Boltzmann machine models. The members are [`MySimpleBoltzmannMachineModel`](@ref)
+and [`MyRestrictedBoltzmannMachineModel`](@ref). The CHEME 5820 week 6 and week 7 notebooks use
+this family.
+"""
+abstract type AbstractBoltzmannMachineModel end
 
 # -- ABSTRACT TYPES (FAMILIES) ABOVE HERE --------------------------------------------------------- #
 
@@ -1519,7 +1532,7 @@ end
     mutable struct MyClassicalHopfieldNetworkModel <: AbstractlHopfieldNetworkModel
 
 A classical Hopfield network: a network that stores a few patterns (memories) and recovers a
-stored pattern from a noisy copy. No course notebook uses this type.
+stored pattern from a noisy copy. The CHEME 5820 week 5 lecture and lab use this type.
 
 Each memory is a vector of `N` entries, each `-1` or `+1`, e.g., the pixels of a black-and-white
 image. The function `recover(model, sₒ, trueenergyvalue)` in Hopfield.jl starts from the state
@@ -1553,8 +1566,8 @@ end
 """
     mutable struct MyModernHopfieldNetworkModel <: AbstractlHopfieldNetworkModel
 
-A modern Hopfield network: a network that recovers a stored memory with softmax weights. No
-course notebook uses this type.
+A modern Hopfield network: a network that recovers a stored memory with softmax weights. The
+CHEME 5820 week 6 notebooks use this type.
 
 The function `recover(model, sₒ)` in Hopfield.jl repeats two steps from the state `sₒ`. It
 computes the weights `p = softmax(β⋅X̂ᵀ⋅s)`, one per memory, and then moves the state to the
@@ -1583,6 +1596,82 @@ mutable struct MyModernHopfieldNetworkModel <: AbstractlHopfieldNetworkModel
     MyModernHopfieldNetworkModel() = new();
 end
 # -- HOPFIELD NETWORKS ABOVE HERE ----------------------------------------------------------------- #
+
+# -- BOLTZMANN MACHINES BELOW HERE ---------------------------------------------------------------- #
+"""
+    mutable struct MySimpleBoltzmannMachineModel <: AbstractBoltzmannMachineModel
+
+A Boltzmann machine in which every pair of units can connect. Each unit is a spin, `-1` or `+1`. A
+state `s` of the `N` units has the energy `E(s) = −(1/2)⋅sᵀ⋅W⋅s − bᵀ⋅s`, and at the inverse
+temperature `β` the machine visits the state with the Boltzmann probability
+`P(s) = exp(−β⋅E(s))/Z`, where `Z` sums `exp(−β⋅E)` over all `2ᴺ` states.
+
+The function `sample(model, sₒ)` in Boltzmann.jl draws a sequence of states from `sₒ`, and
+`learn(model, X)` fits `W` and `b` to the patterns in `X`.
+
+### Fields
+- `W::Array{Float64, 2}`: the weight matrix, `N × N`, symmetric with zeros on the diagonal.
+- `b::Vector{Float64}`: the bias vector, length `N`.
+
+### How to create one
+Call `build(MySimpleBoltzmannMachineModel, (W = ..., b = ...))`, defined in Factory.jl.
+"""
+mutable struct MySimpleBoltzmannMachineModel <: AbstractBoltzmannMachineModel
+
+    # data -
+    W::Array{Float64,2}; # weight matrix, N × N
+    b::Vector{Float64}; # bias vector, length N
+
+    # empty constructor: new() makes a model with no fields set; build(...) in Factory.jl fills them in -
+    MySimpleBoltzmannMachineModel() = new();
+end
+
+"""
+    mutable struct MyRestrictedBoltzmannMachineModel <: AbstractBoltzmannMachineModel
+
+A restricted Boltzmann machine (RBM): `n` visible units `v` and `m` hidden units `h`, each a
+spin, `-1` or `+1`. Every visible unit connects to every hidden unit, and no two units of the same
+layer connect. A state `(v, h)` has the energy `E(v, h) = −vᵀ⋅W⋅h − aᵀ⋅v − bᵀ⋅h`.
+
+The function `sample(model, vₒ)` in Boltzmann.jl alternates between drawing `h` given `v` and `v`
+given `h`, and `learn(model, data, p)` fits the parameters by contrastive divergence.
+
+### Fields
+- `W::Array{Float64, 2}`: the weight matrix, `n × m`: entry `W[j, k]` connects visible unit `j` to
+  hidden unit `k`.
+- `b::Vector{Float64}`: the hidden bias vector, length `m`.
+- `a::Vector{Float64}`: the visible bias vector, length `n`.
+
+### How to create one
+Call `build(MyRestrictedBoltzmannMachineModel, (W = ..., b = ..., a = ...))`, defined in Factory.jl.
+"""
+mutable struct MyRestrictedBoltzmannMachineModel <: AbstractBoltzmannMachineModel
+
+    # data -
+    W::Array{Float64,2}; # weight matrix, n × m (visible × hidden)
+    b::Vector{Float64}; # hidden bias vector, length m
+    a::Vector{Float64}; # visible bias vector, length n
+
+    # empty constructor: new() makes a model with no fields set; build(...) in Factory.jl fills them in -
+    MyRestrictedBoltzmannMachineModel() = new();
+end
+
+"""
+    struct MyRBMFeedForwardPassModel end
+
+A tag for the feedforward pass of a restricted Boltzmann machine: draw the hidden units `h` with
+the visible units `v` held fixed. A tag has no fields; a function uses it only to pick a method.
+"""
+struct MyRBMFeedForwardPassModel end
+
+"""
+    struct MyRBMFeedbackPassModel end
+
+A tag for the feedback pass of a restricted Boltzmann machine: draw the visible units `v` with the
+hidden units `h` held fixed. A tag has no fields; a function uses it only to pick a method.
+"""
+struct MyRBMFeedbackPassModel end
+# -- BOLTZMANN MACHINES ABOVE HERE ---------------------------------------------------------------- #
 
 # -- UTILITY FUNCTIONS BELOW HERE ------------------------------------------------------------------ #
 """

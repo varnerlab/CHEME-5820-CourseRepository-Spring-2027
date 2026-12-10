@@ -53,6 +53,8 @@
 #   build(MyQLearningAgentModel, data)            copies every field of a Q-learning agent from data
 #   build(MyClassicalHopfieldNetworkModel, data)  computes the Hebbian weights and the energy of each memory
 #   build(MyModernHopfieldNetworkModel, data)     stores the memories and the inverse temperature β
+#   build(MySimpleBoltzmannMachineModel, data)    stores the weights W and the biases b
+#   build(MyRestrictedBoltzmannMachineModel, data)  stores the weights W, the hidden biases b, and the visible biases a
 #   _build(T <: AbstractUtilityFunctionType, data)  copies every field of a utility function from data
 #   build(VLLinearUtilityFunction, data)          builds a linear utility function by calling _build
 #
@@ -1534,6 +1536,62 @@ function build(modeltype::Type{MyModernHopfieldNetworkModel}, data::NamedTuple):
     return model;
 end
 # --- HOPFIELD METHODS ABOVE HERE --------------------------------------------------------------------------------------- #
+
+# -- BOLTZMANN MACHINE METHODS BELOW HERE ------------------------------------------------------------------------------- #
+"""
+    build(modeltype::Type{MySimpleBoltzmannMachineModel}, data::NamedTuple) -> MySimpleBoltzmannMachineModel
+
+Build a Boltzmann machine from its weights and biases.
+
+### Arguments
+- `modeltype::Type{MySimpleBoltzmannMachineModel}`: the model type to build.
+- `data::NamedTuple`: the keys `W::Array{Float64, 2}` (the symmetric `N × N` weight matrix) and
+  `b::Vector{Float64}` (the bias vector, length `N`).
+
+### Returns
+- `MySimpleBoltzmannMachineModel`: the machine, with the fields `W` and `b` set.
+"""
+function build(modeltype::Type{MySimpleBoltzmannMachineModel}, data::NamedTuple)::MySimpleBoltzmannMachineModel
+
+    # initialize -
+    model = modeltype(); # the empty constructor; the fields are not set yet
+
+    # store the values in the model -
+    model.W = data.W; # weight matrix
+    model.b = data.b; # bias vector
+
+    # return the populated machine -
+    return model;
+end
+
+"""
+    build(modeltype::Type{MyRestrictedBoltzmannMachineModel}, data::NamedTuple) -> MyRestrictedBoltzmannMachineModel
+
+Build a restricted Boltzmann machine from its weights and biases.
+
+### Arguments
+- `modeltype::Type{MyRestrictedBoltzmannMachineModel}`: the model type to build.
+- `data::NamedTuple`: the keys `W::Array{Float64, 2}` (the `n × m` weight matrix, visible ×
+  hidden), `b::Vector{Float64}` (the hidden bias vector, length `m`), and `a::Vector{Float64}` (the
+  visible bias vector, length `n`).
+
+### Returns
+- `MyRestrictedBoltzmannMachineModel`: the machine, with the fields `W`, `b`, and `a` set.
+"""
+function build(modeltype::Type{MyRestrictedBoltzmannMachineModel}, data::NamedTuple)::MyRestrictedBoltzmannMachineModel
+
+    # initialize -
+    model = modeltype(); # the empty constructor; the fields are not set yet
+
+    # store the values in the model -
+    model.W = data.W; # weight matrix, visible × hidden
+    model.b = data.b; # hidden bias vector
+    model.a = data.a; # visible bias vector
+
+    # return the populated machine -
+    return model;
+end
+# -- BOLTZMANN MACHINE METHODS ABOVE HERE ------------------------------------------------------------------------------- #
 
 # -- UTILITY FUNCTION METHODS BELOW HERE -------------------------------------------------------------------------------- #
 """
