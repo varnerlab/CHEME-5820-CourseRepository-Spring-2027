@@ -1,0 +1,21 @@
+INSTRUCTOR-FACING CANVAS COPY: L12d lab check-in
+
+Set up this check-in with the steps in instructor/canvas/CHECK-IN-TEMPLATE.txt.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L12d <session code> <report .csv>
+
+Title:
+L12d Lab Check-in: Forecasting a Fed-Batch Bioreactor with an LSTM
+
+Student instructions:
+Type the session code on the board to open this check-in. Answer the three discussion
+activities from today's lab, name your partner, and type the check-in number that the
+last cell of the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Predict: Before you ran Task 4, did you predict that the LSTM would forecast the final antibody titer within 10% of the simulated titer for every test run? Why?
+2. Check: In the Titer_Error_pct column of the evaluation_table table, how many of the 10 test runs are within 10%, and what is the largest error? Was your prediction right?
+3. Explain: In two or three sentences, what does the forget gate let the LSTM do that the Elman RNN of the L12b lab cannot?
+4. Who did you work with?
+5. Check-in number: type the number that the last cell of the lab printed.
