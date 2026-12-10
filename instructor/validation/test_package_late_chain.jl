@@ -79,3 +79,66 @@ end
     upper = vec(maximum(M; dims = 1))
     @test FB.unscale_columns(FB.scale_columns(M, lower, upper), lower, upper) ≈ M
 end
+
+# the causal convolution as a double loop, the reference for the fast version -
+function direct_convolution(K, U)
+    (C, L, B) = size(U)
+    Y = zeros(eltype(U), C, L, B)
+    for c ∈ 1:C, b ∈ 1:B, k ∈ 1:L, j ∈ 1:k
+        Y[c, k, b] += K[k - j + 1, c] * U[c, j, b]
+    end
+    return Y
+end
+
+# the gradients of sum(Y .* dY) with respect to K and U, as double loops -
+function direct_gradients(K, U, dY)
+    (C, L, B) = size(U)
+    dK = zeros(size(K))
+    dU = zeros(size(U))
+    for c ∈ 1:C, b ∈ 1:B, k ∈ 1:L, j ∈ 1:k
+        dK[k - j + 1, c] += dY[c, k, b] * U[c, j, b]
+        dU[c, j, b] += K[k - j + 1, c] * dY[c, k, b]
+    end
+    return dK, dU
+end
+
+weighted_sum(K, U, dY) = sum(causal_convolution(K, U) .* dY)
+
+@testset "the normal part of LegS has eigenvalues with real part -1/2" begin
+    (Λ, b) = legs_normal_modes(8)
+    @test length(Λ) == 8 && length(b) == 8
+    @test all(abs.(real.(Λ) .+ 0.5) .<= 1e-8)
+    @test all(imag.(Λ) .> 0)
+end
+
+@testset "the causal convolution matches a direct sum, and so do its gradients" begin
+    rng = Xoshiro(7)
+    for (C, L, B) ∈ [(3, 20, 4), (2, 1, 1), (4, 9, 1)]
+        K = randn(rng, L, C)
+        U = randn(rng, C, L, B)
+        dY = randn(rng, C, L, B)
+        @test maximum(abs.(causal_convolution(K, U) .- direct_convolution(K, U))) <= 1e-12
+        (gK, gU, _) = Flux.gradient(weighted_sum, K, U, dY)
+        (rK, rU) = direct_gradients(K, U, dY)
+        @test maximum(abs.(gK .- rK)) <= 1e-10 && maximum(abs.(gU .- rU)) <= 1e-10
+    end
+    @test_throws DimensionMismatch causal_convolution(randn(5, 3), randn(3, 6, 2))
+end
+
+@testset "the layer's convolution equals its recurrence, and every mode is stable" begin
+    layer = build(MyDiagonalStateSpaceLayer, (channels = 3, modes = 4, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(3), precision = Float64))
+    U = randn(Xoshiro(4), 3, 50, 1)
+    @test maximum(abs.(layer(U)[:, :, 1] .- run_recurrence(layer, U[:, :, 1]))) <= 1e-10
+    (Kre, Kim) = state_kernels(layer, 50)
+    K = convolution_kernel(layer, 50)
+    for c ∈ 1:3
+        columns = ((c - 1) * 4 + 1):(c * 4)
+        @test K[:, c] ≈ Kre[:, columns] * layer.Cr[:, c] .- Kim[:, columns] * layer.Ci[:, c]
+    end
+    @test all(0.01 - 1e-12 .<= exp.(layer.logΔ) .<= 1.0 + 1e-12)
+    wild = build(MyDiagonalStateSpaceLayer, (channels = 8, modes = 4, Δ_min = 1e-4, Δ_max = 10.0, rng = Xoshiro(5), precision = Float64))
+    wild.a .= 3 .* randn(Xoshiro(6), 4, 8)
+    @test all(abs.(discretize(wild)[1]) .< 1)
+    small = build(MyDiagonalStateSpaceLayer, (channels = 3, modes = 4, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(3), precision = Float32))
+    @test eltype(small(Float32.(U))) == Float32
+end

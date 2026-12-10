@@ -1950,6 +1950,50 @@ mutable struct MyMimoLegSHippoModel
 end
 # -- STRUCTURED STATE SPACE MODELS ABOVE HERE ----------------------------------------------------- #
 
+# -- DIAGONAL STATE SPACE MODELS BELOW HERE (CHEME 5820 weeks 13 to 16) ---------------------------- #
+"""
+    struct MyDiagonalStateSpaceLayer{T<:AbstractFloat}
+
+A layer of diagonal structured state space models, one model for each channel (CHEME 5820 weeks
+13 to 16). Mode `n` of channel `c` has the complex eigenvalue `Λ = -exp(a[n, c]) + im ⋅ ω[n, c]`,
+whose real part is negative for every value of `a`, so every model is stable. Channel `c` steps
+the recursion
+
+    x_k = Ā x_{k-1} + B̄ u_k,    y_k = Re(Σₙ C[n] x_k[n]) + D u_k,    k = 1, 2, …, L
+
+with the zero-order hold `Ā = exp(Δ Λ)` and `B̄ = (Ā - 1) / Λ ⋅ B` at the step `Δ = exp(logΔ[c])`.
+Every field is a parameter that training can change.
+
+### Fields
+- `a::Matrix{T}`: the logarithm of minus the real part of each eigenvalue, size `(modes, channels)`.
+- `ω::Matrix{T}`: the imaginary part of each eigenvalue, size `(modes, channels)`.
+- `Br::Matrix{T}`, `Bi::Matrix{T}`: the real and imaginary parts of the input weights `B`, size `(modes, channels)`.
+- `Cr::Matrix{T}`, `Ci::Matrix{T}`: the real and imaginary parts of the output weights `C`, size `(modes, channels)`.
+- `logΔ::Vector{T}`: the logarithm of the step of each channel, length `channels`.
+- `D::Vector{T}`: the weight of the input that skips the state, one per channel.
+
+### How to create one
+Call `build(MyDiagonalStateSpaceLayer, (channels = 32, modes = 8, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(1), precision = Float32))`,
+defined in Factory.jl.
+"""
+struct MyDiagonalStateSpaceLayer{T<:AbstractFloat}
+
+    # the eigenvalues: Λ = -exp(a) + im ⋅ ω -
+    a::Matrix{T} # the logarithm of minus the real part (modes × channels)
+    ω::Matrix{T} # the imaginary part (modes × channels)
+
+    # the input and output weights, as real and imaginary parts -
+    Br::Matrix{T} # real part of B (modes × channels)
+    Bi::Matrix{T} # imaginary part of B (modes × channels)
+    Cr::Matrix{T} # real part of C (modes × channels)
+    Ci::Matrix{T} # imaginary part of C (modes × channels)
+
+    # the step and the skip weight of each channel -
+    logΔ::Vector{T} # the logarithm of the step (channels)
+    D::Vector{T} # the weight of the input that skips the state (channels)
+end
+# -- DIAGONAL STATE SPACE MODELS ABOVE HERE -------------------------------------------------------- #
+
 # -- SOCIAL-GRAPH MARKET BELOW HERE (week 16, L16a) ----------------------------------------------- #
 """
     mutable struct MyTraderPolicyModel

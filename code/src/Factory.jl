@@ -2371,3 +2371,77 @@ function build(modeltype::Type{MySocialMarketModel}, data::NamedTuple)::MySocial
     # return the populated model -
     return model
 end
+
+
+"""
+    build(modeltype::Type{MyDiagonalStateSpaceLayer}, data::NamedTuple) -> MyDiagonalStateSpaceLayer
+
+Build a layer of diagonal state space models, one for each channel. Every channel starts at the
+eigenvalues and input weights of the normal part of the LegS matrix, from the
+`legs_normal_modes(...)` function. The steps, the output weights, and the skip weights are drawn
+at random, in this order: one step per channel, uniform on a log scale between `Δ_min` and
+`Δ_max`; then `Cr` and `Ci`, each normal with standard deviation `0.5/sqrt(modes)`; then `D`,
+standard normal.
+
+### Arguments
+- `modeltype::Type{MyDiagonalStateSpaceLayer}`: the type of layer to build.
+- `data::NamedTuple`: the settings, with the fields
+  - `channels::Int`: the number of channels, at least `1`.
+  - `modes::Int`: the number of complex modes of each channel, at least `1`.
+  - `Δ_min::Float64`, `Δ_max::Float64`: the range of the starting steps, with `0 < Δ_min ≤ Δ_max`.
+  - `rng::AbstractRNG`: the random number generator, for example `Xoshiro(1)`.
+  - `precision`: the number type of the parameters, `Float32` or `Float64`.
+
+### Returns
+A `MyDiagonalStateSpaceLayer` of the given precision.
+
+### Example
+```julia
+layer = build(MyDiagonalStateSpaceLayer, (channels = 32, modes = 8, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(1), precision = Float32));
+```
+"""
+function build(modeltype::Type{MyDiagonalStateSpaceLayer}, data::NamedTuple)::MyDiagonalStateSpaceLayer
+
+    # initialize -
+    channels = data.channels; # the number of channels
+    modes = data.modes; # the number of complex modes of each channel
+    Δ_min = Float64(data.Δ_min); # the smallest starting step
+    Δ_max = Float64(data.Δ_max); # the largest starting step
+    rng = data.rng; # the random number generator
+    T = data.precision; # the number type of the parameters
+
+    # check the settings -
+    if (channels < 1) || (modes < 1) # every size must be at least one
+        throw(ArgumentError("channels and modes must each be at least 1"));
+    end
+    if (Δ_min <= 0.0) || (Δ_max < Δ_min) # the steps must be positive and in order
+        throw(ArgumentError("the starting steps need 0 < Δ_min ≤ Δ_max"));
+    end
+
+    # every channel starts at the normal part of the LegS matrix -
+    (Λ, b) = legs_normal_modes(modes); # the eigenvalues and the input weights (DiagonalStateSpace.jl)
+    a = zeros(modes, channels); # filled below
+    ω = zeros(modes, channels);
+    Br = zeros(modes, channels);
+    Bi = zeros(modes, channels);
+    for c ∈ 1:channels # each channel
+        for n ∈ 1:modes # each mode
+            a[n, c] = log(-real(Λ[n])); # the real part is -exp(a)
+            ω[n, c] = imag(Λ[n]); # the imaginary part
+            Br[n, c] = real(b[n]); # the input weight, real part
+            Bi[n, c] = imag(b[n]); # the input weight, imaginary part
+        end
+    end
+
+    # the random draws, in a fixed order: the steps, then C, then D -
+    logΔ = zeros(channels); # filled below
+    for c ∈ 1:channels # each channel: uniform on a log scale
+        logΔ[c] = log(Δ_min) + (log(Δ_max) - log(Δ_min)) * rand(rng);
+    end
+    Cr = 0.5 .* randn(rng, modes, channels) ./ sqrt(modes); # the output weights, real part
+    Ci = 0.5 .* randn(rng, modes, channels) ./ sqrt(modes); # the output weights, imaginary part
+    D = randn(rng, channels); # the skip weights
+
+    # build the layer in the requested precision -
+    return MyDiagonalStateSpaceLayer{T}(T.(a), T.(ω), T.(Br), T.(Bi), T.(Cr), T.(Ci), T.(logΔ), T.(D));
+end

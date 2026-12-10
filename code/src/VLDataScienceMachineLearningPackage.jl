@@ -45,6 +45,7 @@ using Distances # distance functions between vectors: hamming(...), which counts
 using Optim # NelderMead, Fminbox, and optimize, for the minimization in indifference(...) (Indifference.jl)
 using TOML # reads TOML config files: TOML.parsefile(...) in the gene network build(...) (Factory.jl)
 using Random # seeded random numbers (Xoshiro), rand, and shuffle for the social-graph market (SocialMarket.jl)
+import ChainRulesCore # the gradient rule of causal_convolution(...), so Zygote need not differentiate its loops (DiagonalStateSpace.jl)
 
 # load my codes - order matters: types before factories before compute/solve routines -
 # Types.jl comes first, after StacksQueues.jl: the other files use its type names in their function
@@ -70,6 +71,7 @@ include("SocialMarket.jl"); # Wolfram rules, social graphs, queues, and a dealer
 include("GeneNetworks.jl"); # gene network models built from TOML config files (week 14, L14a)
 include("FixedStepMethods.jl"); # advance and integrate: explicit Euler and RK4 for ODEs (week 15, L15a)
 include("StructuredStateSpace.jl"); # legs, rollout, and fit_readout!: HiPPO-LegS state space models (week 15, L15c)
+include("DiagonalStateSpace.jl"); # diagonal state space (S4) layers and models that learn A, B, C, and Δ (CHEME 5820 weeks 13 to 16)
 include("Binary.jl"); # learn, classify, and confusion for binary classifiers (week 9)
 include("MDP.jl"); # Markov decision process functions and value iteration (weeks 11 and 12)
 include("Bandit.jl"); # solve(...) for multi-armed bandits and regret (week 10)
@@ -212,6 +214,14 @@ export MyMimoLegSHippoModel; # the model type (Types.jl); build(...) is in Facto
 export legs; # the continuous HiPPO-LegS state and input matrices, one block per input channel
 export rollout; # the hidden states of a model for an input sequence
 export fit_readout!; # the ridge regression fit of the readout C
+
+# Diagonal structured state space (S4) models (CHEME 5820 weeks 13 to 16, DiagonalStateSpace.jl) -
+export MyDiagonalStateSpaceLayer; # a layer of diagonal state space models, one per channel (Types.jl); build(...) is in Factory.jl
+export legs_normal_modes; # the starting eigenvalues and input weights: the normal part of the LegS matrix
+export state_kernels; # the response of every state to a unit input
+export convolution_kernel; # the convolution kernel of each channel
+export causal_convolution; # the causal convolution of each channel with its kernel, with a gradient rule
+export run_recurrence; # a layer or model applied one step at a time, with no convolution
 # Classification (week 9, Binary.jl) -
 export learn; # train a classifier on labeled data
 export classify; # predict the labels of new data
