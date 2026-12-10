@@ -1,0 +1,21 @@
+INSTRUCTOR-FACING CANVAS COPY: L9b lab check-in
+
+Set up this check-in with the steps in instructor/canvas/CHECK-IN-TEMPLATE.txt.
+
+After the session, download the Student Analysis report from Quiz Statistics and run
+julia --startup-file=no --project=. instructor/checkin/check.jl L9b <session code> <report .csv>
+
+Title:
+L9b Lab Check-in: Word Analogies with CBOW Embeddings
+
+Student instructions:
+Type the session code on the board to open this check-in. Answer the three discussion
+activities from today's lab, name your partner, and type the check-in number that the
+last cell of the lab printed. You receive full credit for submitting this check-in.
+
+Questions:
+1. Predict: Before you ran Task 3, which of the six analogies did you predict the CBOW model would get wrong, and for how many of the six did you predict the expected word at rank 1? Why?
+2. Check: For how many of the six analogies is the word in the Rank 1 column the word in the Expected column? Was your prediction right?
+3. Explain: In two or three sentences, why does a small chemistry corpus limit the analogies that the CBOW model can solve?
+4. Who did you work with?
+5. Check-in number: type the number that the last cell of the lab printed.
