@@ -1,0 +1,34 @@
+schema_version = 2
+week = 10
+version = "1.3"
+status = "ready"
+title = "Spiking networks and autoencoders"
+cadence = "meeting"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L10a/CHEME-5820-L10a-Lecture-SpikingNeuralNetworks-Spring-2027.ipynb",
+  "L10b/CHEME-5820-L10b-Lab-SpikingHebbianMemory-Spring-2027.ipynb",
+  "L10c/CHEME-5820-L10c-Lecture-Autoencoders-Spring-2027.ipynb",
+  "L10d/CHEME-5820-L10d-Lab-FaceAutoencoder-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L10a/CHEME-5820-L10a-Example-SpikingNeuralNetwork-Spring-2027.ipynb",
+  "L10c/CHEME-5820-L10c-Example-AutoencoderDigits-Spring-2027.ipynb",
+  "L10c/CHEME-5820-L10c-Advanced-Adam-Spring-2027.ipynb",
+]
+datasets = [
+  "data/mnist-digits-1000.jld2",
+  "L10d/data/olivetti_faces.csv",
+  "L10d/data/olivetti_targets.csv",
+  "L10d/data/autoencoder_d32.jld2",
+]
+student_paths = ["README.md", "release.toml", "data", "L10a", "L10b", "L10c", "L10d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-10",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-10/runtests.jl"
+external_packages_required = true
+network_required = false
