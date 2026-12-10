@@ -142,3 +142,39 @@ end
     small = build(MyDiagonalStateSpaceLayer, (channels = 3, modes = 4, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(3), precision = Float32))
     @test eltype(small(Float32.(U))) == Float32
 end
+
+delay_loss(model, U, Y) = Flux.mse(model(U), Y)
+
+@testset "the deep S4 model's convolution equals its recurrence" begin
+    model = build(MyDeepStateSpaceModel, (inputs = 2, outputs = 3, width = 6, modes = 4, layers = 2, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(11), precision = Float64))
+    U = randn(Xoshiro(12), 2, 40, 1)
+    @test maximum(abs.(model(U)[:, :, 1] .- run_recurrence(model, U[:, :, 1]))) <= 1e-10
+end
+
+@testset "the deep S4 model learns a five-step delay" begin
+    model = build(MyDeepStateSpaceModel, (inputs = 1, outputs = 1, width = 8, modes = 4, layers = 1, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(13), precision = Float32))
+    U = randn(Xoshiro(14), Float32, 1, 64, 16)
+    Y = zeros(Float32, 1, 64, 16)
+    Y[:, 6:end, :] .= U[:, 1:(end - 5), :]
+    start = delay_loss(model, U, Y)
+    state = Flux.setup(Adam(1f-2), model)
+    for iteration ∈ 1:300
+        (_, gradients) = Flux.withgradient(delay_loss, model, U, Y)
+        Flux.update!(state, model, gradients[1])
+    end
+    @test delay_loss(model, U, Y) < 0.1 * start
+    @test eltype(model(U)) == Float32
+end
+
+@testset "a deep S4 checkpoint loads only into a model of the same shape" begin
+    settings = (inputs = 2, outputs = 3, width = 6, modes = 4, layers = 2, Δ_min = 0.01, Δ_max = 1.0, precision = Float32)
+    model = build(MyDeepStateSpaceModel, merge(settings, (rng = Xoshiro(15),)))
+    path = joinpath(mktempdir(), "model.jld2")
+    JLD2.save(path, "model_state", Flux.state(model))
+    copy_model = build(MyDeepStateSpaceModel, merge(settings, (rng = Xoshiro(16),)))
+    Flux.loadmodel!(copy_model, JLD2.load(path, "model_state"))
+    U = randn(Xoshiro(17), Float32, 2, 30, 2)
+    @test copy_model(U) == model(U)
+    wider = build(MyDeepStateSpaceModel, merge(settings, (width = 8, rng = Xoshiro(18))))
+    @test_throws Exception Flux.loadmodel!(wider, JLD2.load(path, "model_state"))
+end

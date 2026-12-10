@@ -2445,3 +2445,89 @@ function build(modeltype::Type{MyDiagonalStateSpaceLayer}, data::NamedTuple)::My
     # build the layer in the requested precision -
     return MyDiagonalStateSpaceLayer{T}(T.(a), T.(ω), T.(Br), T.(Bi), T.(Cr), T.(Ci), T.(logΔ), T.(D));
 end
+
+
+"""
+    glorot_uniform_matrix(rng::AbstractRNG, rows::Int, columns::Int) -> Matrix{Float64}
+
+A random matrix with entries uniform on `±sqrt(6 / (rows + columns))`, the Glorot uniform
+starting weights of a map from `columns` inputs to `rows` outputs.
+
+### Arguments
+- `rng::AbstractRNG`: the random number generator.
+- `rows::Int`, `columns::Int`: the size of the matrix.
+
+### Returns
+The matrix, size `(rows, columns)`.
+"""
+function glorot_uniform_matrix(rng::AbstractRNG, rows::Int, columns::Int)::Matrix{Float64}
+    bound = sqrt(6.0 / (rows + columns)); # the half-width of the uniform range
+    return bound .* (2.0 .* rand(rng, rows, columns) .- 1.0); # uniform on [-bound, bound]
+end
+
+"""
+    build(modeltype::Type{MyDeepStateSpaceModel}, data::NamedTuple) -> MyDeepStateSpaceModel
+
+Build a deep structured state space (S4) model. The input map and the output map start with
+Glorot uniform weights, each mixing map starts at half of Glorot uniform weights, and every bias
+starts at zero. The random draws come in this order: the input map; then for each layer, the
+layer's own draws (see `build(MyDiagonalStateSpaceLayer, ...)`) and its mixing map; then the
+output map.
+
+### Arguments
+- `modeltype::Type{MyDeepStateSpaceModel}`: the type of model to build.
+- `data::NamedTuple`: the settings, with the fields
+  - `inputs::Int`, `outputs::Int`: the number of input and output channels, each at least `1`.
+  - `width::Int`: the number of channels of every layer, at least `1`.
+  - `modes::Int`: the number of complex modes of each channel, at least `1`.
+  - `layers::Int`: the number of stacked layers, at least `1`.
+  - `Δ_min::Float64`, `Δ_max::Float64`: the range of the starting steps, with `0 < Δ_min ≤ Δ_max`.
+  - `rng::AbstractRNG`: the random number generator, for example `Xoshiro(1)`.
+  - `precision`: the number type of the parameters, `Float32` or `Float64`.
+
+### Returns
+A `MyDeepStateSpaceModel` of the given precision.
+
+### Example
+```julia
+model = build(MyDeepStateSpaceModel, (inputs = 5, outputs = 7, width = 32, modes = 8, layers = 2,
+    Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(1), precision = Float32));
+```
+"""
+function build(modeltype::Type{MyDeepStateSpaceModel}, data::NamedTuple)::MyDeepStateSpaceModel
+
+    # initialize -
+    inputs = data.inputs; # the number of input channels
+    outputs = data.outputs; # the number of output channels
+    width = data.width; # the number of channels of every layer
+    number_of_layers = data.layers; # the number of stacked layers
+    rng = data.rng; # the random number generator
+    T = data.precision; # the number type of the parameters
+
+    # check the settings -
+    if (inputs < 1) || (outputs < 1) || (width < 1) || (number_of_layers < 1) # every size must be at least one
+        throw(ArgumentError("inputs, outputs, width, and layers must each be at least 1"));
+    end
+
+    # the input map -
+    Win = T.(glorot_uniform_matrix(rng, width, inputs));
+    bin = zeros(T, width);
+
+    # each layer and its mixing map -
+    layers = MyDiagonalStateSpaceLayer{T}[];
+    Wmix = Matrix{T}[];
+    bmix = Vector{T}[];
+    for ℓ ∈ 1:number_of_layers # each layer
+        layer_settings = (channels = width, modes = data.modes, Δ_min = data.Δ_min, Δ_max = data.Δ_max, rng = rng, precision = T);
+        push!(layers, build(MyDiagonalStateSpaceLayer, layer_settings));
+        push!(Wmix, T.(0.5 .* glorot_uniform_matrix(rng, width, width)));
+        push!(bmix, zeros(T, width));
+    end
+
+    # the output map -
+    Wout = T.(glorot_uniform_matrix(rng, outputs, width));
+    bout = zeros(T, outputs);
+
+    # return -
+    return MyDeepStateSpaceModel{T}(Win, bin, layers, Wmix, bmix, Wout, bout);
+end

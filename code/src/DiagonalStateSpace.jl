@@ -435,3 +435,98 @@ function run_recurrence(layer::MyDiagonalStateSpaceLayer{T}, U::AbstractMatrix{<
     # return -
     return Y;
 end
+
+"""
+    (model::MyDeepStateSpaceModel{T})(U::AbstractArray{T,3}) -> Array{T,3}
+
+Apply a deep S4 model to a batch of sequences. At every step, the input map lifts the input to
+`width` channels. Each layer then adds `Wmix gelu(layer(z)) + bmix` to the running signal `z`,
+and the output map reads the final `z`.
+
+### Arguments
+- `U::AbstractArray{T,3}`: the inputs, size `(inputs, L, batch)`.
+
+### Returns
+The outputs, size `(outputs, L, batch)`.
+
+### Example
+```julia
+Ŷ = model(U); # U is (inputs, L, batch)
+```
+"""
+function (model::MyDeepStateSpaceModel{T})(U::AbstractArray{T,3})::Array{T,3} where {T<:AbstractFloat}
+
+    # the input map, at every step of every sequence -
+    (inputs, L, batch) = size(U);
+    width = size(model.Win, 1);
+    Z = reshape(model.Win * reshape(U, inputs, L * batch) .+ model.bin, width, L, batch);
+
+    # each layer adds a mixed, nonlinear copy of its output -
+    for ℓ ∈ 1:length(model.layers) # each layer
+        Y = model.layers[ℓ](Z); # the causal convolution of each channel, plus the skip term
+        mixed = model.Wmix[ℓ] * reshape(gelu.(Y), width, L * batch) .+ model.bmix[ℓ]; # mix the channels
+        Z = Z .+ reshape(mixed, width, L, batch); # the running signal
+    end
+
+    # the output map -
+    outputs = model.Wout * reshape(Z, width, L * batch) .+ model.bout;
+    return reshape(outputs, size(model.Wout, 1), L, batch);
+end
+
+"""
+    run_recurrence(model::MyDeepStateSpaceModel{T}, U::AbstractMatrix{<:Real}) -> Matrix{T}
+
+Apply a deep S4 model to one input sequence one step at a time, with no convolution. At each step,
+every layer updates its complex states from the running signal, and the next layer reads the
+result. This is the model written as a recurrent network. The result equals the model's
+convolution, up to round-off.
+
+### Arguments
+- `model::MyDeepStateSpaceModel{T}`: the model.
+- `U::AbstractMatrix{<:Real}`: one input sequence, size `(inputs, L)`.
+
+### Returns
+The outputs, size `(outputs, L)`.
+
+### Example
+```julia
+Ŷ = run_recurrence(model, U[:, :, 1]); # equals model(U)[:, :, 1]
+```
+"""
+function run_recurrence(model::MyDeepStateSpaceModel{T}, U::AbstractMatrix{<:Real})::Matrix{T} where {T<:AbstractFloat}
+
+    # initialize: the discrete matrices and the complex states of each layer -
+    number_of_layers = length(model.layers);
+    L = size(U, 2); # the number of steps
+    discrete = Tuple{Matrix{Complex{T}}, Matrix{Complex{T}}}[]; # (Ā, B̄) of each layer
+    states = Matrix{Complex{T}}[]; # the states of each layer, (modes, width)
+    for ℓ ∈ 1:number_of_layers # each layer
+        push!(discrete, discretize(model.layers[ℓ]));
+        push!(states, zeros(Complex{T}, size(model.layers[ℓ].a)));
+    end
+    Ŷ = zeros(T, size(model.Wout, 1), L); # the outputs, filled below
+
+    # each step -
+    for k ∈ 1:L # each step
+        z = model.Win * U[:, k] .+ model.bin; # the input map
+        for ℓ ∈ 1:number_of_layers # each layer
+            layer = model.layers[ℓ];
+            (Ā, B̄) = discrete[ℓ];
+            x = states[ℓ];
+            (modes, width) = size(x);
+            y = zeros(T, width); # the output of this layer at step k
+            for c ∈ 1:width # each channel
+                for n ∈ 1:modes # each mode
+                    x[n, c] = Ā[n, c] * x[n, c] + B̄[n, c] * z[c];
+                    y[c] = y[c] + real((layer.Cr[n, c] + im * layer.Ci[n, c]) * x[n, c]);
+                end
+                y[c] = y[c] + layer.D[c] * z[c]; # the skip term
+            end
+            z = z .+ model.Wmix[ℓ] * gelu.(y) .+ model.bmix[ℓ]; # the running signal
+        end
+        Ŷ[:, k] = model.Wout * z .+ model.bout; # the output map
+    end
+
+    # return -
+    return Ŷ;
+end

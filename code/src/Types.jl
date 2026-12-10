@@ -1992,6 +1992,44 @@ struct MyDiagonalStateSpaceLayer{T<:AbstractFloat}
     logΔ::Vector{T} # the logarithm of the step (channels)
     D::Vector{T} # the weight of the input that skips the state (channels)
 end
+
+"""
+    struct MyDeepStateSpaceModel{T<:AbstractFloat}
+
+A deep structured state space (S4) model: diagonal state space layers stacked with a GELU
+nonlinearity between them (CHEME 5820 weeks 13 to 16). An input map lifts each input to `width`
+channels. Each layer then adds a mixed, nonlinear copy of its output to the running signal `z`:
+
+    z ← Win u + bin,    then for each layer ℓ:  z ← z + Wmix[ℓ] gelu(layer_ℓ(z)) + bmix[ℓ],    ŷ = Wout z + bout
+
+Each layer stays linear in time, so the model still runs as one convolution per layer, and the
+nonlinearity acts at each step between the layers.
+
+### Fields
+- `Win::Matrix{T}`, `bin::Vector{T}`: the input map, size `(width, inputs)`, and its bias.
+- `layers::Vector{MyDiagonalStateSpaceLayer{T}}`: the state space layers, each with `width` channels.
+- `Wmix::Vector{Matrix{T}}`, `bmix::Vector{Vector{T}}`: the mixing map after each layer, size `(width, width)`, and its bias.
+- `Wout::Matrix{T}`, `bout::Vector{T}`: the output map, size `(outputs, width)`, and its bias.
+
+### How to create one
+Call `build(MyDeepStateSpaceModel, (inputs = 5, outputs = 7, width = 32, modes = 8, layers = 2, Δ_min = 0.01, Δ_max = 1.0, rng = Xoshiro(1), precision = Float32))`,
+defined in Factory.jl.
+"""
+struct MyDeepStateSpaceModel{T<:AbstractFloat}
+
+    # the input map -
+    Win::Matrix{T} # width × inputs
+    bin::Vector{T} # width
+
+    # the state space layers and the mixing map after each one -
+    layers::Vector{MyDiagonalStateSpaceLayer{T}} # each with width channels
+    Wmix::Vector{Matrix{T}} # width × width, one per layer
+    bmix::Vector{Vector{T}} # width, one per layer
+
+    # the output map -
+    Wout::Matrix{T} # outputs × width
+    bout::Vector{T} # outputs
+end
 # -- DIAGONAL STATE SPACE MODELS ABOVE HERE -------------------------------------------------------- #
 
 # -- SOCIAL-GRAPH MARKET BELOW HERE (week 16, L16a) ----------------------------------------------- #

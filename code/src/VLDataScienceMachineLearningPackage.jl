@@ -217,6 +217,7 @@ export fit_readout!; # the ridge regression fit of the readout C
 
 # Diagonal structured state space (S4) models (CHEME 5820 weeks 13 to 16, DiagonalStateSpace.jl) -
 export MyDiagonalStateSpaceLayer; # a layer of diagonal state space models, one per channel (Types.jl); build(...) is in Factory.jl
+export MyDeepStateSpaceModel; # diagonal state space layers stacked with a GELU between them (Types.jl); build(...) is in Factory.jl
 export legs_normal_modes; # the starting eigenvalues and input weights: the normal part of the LegS matrix
 export state_kernels; # the response of every state to a unit input
 export convolution_kernel; # the convolution kernel of each channel
