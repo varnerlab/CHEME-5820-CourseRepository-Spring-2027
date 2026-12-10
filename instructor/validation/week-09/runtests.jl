@@ -7,6 +7,7 @@ include(joinpath(@__DIR__, "..", "notebook_runner.jl"))
 include(joinpath(@__DIR__, "..", "..", "..", "Include.jl")) # the course package, for the expected values
 using Test
 using Random
+import JSON
 
 const WEEK09 = normpath(joinpath(@__DIR__, "..", "..", "..", "weeks", "week-09"))
 const CHECKIN = ["session_code = 0" => "session_code = 4821"]
@@ -20,6 +21,12 @@ const L9A_CBOW = run_notebook_timed(joinpath(WEEK09, "L9a", "CHEME-5820-L9a-Exam
 const L9A_SGD = run_notebook_timed(joinpath(WEEK09, "L9a", "CHEME-5820-L9a-Advanced-CBOWStochasticGradientDescent-Spring-2027.ipynb"))
 const L9B_PATH = joinpath(WEEK09, "L9b", "CHEME-5820-L9b-Lab-CBOWAnalogies-Spring-2027.ipynb")
 const L9B = run_notebook_timed(L9B_PATH; substitutions = CHECKIN)
+const L9C_LECTURE_PATH = joinpath(WEEK09, "L9c", "CHEME-5820-L9c-Lecture-SkipGramAndGloVe-Spring-2027.ipynb")
+const L9C_LECTURE = run_notebook_timed(L9C_LECTURE_PATH)
+const L9C_SKIPGRAM = run_notebook_timed(joinpath(WEEK09, "L9c", "CHEME-5820-L9c-Example-SkipGram-Spring-2027.ipynb"))
+const L9C_SKIPGRAM_GD = run_notebook_timed(joinpath(WEEK09, "L9c", "CHEME-5820-L9c-Advanced-SkipGramGradientDescent-Spring-2027.ipynb"))
+const L9C_GLOVE = run_notebook_timed(joinpath(WEEK09, "L9c", "CHEME-5820-L9c-Example-GloVe-Spring-2027.ipynb"))
+const L9C_ADAGRAD = run_notebook_timed(joinpath(WEEK09, "L9c", "CHEME-5820-L9c-Advanced-GloVeAdaGrad-Spring-2027.ipynb"))
 const L9D_PATH = joinpath(WEEK09, "L9d", "CHEME-5820-L9d-Lab-SkipGram-Spring-2027.ipynb")
 const L9D = run_notebook_timed(L9D_PATH; substitutions = CHECKIN)
 
@@ -36,6 +43,24 @@ const CORPUS_SENTENCES = filter(!isempty, CORPUS)
     @test size(L9A_BOW.bow_matrix) == (6, length(L9A_BOW.vocabulary))
     @test L9A_BOW.cooccurrence_matrix == transpose(L9A_BOW.cooccurrence_matrix)
     @test L9A_CBOW.loss_history[end] < L9A_CBOW.loss_history[1]
+end
+
+@testset "L9c lecture has its three objectives, three takeaways, and the two new sections" begin
+    cells = JSON.parsefile(L9C_LECTURE_PATH)["cells"]
+    markdown = [join(c["source"]) for c ∈ cells if c["cell_type"] == "markdown"]
+    objectives = only(filter(s -> occursin("__Learning Objectives:__", s), markdown))
+    takeaways = only(filter(s -> occursin("__Key Takeaways", s), markdown))
+    @test count(l -> startswith(l, "> * "), split(objectives, "\n")) == 3
+    @test count(l -> startswith(l, "> * "), split(takeaways, "\n")) == 3
+    headings = [lowercase(first(split(s, "\n"))) for s ∈ markdown]
+    @test "## negative sampling as a contrastive objective" ∈ headings
+    @test "## glove" ∈ headings
+end
+
+@testset "L9c examples train the skip-gram and GloVe embeddings" begin
+    @test L9C_GLOVE.loss_history[end] < L9C_GLOVE.loss_history[1]
+    @test L9C_SKIPGRAM.loss_history_softmax[end] < L9C_SKIPGRAM.loss_history_softmax[1]
+    @test L9C_SKIPGRAM.loss_history_ns[end] < L9C_SKIPGRAM.loss_history_ns[1]
 end
 
 @testset "L9b saved CBOW model answers the first analogy" begin

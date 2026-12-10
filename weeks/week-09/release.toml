@@ -1,0 +1,40 @@
+schema_version = 2
+week = 9
+version = "1.3"
+status = "ready"
+title = "Word embeddings: bag of words, CBOW, and skip-gram"
+cadence = "meeting"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L9a/CHEME-5820-L9a-Lecture-BagOfWordsAndCBOW-Spring-2027.ipynb",
+  "L9b/CHEME-5820-L9b-Lab-CBOWAnalogies-Spring-2027.ipynb",
+  "L9c/CHEME-5820-L9c-Lecture-SkipGramAndGloVe-Spring-2027.ipynb",
+  "L9d/CHEME-5820-L9d-Lab-SkipGram-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L9a/CHEME-5820-L9a-Example-BagOfWords-Spring-2027.ipynb",
+  "L9a/CHEME-5820-L9a-Example-CBOW-Spring-2027.ipynb",
+  "L9a/CHEME-5820-L9a-Advanced-CBOWStochasticGradientDescent-Spring-2027.ipynb",
+  "L9c/CHEME-5820-L9c-Example-SkipGram-Spring-2027.ipynb",
+  "L9c/CHEME-5820-L9c-Advanced-SkipGramGradientDescent-Spring-2027.ipynb",
+  "L9c/CHEME-5820-L9c-Example-GloVe-Spring-2027.ipynb",
+  "L9c/CHEME-5820-L9c-Advanced-GloVeAdaGrad-Spring-2027.ipynb",
+]
+datasets = [
+  "L9b/data/chemistry-corpus.txt",
+  "L9b/data/cbow_model.jld2",
+  "L9d/data/chemistry-corpus.txt",
+  "L9d/data/cbow_model.jld2",
+  "L9d/data/skipgram_softmax_model.jld2",
+  "L9d/data/skipgram_ns_model.jld2",
+]
+student_paths = ["README.md", "release.toml", "L9a", "L9b", "L9c", "L9d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-09",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-09/runtests.jl"
+external_packages_required = true
+network_required = false
