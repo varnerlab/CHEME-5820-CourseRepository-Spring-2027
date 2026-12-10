@@ -44,7 +44,7 @@ None this week.
 
 | Meeting | What you do in the lab | What the lab check-in asks |
 |---|---|---|
-| L10b | Encode numbers and pixels as Poisson spike trains, simulate a layer of LIF neurons, store random key-value spike pairs and MNIST digit images in a spiking Hebbian memory, and measure the fraction of the pixels of each recalled digit that is correct | The three discussion activities, your partner's name, and the check-in number |
+| L10b | Encode numbers and pixels as Poisson spike trains, simulate a layer of LIF neurons, store random key-value spike pairs and MNIST digit images in a spiking Hebbian memory, and measure the correlation between each recalled digit and its original image as the number of stored images grows | The three discussion activities, your partner's name, and the check-in number |
 | L10d | Load the trained face autoencoder, compare its reconstructions with PCA reconstructions, train a second autoencoder with a smaller code, morph between two faces, and transfer facial attributes by vector arithmetic on the codes | The three discussion activities, your partner's name, and the check-in number |
 
 ## Preparation and validation
