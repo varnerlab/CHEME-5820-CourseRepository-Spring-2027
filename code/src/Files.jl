@@ -7,14 +7,14 @@
 #
 # Public functions (the notebooks that use each one are in brackets):
 #   MyTrainingMarketDataSet()              daily S&P 500 price records, from a .jld2 file
-#                                          [no Fall 2026 notebook; the week-10 L10b lab reads a
+#                                          [no CHEME 5800 notebook; the week-10 L10b lab reads a
 #                                          CSV copy of the prices from its own data folder]
 #   MyStringDecodeChallengeDataset()       three text files of lines, as a NamedTuple
-#                                          [no Fall 2026 notebook]
+#                                          [no CHEME 5800 notebook]
 #   MyCommonSurnameDataset()               common surnames by country, as a DataFrame
-#                                          [no Fall 2026 notebook]
+#                                          [no CHEME 5800 notebook]
 #   MyCommonForenameDataset()              common first names by country, as a DataFrame
-#                                          [no Fall 2026 notebook]
+#                                          [no CHEME 5800 notebook]
 #   MyKaggleHousingPricesDataset()         house prices and house features, as a DataFrame
 #                                          [week-07 L7d lab, week-08 L8d lab]
 #   MyBanknoteAuthenticationDataset()      banknote image features and labels, as a DataFrame
@@ -32,7 +32,7 @@
 #                                          through build_flow_graph in FlowValidation.jl, and the
 #                                          week-05 L5b lab]
 #   MyMNISTHandwrittenDigitImageDataset()  images of the handwritten digits 0 to 9
-#                                          [no Fall 2026 notebook]
+#                                          [no CHEME 5800 notebook]
 #
 # Private helpers (the leading underscore marks a function for use inside this package only):
 #   _puzzleparse(...)     reads a text file into a vector of lines

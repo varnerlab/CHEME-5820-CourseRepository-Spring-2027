@@ -86,5 +86,6 @@ end
     for file in filter(name -> endswith(name, ".jl"), readdir(package_source))
         text = read(joinpath(package_source, file), String)
         @test !occursin("Spring 2026", text) # every bundle ships the package source
+        @test !occursin("Fall 2026", text) # the CHEME 5800 term
     end
 end

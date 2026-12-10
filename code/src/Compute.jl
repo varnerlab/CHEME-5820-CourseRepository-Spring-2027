@@ -4,7 +4,7 @@
 # Computations on text and market data that the course notebooks call directly:
 #
 #   tokenize(...)                      turns a sentence into a vector of integer token codes
-#                                      [no Fall 2026 notebook calls it]
+#                                      [no CHEME 5800 notebook calls it]
 #   log_growth_matrix(...)             computes the daily growth rate of each firm's share price
 #                                      [week-10 L10b weighted majority lab]
 #   vocabulary_transition_matrix(...)  estimates, for each first letter of a word, the probability
