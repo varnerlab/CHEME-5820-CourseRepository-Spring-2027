@@ -121,3 +121,12 @@ end
         @test !occursin("varnerlab.github.io/VLDataScienceMachineLearningPackage.jl", text)
     end
 end
+
+@testset "week 4 keeps the fixes to the 2026 text" begin
+    example = read(joinpath(WEEK04, "L4a", "CHEME-5820-L4a-Example-FirmSimilarityScores-Spring-2027.ipynb"), String)
+    @test !occursin("get the largest eigenvector", example) # both cells take the eigenvector at index_to_explore = 3
+    @test !occursin("j-th columns of X\\n", example) # the kernel acts on the columns of the centered matrix X̃
+    lecture = read(joinpath(WEEK04, "L4c", "CHEME-5820-L4c-Lecture-KNNClassification-Spring-2027.ipynb"), String)
+    @test !occursin("mC + 1", lecture) # K = mC + 1 does not rule out ties for three or more classes
+    @test !occursin("1053964) is a", lecture) # the background sentence names its subject
+end
