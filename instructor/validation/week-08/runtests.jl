@@ -24,6 +24,10 @@ const L8B = run_notebook_timed(L8B_PATH; substitutions = CHECKIN)
 const L8C_LECTURE = run_notebook_timed(joinpath(WEEK08, "L8c", "CHEME-5820-L8c-Lecture-ScoreBasedDiffusion-Spring-2027.ipynb"))
 Random.seed!(1234)
 const L8C_EXAMPLE = run_notebook_timed(joinpath(WEEK08, "L8c", "CHEME-5820-L8c-Example-DiffusionGaussianMixture-Spring-2027.ipynb"))
+const L8D_PATH = joinpath(WEEK08, "L8d", "CHEME-5820-L8d-Lab-DiffusionVersusStochasticAttention-Spring-2027.ipynb")
+const L8D_SOLUTION = joinpath(WEEK08, "L8d", "src", "Compute-solution.jl")
+Random.seed!(1234)
+const L8D = run_notebook_timed(L8D_PATH; substitutions = CHECKIN, preload = [L8D_SOLUTION])
 
 # The L8c diffusion functions, loaded into their own module for the unit tests -
 module L8cDiffusion
@@ -138,11 +142,96 @@ end
     end
 end
 
+# The L8d reference solution, loaded into its own sandbox for the unit tests -
+const L8D_SANDBOX = Module(:L8dSolutionSandbox)
+Base.include(L8D_SANDBOX, L8D_SOLUTION)
+const L8dSolution = L8D_SANDBOX.L8dDiffusion
+
+@testset "L8d solution functions" begin
+    Random.seed!(1234)
+    model = L8dSolution.build_score_network(4; hidden = 8)
+    X = rand(Float32, 4, 5)
+    σ = Float32[0.1, 0.2, 0.5, 1.0, 0.05]
+    ε = randn(Float32, 4, 5)
+
+    # the loss is the mean over the points of ‖σᵢ s(xᵢ + σᵢ εᵢ, σᵢ) + εᵢ‖² / 2 -
+    σ_row = reshape(σ, 1, :)
+    expected = sum((σ_row .* L8dSolution.score(model, X .+ σ_row .* ε, σ) .+ ε) .^ 2) / (2 * 5)
+    @test L8dSolution.dsm_loss(model, X, σ, ε) ≈ expected
+
+    # Flux can differentiate the loss, so that the training function runs -
+    gradients = Flux.gradient(L8dSolution.dsm_loss, model, X, σ, ε)
+    @test gradients[1] !== nothing
+    history = L8dSolution.train_score_network!(model, X, σ; steps = 3, batchsize = 2, η = 1e-3)
+    @test length(history) == 3
+
+    # the sampler: zero steps return the starting points, and one step per level matches the update -
+    σs = L8dSolution.noise_levels(1.0, 0.1, 3)
+    X₀ = rand(Float32, 4, 6)
+    X₀_copy = copy(X₀)
+    @test L8dSolution.annealed_langevin(model, X₀, σs; steps = 0, ε = 1e-3) == X₀
+    Random.seed!(7)
+    samples = L8dSolution.annealed_langevin(model, X₀, σs; steps = 1, ε = 1e-3)
+    @test X₀ == X₀_copy # the sampler does not change its starting points
+    Random.seed!(7)
+    Y = copy(X₀)
+    for i ∈ 1:3
+        α = Float32(1e-3 * σs[i]^2 / σs[end]^2)
+        Z = randn(Float32, 4, 6)
+        Y = Y .+ (α / 2) .* L8dSolution.score(model, Y, fill(σs[i], 6)) .+ sqrt(α) .* Z
+    end
+    @test samples ≈ Y
+
+    # the nearest-memory similarity: a memory against its own set is 1, and a constant image is 0 -
+    memories = rand(Float32, 20, 6)
+    @test all(abs.(L8dSolution.nearest_memory_similarity(memories, memories) .- 1.0) .< 1e-5) # Float32 rounding
+    @test L8dSolution.nearest_memory_similarity(fill(0.5f0, 20, 1), memories) == [0.0]
+    @test length(L8dSolution.nearest_memory_similarity(rand(Float32, 20, 3), memories)) == 3
+end
+
+@testset "L8d ships stubs for the student functions" begin
+    stub_path = joinpath(WEEK08, "L8d", "src", "Compute.jl")
+    @test occursin("not implemented yet", read(stub_path, String))
+    sandbox = Module(:L8dStubSandbox)
+    Base.include(sandbox, stub_path)
+    S = sandbox.L8dDiffusion
+    model = S.build_score_network(4; hidden = 8)
+    X = rand(Float32, 4, 5)
+    σ = fill(0.5f0, 5)
+    @test_throws ErrorException S.dsm_loss(model, X, σ, randn(Float32, 4, 5))
+    @test_throws ErrorException S.annealed_langevin(model, X, Float32[1.0, 0.1]; steps = 1, ε = 1e-3)
+    @test_throws ErrorException S.nearest_memory_similarity(X, X)
+    @test_throws ErrorException S.train_score_network!(model, X, σ; steps = 1, batchsize = 2, η = 1e-3) # the supplied trainer calls the student loss
+end
+
+@testset "L8d lab compares diffusion with stochastic attention" begin
+    @test size(L8D.X) == (784, 96)
+    @test L8D.training_time < 300.0 # the score network trains in under five minutes
+    @test size(L8D.diffusion_samples) == (784, 24)
+    @test size(L8D.attention_samples) == (784, 24)
+    table = L8D.comparison_table
+    @test nrow(table) == 2
+    @test all(table.mean_nearest_similarity .> 0.5) # both samplers give digit-like images
+end
+
+@testset "L8d check-in number" begin
+    images = MyMNISTHandwrittenDigitImageDataset(joinpath(WEEK08, "data", "mnist-digits-3000.jld2"); number_of_examples = 3000)
+    image = images[7][:, :, checkin_case(4821, 3000)]
+    total = 0.0
+    for value ∈ image
+        total += Float64(value)
+    end
+    @test L8D.checkin_number(4821) == round(total / length(image), digits = 4)
+    @test_throws ArgumentError L8D.checkin_number(0)
+end
+
 @testset "week 8 lab structure" begin
-    s = lab_structure(L8B_PATH)
-    @test s.activities == 3
-    @test s.last_code_cell == CHECKIN_CELL
-    @test s.outputs == 0
+    for path ∈ (L8B_PATH, L8D_PATH)
+        s = lab_structure(path)
+        @test s.activities == 3
+        @test s.last_code_cell == CHECKIN_CELL
+        @test s.outputs == 0
+    end
 end
 
 @testset "no week file is hidden from git" begin

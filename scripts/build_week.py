@@ -306,13 +306,16 @@ def write_zip(bundle: Path, archive: Path) -> None:
     if temporary.exists():
         temporary.unlink()
     try:
-        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_STORED) as output:
+        # Deflate each file, so that a week with large data files stays under the 30 MB bundle limit.
+        # The fixed time stamp and level make the archive the same on every build -
+        with zipfile.ZipFile(temporary, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as output:
             for path in bundle_files(bundle):
                 archive_name = f"{bundle.name}/{path.relative_to(bundle).as_posix()}"
                 info = zipfile.ZipInfo(archive_name, date_time=ZIP_TIME)
                 info.create_system = 3
                 info.external_attr = 0o100644 << 16
-                output.writestr(info, path.read_bytes())
+                info.compress_type = zipfile.ZIP_DEFLATED
+                output.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
         os.replace(temporary, archive)
     finally:
         if temporary.exists():

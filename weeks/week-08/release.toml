@@ -1,0 +1,37 @@
+schema_version = 2
+week = 8
+version = "1.3"
+status = "ready"
+title = "Feedforward networks and score-based diffusion"
+cadence = "meeting"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L8a/CHEME-5820-L8a-Lecture-FeedforwardNetworks-Spring-2027.ipynb",
+  "L8b/CHEME-5820-L8b-Lab-CreditRiskNetwork-Spring-2027.ipynb",
+  "L8c/CHEME-5820-L8c-Lecture-ScoreBasedDiffusion-Spring-2027.ipynb",
+  "L8d/CHEME-5820-L8d-Lab-DiffusionVersusStochasticAttention-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L8a/CHEME-5820-L8a-Example-FeedforwardDigits-Spring-2027.ipynb",
+  "L8a/CHEME-5820-L8a-Advanced-Backpropagation-Spring-2027.ipynb",
+  "L8a/CHEME-5820-L8a-Advanced-ActivationFunctions-Spring-2027.ipynb",
+  "L8a/CHEME-5820-L8a-Advanced-McCullochPittsNeurons-Spring-2027.ipynb",
+  "L8c/CHEME-5820-L8c-Example-DiffusionGaussianMixture-Spring-2027.ipynb",
+]
+datasets = [
+  "data/mnist-digits-3000.jld2",
+  "L8a/model-state-T3000-P500-E250-N512.jld2",
+  "L8b/data/credit_score_dataset.csv",
+  "L8b/data/Model-training-N2048.jld2",
+  "L8b/data/Model-training-N4096.jld2",
+]
+student_paths = ["README.md", "release.toml", "data", "L8a", "L8b", "L8c", "L8d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-08",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-08/runtests.jl"
+external_packages_required = true
+network_required = false

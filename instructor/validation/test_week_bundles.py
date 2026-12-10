@@ -28,6 +28,24 @@ class WeeklyBundleTests(unittest.TestCase):
             self.assertEqual((bundle / "weeks/week-05/L5b/src/Compute.jl").read_bytes(), student)
             self.assertEqual((bundle / "weeks/week-05/L5b/src/Compute-solution.jl").read_bytes(), solution)
 
+    def test_archive_compresses_and_is_reproducible(self):
+        # the week 8 data files fill 44 MB uncompressed, above the 30 MB bundle limit -
+        import zipfile
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            bundle = root / "CHEME-5820-Spring-2027-Week-99.0"
+            bundle.mkdir()
+            content = b"0,0,0,0,0,0,0,0,255,0,0,0\n" * 50_000
+            (bundle / "data.csv").write_bytes(content)
+            first = root / "first.zip"
+            second = root / "second.zip"
+            builder.write_zip(bundle, first)
+            builder.write_zip(bundle, second)
+            self.assertLess(first.stat().st_size, len(content) // 10)
+            self.assertEqual(first.read_bytes(), second.read_bytes())
+            with zipfile.ZipFile(first) as archive:
+                self.assertEqual(archive.read(f"{bundle.name}/data.csv"), content)
+
     def test_explicit_instructor_exclusions_still_apply(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
