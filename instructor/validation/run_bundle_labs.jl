@@ -88,8 +88,9 @@ function run_bundle_labs(bundle_root::String, week::Int)::Int
     return number_run
 end
 
-# run the labs of the week named on the command line -
-bundle_root = ARGS[1]
+# run the labs of the week named on the command line. The absolute path matters: include(...) reads a
+# relative path from this script's folder, not from the bundle -
+bundle_root = abspath(ARGS[1])
 week = parse(Int, ARGS[2])
 number_run = run_bundle_labs(bundle_root, week)
 println("BUNDLE-LABS-OK week $(week): $(number_run) lab notebooks ran")
