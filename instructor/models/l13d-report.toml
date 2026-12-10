@@ -1,0 +1,35 @@
+[deep_s4]
+final_titer_error = 0.01862719998048776
+iterations = 1000
+learning_rate = 0.002
+parameters = 5735
+seconds = 55.0
+whole_run_error = 0.01963565779725015
+
+[fixed_linear]
+final_titer_error = 0.5922053192056763
+iterations = 0
+parameters = 280
+seconds = 0.0
+whole_run_error = 0.2264728197617479
+
+[fixed_nonlinear]
+final_titer_error = 0.5321821523287594
+iterations = 1500
+learning_rate = 0.001
+parameters = 7512
+seconds = 35.3
+whole_run_error = 0.17947689867097646
+
+[learned_linear]
+final_titer_error = 0.13578336978141387
+iterations = 1500
+learning_rate = 0.002
+parameters = 452
+seconds = 29.6
+whole_run_error = 0.049727757182235176
+
+[settings]
+blas_threads = 4
+julia_threads = 1
+training_seed = 1
