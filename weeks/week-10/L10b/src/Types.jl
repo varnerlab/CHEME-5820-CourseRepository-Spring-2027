@@ -23,7 +23,7 @@ trains, which keeps the lab focused on the Hebbian write/read dynamics.
 - `ell_key::Int64`: number of key-layer LIF neurons (pre-synaptic).
 - `ell_value::Int64`: number of value-layer LIF neurons (post-synaptic).
 - `W_assoc::Matrix{Float64}`: association matrix of shape `(ell_value, ell_key)`.
-   `W_assoc[k, j]` is the synaptic weight from key-neuron `j` to value-neuron `k`.
+   The entry `W_assoc[k, j]` is the synaptic weight from key-neuron `j` to value-neuron `k`.
 - `ϑ::Float64`: firing threshold (shared across all LIF neurons).
 - `τ_m::Float64`: membrane time constant.
 - `τ_trace::Float64`: synaptic-trace time constant for κ.

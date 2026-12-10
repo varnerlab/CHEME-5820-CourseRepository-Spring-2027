@@ -97,8 +97,8 @@ end
 
 Return a corrupted copy of the key `k` in which a fraction `p` of the entries
 are replaced by an independent `Uniform(0, 1)` sample. The remaining `(1 - p)`
-fraction of entries are passed through unchanged. `p = 0` returns a perfect
-copy, `p = 1` returns an entirely fresh random key.
+fraction of entries are passed through unchanged. A fraction `p = 0` returns a perfect
+copy, and `p = 1` returns an entirely fresh random key.
 
 ### Arguments
 - `k::Vector{Float64}`: clean key vector.

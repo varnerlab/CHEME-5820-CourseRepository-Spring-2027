@@ -131,7 +131,7 @@ association matrix `W_assoc` is updated by the spike-trace Hebbian rule
     ΔW[k, j] = γ_plus * (w_max - W[k, j]) * κ_value[k, t] * κ_key[j, t]
              - γ_minus * W[k, j] * κ_key[j, t]^2
 
-`model.W_assoc` is mutated in place.
+The function mutates `model.W_assoc` in place.
 
 ### Returns
 A NamedTuple with fields:
