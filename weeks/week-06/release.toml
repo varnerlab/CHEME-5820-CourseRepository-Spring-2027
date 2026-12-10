@@ -1,0 +1,34 @@
+schema_version = 2
+week = 6
+version = "1.3"
+status = "ready"
+title = "Modern Hopfield networks, attention, and Boltzmann machines"
+cadence = "meeting"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L6a/CHEME-5820-L6a-Lecture-ModernHopfieldNetworks-Spring-2027.ipynb",
+  "L6b/CHEME-5820-L6b-Lab-HopfieldMarketGenerator-Spring-2027.ipynb",
+  "L6c/CHEME-5820-L6c-Lecture-BoltzmannMachines-Spring-2027.ipynb",
+  "L6d/CHEME-5820-L6d-Lab-SmallBoltzmannMachine-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L6a/CHEME-5820-L6a-Example-ModernHopfieldNetwork-Spring-2027.ipynb",
+  "L6a/CHEME-5820-L6a-Advanced-ConvergenceAttentionProof-Spring-2027.ipynb",
+  "L6b/CHEME-5820-L6b-Example-SyntheticMarketData-Spring-2027.ipynb",
+  "L6b/CHEME-5820-L6b-Advanced-GenerativeSamplerMethod-Spring-2027.ipynb",
+  "L6c/CHEME-5820-L6c-Example-SmallBoltzmannMachine-Spring-2027.ipynb",
+  "L6c/CHEME-5820-L6c-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb",
+]
+datasets = [
+  "data/sp500-daily-vwap-2014-2024.jld2",
+]
+student_paths = ["README.md", "release.toml", "data", "L6a", "L6b", "L6c", "L6d"]
+instructor_only_paths = [
+  "../../instructor/validation/week-06",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-06/runtests.jl"
+external_packages_required = true
+network_required = false
