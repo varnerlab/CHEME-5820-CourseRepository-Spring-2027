@@ -27,6 +27,8 @@ const L7B_METHOD = run_notebook_timed(joinpath(WEEK07, "L7b", "CHEME-5820-L7b-Ad
 const L7C_LECTURE = run_notebook_timed(joinpath(WEEK07, "L7c", "CHEME-5820-L7c-Lecture-EnergyMethods-Spring-2027.ipynb"))
 Random.seed!(1234)
 const L7C_EXAMPLE = run_notebook_timed(joinpath(WEEK07, "L7c", "CHEME-5820-L7c-Example-StochasticAttentionDigits-Spring-2027.ipynb"))
+Random.seed!(1234)
+const L7C_JEM = run_notebook_timed(joinpath(WEEK07, "L7c", "CHEME-5820-L7c-Example-JointEnergyModelDigits-Spring-2027.ipynb"))
 const L7C_LANDSCAPE = run_notebook_timed(joinpath(WEEK07, "L7c", "CHEME-5820-L7c-Advanced-EnergyLandscapeComparison-Spring-2027.ipynb"))
 const L7C_LANGEVIN = run_notebook_timed(joinpath(WEEK07, "L7c", "CHEME-5820-L7c-Advanced-LangevinConvergence-Spring-2027.ipynb"))
 const L7D_PATH = joinpath(WEEK07, "L7d", "CHEME-5820-L7d-Lab-StochasticAttention-Spring-2027.ipynb")
@@ -90,6 +92,56 @@ end
 @testset "L7c example retrieves the corrupted memory" begin
     p = softmax(L7C_EXAMPLE.β_retrieval .* (transpose(L7C_EXAMPLE.X) * L7C_EXAMPLE.s_recovered))
     @test argmax(p) == L7C_EXAMPLE.memory_index
+end
+
+# The L7c class energy functions, loaded into their own module for the unit tests -
+module L7cJEM
+using VLDataScienceMachineLearningPackage
+using LinearAlgebra
+include(joinpath(@__DIR__, "..", "..", "..", "weeks", "week-07", "L7c", "src", "JEM.jl"))
+end
+
+@testset "L7c class energy, gradient, and Langevin sampler" begin
+    # a 2-class, 2-feature classifier with known parameters; the last column of W holds the biases -
+    model = build(MySoftmaxRegressionClassificationModel, (number_of_features = 2, number_of_classes = 2,
+        learning_rate = 0.1, λ = 0.0, maxiter = 1, batchsize = 1, seed = 1))
+    model.W = [1.0 2.0 0.5; -1.0 0.0 0.25]
+    x = [0.5, 1.0]
+    λ = 0.2
+
+    # E(x, y) = -z_y(x) + (λ/2)‖x‖², with z_1 = 3.0, z_2 = -0.25, and (λ/2)‖x‖² = 0.125 -
+    @test L7cJEM.class_energy(x, 1, model, λ) ≈ -2.875
+    @test L7cJEM.class_energy(x, 2, model, λ) ≈ 0.375
+
+    # ∇E(x, y) = -W[y, 1:d] + λx -
+    @test L7cJEM.class_energy_gradient(x, 1, model, λ) ≈ [-0.9, -1.8]
+    @test L7cJEM.class_energy_gradient(x, 2, model, λ) ≈ [1.1, 0.2]
+
+    # with a zero step size, the sampler returns its starting input -
+    x₀ = [0.3, 0.7]
+    @test L7cJEM.langevin_sample(1, model, λ, 100.0, 0.0, 50, x₀) == x₀
+
+    # every pixel of a sample stays in the interval [0, 1] -
+    s = L7cJEM.langevin_sample(1, model, λ, 1.0, 0.5, 50, x₀)
+    @test all(0.0 .<= s .<= 1.0)
+end
+
+@testset "L7c example samples each digit from its class energy" begin
+    # the classifier labels at least 9 of the 10 samples with the digit they were drawn for -
+    @test count(L7C_JEM.sample_labels .== collect(1:10)) >= 9
+
+    # each energy trace settles within the first 300 of the 500 steps -
+    for y ∈ 1:10
+        E = L7C_JEM.energy_trace[:, y]
+        band = mean(E[401:500]) + 2 * std(E[401:500])
+        @test findfirst(E .<= band) <= 300
+    end
+
+    # a larger inverse temperature gives more samples that the classifier labels correctly -
+    table = L7C_JEM.temperature_table
+    @test table.β == [1.0, 10.0, 100.0]
+    @test table.correct_labels[1] < table.correct_labels[3]
+    @test table.correct_labels[3] >= 9
 end
 
 @testset "L7d stochastic attention lab" begin
