@@ -59,11 +59,34 @@ end
     @test hasproperty(L12B.tga_table, :tpeak_Error_pct)
 end
 
+"""
+    checkin_with_changed_model(meeting::String, file::String, key::Symbol) -> Float64
+
+The check-in number for the session code `4821` from a copy of the meeting's `src/CheckIn.jl`, next to
+a copy of its saved model `data/<file>` whose weight matrix `key` is changed, as the training cell
+changes the file when a student trains a new model.
+"""
+function checkin_with_changed_model(meeting::String, file::String, key::Symbol)::Float64
+    folder = mktempdir()
+    mkpath(joinpath(folder, "src"))
+    mkpath(joinpath(folder, "data"))
+    cp(joinpath(WEEK12, meeting, "src", "CheckIn.jl"), joinpath(folder, "src", "CheckIn.jl"))
+    saved = JLD2.load(joinpath(WEEK12, meeting, "data", file))
+    state = saved["model_state"]
+    saved["model_state"] = merge(state, NamedTuple{(key,)}((getfield(state, key) .+ 1,)))
+    JLD2.save(joinpath(folder, "data", file), saved)
+    workspace = Module()
+    Base.include(workspace, joinpath(folder, "src", "CheckIn.jl"))
+    checkin_module = getfield(workspace, Symbol(meeting * "CheckIn"))
+    return Base.invokelatest(checkin_module.checkin_number, 4821)
+end
+
 @testset "L12b check-in number" begin
-    state = JLD2.load(joinpath(WEEK12, "L12b", "data", "elman_best_model.jld2"), "model_state")
-    @test first(keys(state)) == :U # the first weight matrix stored in the file
-    expected = round(vec(state.U)[checkin_case(4821, length(state.U))], digits = 4)
-    @test L12B.checkin_number(4821) == expected
+    # the peak of the lab's simulated thrombin curve at the picked FVIII level, in nM -
+    j = checkin_case(4821, 50)
+    @test L12B.checkin_number(4821) == round(maximum(L12B.thrombin_matrix[:, j]); digits = 2)
+    # a student who trains a new Elman RNN overwrites the saved model, and prints the same number -
+    @test checkin_with_changed_model("L12b", "elman_best_model.jld2", :U) == L12B.checkin_number(4821)
     @test_throws ArgumentError L12B.checkin_number(0)
 end
 
@@ -99,10 +122,11 @@ end
 end
 
 @testset "L12d check-in number" begin
-    state = JLD2.load(joinpath(WEEK12, "L12d", "data", "lstm_best_model.jld2"), "model_state")
-    @test first(keys(state)) == :Wf # the first weight matrix stored in the file
-    expected = round(vec(state.Wf)[checkin_case(4821, length(state.Wf))], digits = 4)
-    @test L12D.checkin_number(4821) == expected
+    # the maximum feed rate of the lab's picked feed policy, in mL/h, as the lab's tables show it -
+    j = checkin_case(4821, 50)
+    @test L12D.checkin_number(4821) == round(L12D.conditions[j][1] * 1000; digits = 1)
+    # a student who trains a new LSTM overwrites the saved model, and prints the same number -
+    @test checkin_with_changed_model("L12d", "lstm_best_model.jld2", :Wf) == L12D.checkin_number(4821)
     @test_throws ArgumentError L12D.checkin_number(0)
 end
 

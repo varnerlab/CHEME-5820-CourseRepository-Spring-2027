@@ -67,9 +67,25 @@ end
     @test nrow(L15B.sweep_results) == length(L15B.sweep_configs)
 end
 
+"""
+    most_common_share(checkin_number::Function) -> Float64
+
+The share of the session codes `1000` to `9999` that give the most common check-in number. A student
+who types that number without running the lab matches this share of the sessions.
+"""
+function most_common_share(checkin_number::Function)::Float64
+    counts = Dict{Float64, Int}()
+    for code ∈ 1000:9999
+        number = checkin_number(code)
+        counts[number] = get(counts, number, 0) + 1
+    end
+    return maximum(values(counts)) / 9000
+end
+
 @testset "L15b check-in number" begin
-    molecule = L15B.graphs[checkin_case(4821, 188)]
-    @test L15B.checkin_number(4821) == molecule.num_edges
+    k = checkin_case(4821, 188)
+    @test L15B.checkin_number(4821) == sum(g.num_edges for g ∈ L15B.graphs[1:k])
+    @test most_common_share(L15B.checkin_number) < 0.03 # the number is hard to guess
     @test_throws ArgumentError L15B.checkin_number(0)
 end
 

@@ -8,10 +8,11 @@ export checkin_number
 """
     checkin_number(session_code::Integer) -> Float64
 
-Compute the L15b check-in number: the number of edges of one MUTAG molecule's graph in
-`data/mutag.jld2`. A graph lists each bond twice, once in each direction, so the number of edges is
-twice the number of bonds. The session code picks the molecule with `checkin_case(session_code, 188)`,
-so every laptop prints the same number for the same session code.
+Compute the L15b check-in number: the number of edges in the graphs of the MUTAG molecules in
+`data/mutag.jld2`, from the first molecule through one picked molecule. A graph lists each bond twice,
+once in each direction, so the number of edges is twice the number of bonds. The session code picks the
+molecule with `checkin_case(session_code, 188)`, so every laptop prints the same number for the same
+session code.
 
 ### Arguments
 - `session_code::Integer`: the four-digit session code on the board, from `1000` to `9999`.
@@ -30,11 +31,12 @@ function checkin_number(session_code::Integer)::Float64
     graph_indicator = JLD2.load(path, "graph_indicator")
     number_of_molecules = length(JLD2.load(path, "graph_labels"))
 
-    # pick one molecule with the session code, and count the edges that start at its atoms -
-    molecule = checkin_case(session_code, number_of_molecules)
+    # pick one molecule with the session code, and count the edges that start at the atoms of the
+    # molecules from the first molecule through the picked molecule -
+    picked = checkin_case(session_code, number_of_molecules)
     number_of_edges = 0
     for atom in source
-        if graph_indicator[atom] == molecule
+        if graph_indicator[atom] <= picked
             number_of_edges += 1
         end
     end

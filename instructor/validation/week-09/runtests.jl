@@ -103,16 +103,33 @@ end
     @test L9D.number_of_shared_neighbors == 2
 end
 
+"""
+    most_common_share(checkin_number::Function) -> Float64
+
+The share of the session codes `1000` to `9999` that give the most common check-in number. A student
+who types that number without running the lab matches this share of the sessions.
+"""
+function most_common_share(checkin_number::Function)::Float64
+    counts = Dict{Float64, Int}()
+    for code ∈ 1000:9999
+        number = checkin_number(code)
+        counts[number] = get(counts, number, 0) + 1
+    end
+    return maximum(values(counts)) / 9000
+end
+
 @testset "L9b check-in number" begin
     vocabulary = sort(unique(CORPUS_WORDS))
     picked = vocabulary[checkin_case(4821, length(vocabulary))]
-    @test L9B.checkin_number(4821) == count(==(picked), CORPUS_WORDS)
+    @test L9B.checkin_number(4821) == findfirst(==(picked), CORPUS_WORDS)
+    @test most_common_share(L9B.checkin_number) < 0.03 # the number is hard to guess
     @test_throws ArgumentError L9B.checkin_number(0)
 end
 
 @testset "L9d check-in number" begin
-    sentence = CORPUS_SENTENCES[checkin_case(4821, length(CORPUS_SENTENCES))]
-    @test L9D.checkin_number(4821) == length(split(sentence))
+    k = checkin_case(4821, length(CORPUS_SENTENCES))
+    @test L9D.checkin_number(4821) == sum(length(split(s)) for s ∈ CORPUS_SENTENCES[1:k])
+    @test most_common_share(L9D.checkin_number) < 0.03 # the number is hard to guess
     @test_throws ArgumentError L9D.checkin_number(0)
 end
 

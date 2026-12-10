@@ -38,7 +38,7 @@ function cosine_similarity(a::AbstractVector, b::AbstractVector)::Float64
     return dot(a, b) / (norm(a) * norm(b))
 end
 
-@testset "L6a example recovers a stored face from its corrupted start" begin
+@testset "L6a example blends the stored faces at β = 0.01 and recovers the face at β = 100" begin
     model = L6A_EXAMPLE.model
     k = L6A_EXAMPLE.imageindextorecover
     @test length(L6A_EXAMPLE.training_image_dictionary) == 250
@@ -47,6 +47,9 @@ end
     # faces, which the example's Task 3 discusses -
     @test model.β == 0.01
     @test cosine_similarity(L6A_EXAMPLE.ŝᵢ, model.X̂[:, k]) < 0.99
+    # the face that the example displays, the memory with the largest final probability, is not the
+    # target face; the example's Task 3 opens with this failure -
+    @test argmax(L6A_EXAMPLE.p[length(L6A_EXAMPLE.f) - 1]) != k
 
     # at a large inverse temperature, the same corrupted start recovers the stored face -
     sharp = deepcopy(model)
