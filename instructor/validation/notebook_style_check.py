@@ -255,6 +255,27 @@ def check_empty_cells(notebook):
             yield "empty-cell", index, f"empty {cell['cell_type']} cell"
 
 
+def check_activity_cells(notebook):
+    """A discussion activity that shares its cell with other text. AGENTS.md asks for each
+    activity in one markdown cell that starts with the activity label, so that a result
+    paragraph cannot print the numbers that the activity asks students to read."""
+    label = "> __Discussion activity (pairs, 3 minutes):__"
+    for index, source in markdown_cells(notebook):
+        if "__Discussion activity" not in source:
+            continue
+        text = source.strip()
+        if not text.startswith(label):
+            yield "activity-cell", index, "the cell does not start with the discussion activity label"
+            continue
+        for line in text.splitlines():
+            # a closing `___` is the section rule before the next H2, not more text -
+            if line.strip() == "___":
+                continue
+            if line.strip() and not line.startswith(">"):
+                yield "activity-cell", index, "the activity shares its cell with other text"
+                break
+
+
 def findings_for(notebook, vocabulary, kernels=None):
     yield from check_api_links(notebook, vocabulary)
     if kernels is not None:
@@ -263,6 +284,7 @@ def findings_for(notebook, vocabulary, kernels=None):
     yield from check_cell_ids(notebook)
     yield from check_double_rules(notebook)
     yield from check_empty_cells(notebook)
+    yield from check_activity_cells(notebook)
 
 
 def load_from_git(ref, path):
