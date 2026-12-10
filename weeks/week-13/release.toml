@@ -1,0 +1,33 @@
+schema_version = 2
+week = 13
+version = "1.1"
+status = "ready"
+title = "Transformers and structured state space (S4) models"
+cadence = "meeting"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L13a/CHEME-5820-L13a-Lecture-Transformers-Spring-2027.ipynb",
+  "L13b/CHEME-5820-L13b-Lab-NanoGPT-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L13a/CHEME-5820-L13a-Example-AttentionSentiment-Spring-2027.ipynb",
+  "L13a/CHEME-5820-L13a-Derivation-Attention-Spring-2027.ipynb",
+  "L13a/CHEME-5820-L13a-Example-NanoGPTShakespeare-Spring-2027.ipynb",
+]
+datasets = [
+  "L13a/data/glove.6B.100d-reviews.txt",
+  "L13a/data/input.txt",
+  "L13a/data/nanogpt_d64_h4_l2_c128.jld2",
+  "L13b/data/input.txt",
+  "L13b/data/nanogpt_d64_h8_l4_c128.jld2",
+]
+student_paths = ["README.md", "release.toml", "L13a", "L13b"]
+instructor_only_paths = [
+  "../../instructor/validation/week-13",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-13/runtests.jl"
+external_packages_required = true
+network_required = false
