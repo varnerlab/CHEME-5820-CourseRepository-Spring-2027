@@ -82,7 +82,7 @@ minutes = (time() - start) / 60
 JLD2.jldsave(CHECKPOINT_PATH; model_state = Flux.state(model), train_history = train_history,
     val_history = val_history, minutes = minutes)
 
-# both models on every non-overlapping validation window -
+# both models on the same validation windows -
 s4_loss = validation_loss(s4lm_loss, model, validation_ids, CTX_LEN)
 nanogpt = NanoGPT(vocab.vocab_size, D_MODEL, 8, N_LAYERS, CTX_LEN; d_ff = D_FF)
 Flux.loadmodel!(nanogpt, JLD2.load(joinpath(L13B, "data", "nanogpt_d64_h8_l4_c128.jld2"), "model_state"))
@@ -99,7 +99,7 @@ report = Dict(
     "nanogpt" => Dict("parameters" => sum(length, Flux.trainables(nanogpt)), "validation_loss" => nanogpt_validation_loss),
     "lower_validation_loss" => lower,
     "settings" => Dict("blas_threads" => 4, "gc_threads" => Threads.ngcthreads(), "julia_threads" => Threads.nthreads(),
-        "seed" => SEED, "windows" => "every non-overlapping window of $(CTX_LEN + 1) characters of the validation split"))
+        "seed" => SEED, "windows" => "windows of $(CTX_LEN + 1) characters that start every $(CTX_LEN) characters of the validation split"))
 io = open(joinpath(@__DIR__, "l13c-report.toml"), "w")
 TOML.print(io, report; sorted = true)
 close(io)

@@ -218,10 +218,10 @@ hours 49 to 336. The first 48 hours are left out, as in the score of CHEME 5800 
 The error, in the scaled units, where each state spans `0` to `1` over the training runs.
 """
 function whole_run_error(forecast::AbstractMatrix{<:Real}, data::NamedTuple, i::Int)::Float64
-    truth = true_states(data, i);
+    truth = true_states(data, i); # the scaled noise-free states of run i
     first_hour = WARMUP_HOURS + 1; # hour 49
-    squared = (forecast[:, first_hour:end] .- truth[:, first_hour:end]) .^ 2;
-    return sqrt(mean(squared));
+    squared = (forecast[:, first_hour:end] .- truth[:, first_hour:end]) .^ 2; # every state, hours 49 to 336
+    return sqrt(mean(squared)); # the root of the mean
 end
 
 """
@@ -255,15 +255,25 @@ final-titer error.
 - `data::NamedTuple`: the runs.
 
 ### Returns
-The named tuple `(whole_run_error, final_titer_error)`.
+The named tuple `(whole_run_error, final_titer_error)`. The function throws an `ArgumentError` when
+the number of forecasts differs from the number of test runs.
 """
 function score(forecasts::Vector{<:AbstractMatrix}, data::NamedTuple)::NamedTuple
+
+    # one forecast per test run, in the order of data.test -
+    if length(forecasts) != length(data.test)
+        throw(ArgumentError("the score needs one forecast per test run, in the order of data.test: $(length(data.test)) forecasts, not $(length(forecasts))"));
+    end
+
+    # the two errors of each test run -
     errors = Float64[];
     titer_errors = Float64[];
     for (position, i) ∈ enumerate(data.test) # each test run
         push!(errors, whole_run_error(forecasts[position], data, i));
         push!(titer_errors, abs(final_titer_error(forecasts[position], data, i)));
     end
+
+    # the means over the test runs -
     return (whole_run_error = mean(errors), final_titer_error = mean(titer_errors));
 end
 

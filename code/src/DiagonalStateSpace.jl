@@ -147,7 +147,7 @@ and mode `n` of channel `c` is column `(c - 1) ⋅ modes + n`.
 function state_kernels(layer::MyDiagonalStateSpaceLayer{T}, L::Int)::Tuple{Matrix{T}, Matrix{T}} where {T<:AbstractFloat}
     (real_part, imaginary_part) = state_kernel_arrays(layer, L); # each of size (L, modes, channels)
     (modes, channels) = size(layer.a);
-    return (reshape(real_part, L, modes * channels), reshape(imaginary_part, L, modes * channels));
+    return (reshape(real_part, L, modes * channels), reshape(imaginary_part, L, modes * channels)); # mode n of channel c is column (c - 1) ⋅ modes + n
 end
 
 """

@@ -58,12 +58,23 @@ steps that start between `0.001` and `0.1`, the S4 default for text.
 An `S4Block`.
 """
 function S4Block(d_model::Int, modes::Int, d_ff::Int; rng::AbstractRNG)::S4Block
-    memory = build(MyDiagonalStateSpaceLayer, (channels = d_model, modes = modes, Δ_min = 0.001, Δ_max = 0.1, rng = rng, precision = Float32));
-    mix = Dense(d_model => d_model; init = Flux.glorot_uniform(rng));
-    ffn = Chain(Dense(d_model => d_ff, gelu; init = Flux.glorot_uniform(rng)), Dense(d_ff => d_model; init = Flux.glorot_uniform(rng)));
+    memory = build(MyDiagonalStateSpaceLayer, (channels = d_model, modes = modes, Δ_min = 0.001, Δ_max = 0.1, rng = rng, precision = Float32)); # the state space layer
+    mix = Dense(d_model => d_model; init = Flux.glorot_uniform(rng)); # the channel-mixing map
+    ffn = Chain(Dense(d_model => d_ff, gelu; init = Flux.glorot_uniform(rng)), Dense(d_ff => d_model; init = Flux.glorot_uniform(rng))); # the feedforward network
     return S4Block(LayerNorm(d_model), memory, mix, LayerNorm(d_model), ffn);
 end
 
+"""
+    (block::S4Block)(X::AbstractArray{Float32,3}) -> Array{Float32,3}
+
+Apply one block to the hidden states `X`.
+
+### Arguments
+- `X::AbstractArray{Float32,3}`: the hidden states, size `(d_model, time, batch)`.
+
+### Returns
+The new hidden states, the same size as `X`.
+"""
 function (block::S4Block)(X::AbstractArray{Float32,3})
     Y = X .+ block.mix(gelu.(block.memory(block.ln1(X)))); # read the past through the state space layer
     return Y .+ block.ffn(block.ln2(Y)); # then the feedforward network at every step
@@ -120,12 +131,23 @@ function S4LanguageModel(vocab_size::Int, d_model::Int, modes::Int, n_layers::In
     return S4LanguageModel(tok_emb, blocks, LayerNorm(d_model), lm_head, ctx_len);
 end
 
+"""
+    (m::S4LanguageModel)(X_ids::AbstractMatrix{<:Integer}) -> Array{Float32,3}
+
+The logits of the next character at every position of every sequence.
+
+### Arguments
+- `X_ids::AbstractMatrix{<:Integer}`: the input characters, size `(time, batch)`.
+
+### Returns
+The logits, size `(vocabulary, time, batch)`.
+"""
 function (m::S4LanguageModel)(X_ids::AbstractMatrix{<:Integer})
-    (steps, batch) = size(X_ids);
-    d_model = size(m.tok_emb, 1);
+    (steps, batch) = size(X_ids); # the number of characters and sequences
+    d_model = size(m.tok_emb, 1); # the number of channels
     H = reshape(m.tok_emb[:, vec(X_ids)], d_model, steps, batch); # the embedding of every character
     for block ∈ m.blocks # each block
-        H = block(H);
+        H = block(H); # reads the hidden states of the block before it
     end
     return m.lm_head(m.ln_final(H)); # the logits, (vocabulary, time, batch)
 end
@@ -145,9 +167,9 @@ the inputs `X_ids` shifted by one character.
 The loss, in natural-log units per character.
 """
 function s4lm_loss(model::S4LanguageModel, X_ids::AbstractMatrix{<:Integer}, Y_ids::AbstractMatrix{<:Integer})
-    logits = model(X_ids);
+    logits = model(X_ids); # (vocabulary, time, batch)
     (vocabulary, steps, batch) = size(logits);
-    return Flux.logitcrossentropy(reshape(logits, vocabulary, steps * batch), Flux.onehotbatch(vec(Y_ids), 1:vocabulary));
+    return Flux.logitcrossentropy(reshape(logits, vocabulary, steps * batch), Flux.onehotbatch(vec(Y_ids), 1:vocabulary)); # one column per character of every sequence
 end
 
 """
@@ -190,19 +212,19 @@ function generate(model::S4LanguageModel, prompt_ids::Vector{Int}, n_new::Int;
         logits = model(reshape(window, length(window), 1))[:, end, 1]; # the logits of the next character
         choice = argmax(logits); # the most likely character
         if temperature > 0.0 # draw from the softmax instead
-            probabilities = softmax(Float64.(logits) ./ temperature);
-            u = rand(rng);
-            total = 0.0;
+            probabilities = softmax(Float64.(logits) ./ temperature); # the softmax of logits / temperature
+            u = rand(rng); # a uniform draw between 0 and 1
+            total = 0.0; # the cumulative probability
             choice = length(probabilities); # the last character, if round-off leaves the total below u
             for k ∈ 1:length(probabilities) # walk the cumulative probabilities
                 total = total + probabilities[k];
-                if u <= total
+                if u <= total # the first character whose cumulative probability reaches u
                     choice = k;
                     break;
                 end
             end
         end
-        push!(ids, choice);
+        push!(ids, choice); # append the new character
     end
     return ids;
 end
@@ -210,9 +232,10 @@ end
 """
     validation_loss(loss_function, model, validation_ids::Vector{Int}, ctx_len::Int) -> Float64
 
-The mean loss of a model over every non-overlapping window of `ctx_len + 1` characters of the
-validation text. The windows start at characters `1`, `1 + ctx_len`, `1 + 2 ctx_len`, and so on.
-The same windows score the S4 model and NanoGPT.
+The mean loss of a model over the validation text, read in windows of `ctx_len + 1` characters
+that start at characters `1`, `1 + ctx_len`, `1 + 2 ctx_len`, and so on. Neighboring windows share
+one character, so each character after the first is a target once, up to the end of the last full
+window. The same windows score the S4 model and NanoGPT.
 
 ### Arguments
 - `loss_function`: the loss of the model, `s4lm_loss` or `nanogpt_loss`, called as `loss_function(model, X, Y)`.

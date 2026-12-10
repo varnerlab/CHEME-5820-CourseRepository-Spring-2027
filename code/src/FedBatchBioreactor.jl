@@ -462,8 +462,8 @@ The named tuple `(t = t, s = s, pump = pump, feed = feed)`:
 
 ### Errors
 Throws an `ArgumentError` if `t_final/Δt_save` is not a whole number of at least `1`, if the
-schedule does not have one entry per interval, or if a feed rate is negative. Throws an error if
-the solver stops before the end of an interval.
+schedule does not have one entry per interval, or if a feed rate is negative, `NaN`, or infinite.
+Throws an error if the solver stops before the end of an interval.
 
 ### Example
 ```julia
@@ -483,8 +483,8 @@ function simulate(p::MyFedBatchParameters, feed_schedule::Vector{Float64}; s₀:
         throw(ArgumentError("the feed schedule needs one feed rate per interval: $(number_of_saves) entries, not $(length(feed_schedule))"));
     end
     for k ∈ 1:number_of_saves # each interval
-        if feed_schedule[k] < 0.0 # a pump cannot remove culture
-            throw(ArgumentError("every feed rate of the schedule must be zero or larger, but entry $(k) is $(feed_schedule[k])"));
+        if !(isfinite(feed_schedule[k]) && feed_schedule[k] >= 0.0) # a pump cannot remove culture, and NaN or Inf is not a rate
+            throw(ArgumentError("every feed rate of the schedule must be a finite number, zero or larger, but entry $(k) is $(feed_schedule[k])"));
         end
     end
     t = zeros(number_of_saves + 1); # the save times, filled below

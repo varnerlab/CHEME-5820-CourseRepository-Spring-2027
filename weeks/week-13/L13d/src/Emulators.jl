@@ -108,8 +108,8 @@ Flux.@layer MyFixedMemoryNonlinearModel trainable = (C, W1, b1, W2, b2, W3)
 
 Start the fixed-memory model with a nonlinear output from the fitted CHEME 5800 model. The linear
 readout `C` is a copy of the ridge fit, the hidden layers start with Glorot uniform weights, and
-the output layer `W3` starts at zero, so the new model starts with exactly the forecasts of the
-linear one.
+the output layer `W3` starts at zero, so the new model starts with the forecasts of the linear
+one, up to the rounding of the copy to Float32.
 
 ### Arguments
 - `fixed::MyMimoLegSHippoModel`: the model from the `fit_fixed_linear(...)` function.
@@ -122,10 +122,10 @@ A `MyFixedMemoryNonlinearModel`.
 function build_fixed_nonlinear(fixed::MyMimoLegSHippoModel; width::Int = 64, rng::AbstractRNG)::MyFixedMemoryNonlinearModel
     states = size(fixed.Ā, 1); # the number of memory states
     outputs = size(fixed.C, 1); # the number of states of the reactor
-    return MyFixedMemoryNonlinearModel(Float32.(fixed.Ā), Float32.(fixed.B̄), Float32.(fixed.C),
-        Flux.glorot_uniform(rng, width, states), zeros(Float32, width),
-        Flux.glorot_uniform(rng, width, width), zeros(Float32, width),
-        zeros(Float32, outputs, width));
+    return MyFixedMemoryNonlinearModel(Float32.(fixed.Ā), Float32.(fixed.B̄), Float32.(fixed.C), # the fixed memory and the ridge readout
+        Flux.glorot_uniform(rng, width, states), zeros(Float32, width), # the first hidden layer
+        Flux.glorot_uniform(rng, width, width), zeros(Float32, width), # the second hidden layer
+        zeros(Float32, outputs, width)); # the output layer, at zero
 end
 
 """
@@ -141,13 +141,13 @@ Step the fixed LegS memory over a batch of input sequences: `x_k = Ā x_{k-1} + 
 The memory states, size `(states, L, batch)`.
 """
 function memory_states(model::MyFixedMemoryNonlinearModel, U::AbstractArray{Float32,3})::Array{Float32,3}
-    (inputs, L, batch) = size(U);
+    (inputs, L, batch) = size(U); # the number of inputs, steps, and sequences
     X = zeros(Float32, size(model.Ā, 1), L, batch); # filled below
     for b ∈ 1:batch # each sequence
         x = zeros(Float32, size(model.Ā, 1)); # the state before the first step
         for k ∈ 1:L # each step
-            x = model.Ā * x + model.B̄ * U[:, k, b];
-            X[:, k, b] = x;
+            x = model.Ā * x + model.B̄ * U[:, k, b]; # one step of the memory
+            X[:, k, b] = x; # the state after step k
         end
     end
     return X;
@@ -241,7 +241,7 @@ end
 Start the learned-memory model with a linear output. The memory starts at the normal part of the
 LegS matrix, with steps between `0.01` and `1` hour. The readout starts at the ridge regression
 fit (`δ = 1e-4`) of the measured targets on the starting memory states and the inputs of the
-training runs, as in the test of 2026-12-09.
+training runs, so that training starts from the best linear readout of the starting memory.
 
 ### Arguments
 - `data::NamedTuple`: the runs.
@@ -339,12 +339,12 @@ The controls and the measured targets of the 40 training runs, as Float32 batche
 The tuple `(U, Y)`: the inputs, size `(5, 336, 40)`, and the scaled measurements, size `(7, 336, 40)`.
 """
 function training_arrays(data::NamedTuple)::Tuple{Array{Float32,3}, Array{Float32,3}}
-    batch = length(data.train);
-    U = zeros(Float32, 5, length(data.pumps[1]), batch);
-    Y = zeros(Float32, 7, length(data.pumps[1]), batch);
+    batch = length(data.train); # one sequence per training run
+    U = zeros(Float32, 5, length(data.pumps[1]), batch); # the inputs, filled below
+    Y = zeros(Float32, 7, length(data.pumps[1]), batch); # the targets, filled below
     for (b, i) ∈ enumerate(data.train) # each training run
-        U[:, :, b] = Float32.(controls(data, i));
-        Y[:, :, b] = Float32.(measured_targets(data, i));
+        U[:, :, b] = Float32.(controls(data, i)); # its five inputs
+        Y[:, :, b] = Float32.(measured_targets(data, i)); # its seven scaled measurements
     end
     return (U, Y);
 end
@@ -388,18 +388,18 @@ The scaled forecasts of an emulator from the inputs that the `training_inputs(..
 The scaled forecasts, size `(7, L, batch)`.
 """
 function predict(model::MyFixedMemoryNonlinearModel, inputs)
-    return readout(model, inputs);
+    return readout(model, inputs); # the inputs are the fixed memory states
 end
 
 function predict(model::MyLearnedLinearModel, inputs)
-    (repeated, U) = inputs;
+    (repeated, U) = inputs; # the repeated inputs for the memory, and the inputs themselves
     (channels, L, batch) = size(U);
-    Ŷ = model.W * learned_memory_features(model, repeated) .+ model.D * reshape(U, channels, L * batch) .+ model.b;
-    return reshape(Ŷ, size(model.W, 1), L, batch);
+    Ŷ = model.W * learned_memory_features(model, repeated) .+ model.D * reshape(U, channels, L * batch) .+ model.b; # W [Re x; Im x] + D u + b
+    return reshape(Ŷ, size(model.W, 1), L, batch); # one forecast per step of every sequence
 end
 
 function predict(model::MyDeepStateSpaceModel{Float32}, inputs)
-    return model(inputs);
+    return model(inputs); # the deep S4 model reads the inputs directly
 end
 
 """
@@ -417,7 +417,7 @@ every state, hour, and training run.
 The loss.
 """
 function emulator_loss(model, inputs, Y::Array{Float32,3})
-    return mean(abs2, predict(model, inputs) .- Y);
+    return mean(abs2, predict(model, inputs) .- Y); # the mean squared error over every entry
 end
 
 """
@@ -458,7 +458,9 @@ end
 """
     parameter_count(model) -> Int
 
-The number of trainable parameters of an emulator.
+The number of parameters of an emulator that training changes. For the learned linear model, the
+count leaves out the `Cr`, `Ci`, and `D` fields of the memory, because the model's own readouts
+`W` and `D` take their place.
 
 ### Arguments
 - `model`: the emulator.
@@ -467,7 +469,13 @@ The number of trainable parameters of an emulator.
 The number of parameters that training changes.
 """
 function parameter_count(model)::Int
-    return sum(length, Flux.trainables(model));
+    return sum(length, Flux.trainables(model)); # every array that training changes
+end
+
+function parameter_count(model::MyLearnedLinearModel)::Int
+    memory = model.memory;
+    count = length(memory.a) + length(memory.ω) + length(memory.Br) + length(memory.Bi) + length(memory.logΔ); # the memory, without its unused Cr, Ci, and D
+    return count + length(model.W) + length(model.D) + length(model.b); # and the readout
 end
 
 """

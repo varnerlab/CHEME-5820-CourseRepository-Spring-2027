@@ -52,6 +52,19 @@ end
     end
 end
 
+@testset "the score refuses forecasts that are not one per test run" begin
+    model = fit_fixed_linear(DATA)
+    @test_throws ArgumentError score([forecast(model, DATA, i) for i ∈ 1:NUMBER_OF_RUNS], DATA)
+    @test_throws ArgumentError score([forecast(model, DATA, i) for i ∈ DATA.test[1:9]], DATA)
+end
+
+@testset "the parameter counts are the parameters that training changes" begin
+    model = build_learned_linear(DATA; rng = Xoshiro(1))
+    @test parameter_count(model) == 4 * 4 * 5 + 5 + 7 * 40 + 7 * 5 + 7 # a, ω, Br, Bi, logΔ, W, D, b: 407
+    report = TOML.parsefile(joinpath(@__DIR__, "..", "models", "l13d-report.toml"))
+    @test report["learned_linear"]["parameters"] == 407
+end
+
 @testset "each L13d model trains within the budget" begin
     report = TOML.parsefile(joinpath(@__DIR__, "..", "models", "l13d-report.toml"))
     seconds = [report[name]["seconds"] for name ∈ ("fixed_nonlinear", "learned_linear", "deep_s4")]

@@ -57,6 +57,10 @@ end
     @test all(batch.pump .== 0.0)
     @test_throws ArgumentError FB.simulate(p, zeros(335); s₀ = S0, t_final = 336.0, Δt_save = 1.0)
     @test_throws ArgumentError FB.simulate(p, fill(-0.1, 336); s₀ = S0, t_final = 336.0, Δt_save = 1.0)
+    bad = zeros(336); bad[101] = NaN # a schedule with a missing feed rate
+    @test_throws ArgumentError FB.simulate(p, bad; s₀ = S0, t_final = 336.0, Δt_save = 1.0)
+    bad[101] = Inf # a schedule with an infinite feed rate
+    @test_throws ArgumentError FB.simulate(p, bad; s₀ = S0, t_final = 336.0, Δt_save = 1.0)
 end
 
 @testset "policies, assay noise, and scaling" begin
