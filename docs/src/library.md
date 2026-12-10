@@ -21,3 +21,15 @@ example `HockinMannModel.simulate(HockinMann2002; TF_concentration = 25e-12)`.
 Modules = [VLDataScienceMachineLearningPackage.HockinMannModel]
 Order = [:type, :function, :constant, :macro]
 ```
+
+## The fed-batch bioreactor simulator
+
+The submodule `FedBatchBioreactor` holds the fed-batch bioreactor of Chinese hamster ovary (CHO)
+cells that the bioreactor labs of weeks 13 to 16 simulate. A notebook calls its functions with the
+module name in front, for example
+`FedBatchBioreactor.simulate(p; s₀ = s₀, t_final = 336.0, Δt_save = 1.0)`.
+
+```@autodocs
+Modules = [VLDataScienceMachineLearningPackage.FedBatchBioreactor]
+Order = [:type, :function, :constant, :macro]
+```
