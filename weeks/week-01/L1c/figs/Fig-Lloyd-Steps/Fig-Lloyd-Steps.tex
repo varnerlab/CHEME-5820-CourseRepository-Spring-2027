@@ -1,0 +1,90 @@
+% L1c: the assignment and update steps of Lloyd's algorithm, K = 2, first iteration.
+% The old centroids are (1.25, 3.95) and (4.70, 2.25). The assignments and the new centroids,
+% (1.517, 1.917) and (5.578, 3.078), are computed from the 12 points. The dashed line is the
+% perpendicular bisector of the old centroids. Drawn on December 20, 2026.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdred}{HTML}{E02020}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{band}{HTML}{EEF0F2}
+\definecolor{overlap}{HTML}{C9CDD2}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink,
+    axis/.style={draw=vnink, line width=0.8pt, -{Latex[length=2.6mm, width=1.8mm]}},
+    move/.style={line width=1.4pt, -{Latex[length=2.8mm, width=2.0mm]}},
+    flow/.style={line width=0.9pt, -{Latex[length=2.2mm, width=1.6mm]}},
+    curve/.style={line width=1.6pt},
+    thin curve/.style={line width=1.0pt},
+    drop/.style={line width=0.8pt, dash pattern=on 3pt off 2pt},
+    dot/.style={circle, inner sep=0pt, minimum size=1.9mm},
+    pt/.style={circle, fill=white, line width=1.0pt, inner sep=0pt, minimum size=2.4mm},
+    cen/.style={rectangle, rotate=45, inner sep=0pt, minimum size=2.7mm},
+    x=0.8cm, y=0.8cm]
+\begin{scope}[xshift=0cm]
+\draw[axis] (-0.15,0) -- (9.1,0);
+\draw[axis] (0,-0.15) -- (0,6.0);
+\node[anchor=north] at (4.5,-0.15) {Feature $x_{1}$};
+\node[rotate=90, anchor=south] at (-0.15,3.0) {Feature $x_{2}$};
+\node[anchor=south] at (4.5,6.2) {\textbf{Assignment step:} points join the nearest centroid};
+\draw[drop, gdgray] (1.571, 0.250) -- (4.182, 5.550);
+\node[anchor=west, text=gdgray] at (4.302,5.470) {equal distance to};
+\node[anchor=west, text=gdgray] at (4.302,4.970) {both centroids};
+\draw[line width=1.0pt, gdblue] (2.150, 2.150) -- (1.250, 3.950);
+\draw[line width=1.0pt, gdgray] (2.150, 2.150) -- (4.700, 2.250);
+\node[anchor=north east, inner sep=3pt] at (2.150, 2.150) {$\mathbf{x}_{i}$};
+\node[dot, fill=gdblue] at (1.450, 1.150) {};
+\node[dot, fill=gdred] at (2.450, 0.800) {};
+\node[dot, fill=gdblue] at (2.150, 2.150) {};
+\node[dot, fill=gdred] at (3.250, 1.650) {};
+\node[dot, fill=gdblue] at (0.950, 2.450) {};
+\node[dot, fill=gdred] at (3.150, 2.750) {};
+\node[dot, fill=gdred] at (6.300, 3.550) {};
+\node[dot, fill=gdred] at (6.950, 4.300) {};
+\node[dot, fill=gdred] at (5.750, 4.450) {};
+\node[dot, fill=gdred] at (7.750, 3.250) {};
+\node[dot, fill=gdred] at (6.650, 2.450) {};
+\node[dot, fill=gdred] at (7.950, 4.500) {};
+\node[cen, draw=gdblue, fill=white, line width=1.4pt] at (1.250, 3.950) {};
+\node[anchor=south, inner sep=8.5pt, text=gdblue] at (1.250, 3.950) {$\boldsymbol{\mu}_{1}$};
+\node[cen, draw=gdred, fill=white, line width=1.4pt] at (4.700, 2.250) {};
+\node[anchor=west, inner sep=8.5pt, text=gdred] at (4.700, 2.250) {$\boldsymbol{\mu}_{2}$};
+\end{scope}
+\begin{scope}[xshift=8.9cm]
+\draw[axis] (-0.15,0) -- (9.1,0);
+\draw[axis] (0,-0.15) -- (0,6.0);
+\node[anchor=north] at (4.5,-0.15) {Feature $x_{1}$};
+\node[rotate=90, anchor=south] at (-0.15,3.0) {Feature $x_{2}$};
+\node[anchor=south] at (4.5,6.2) {\textbf{Update step:} centroids move to the cluster means};
+\node[dot, fill=gdblue] at (1.450, 1.150) {};
+\node[dot, fill=gdred] at (2.450, 0.800) {};
+\node[dot, fill=gdblue] at (2.150, 2.150) {};
+\node[dot, fill=gdred] at (3.250, 1.650) {};
+\node[dot, fill=gdblue] at (0.950, 2.450) {};
+\node[dot, fill=gdred] at (3.150, 2.750) {};
+\node[dot, fill=gdred] at (6.300, 3.550) {};
+\node[dot, fill=gdred] at (6.950, 4.300) {};
+\node[dot, fill=gdred] at (5.750, 4.450) {};
+\node[dot, fill=gdred] at (7.750, 3.250) {};
+\node[dot, fill=gdred] at (6.650, 2.450) {};
+\node[dot, fill=gdred] at (7.950, 4.500) {};
+\draw[move, gdblue, shorten <=2.4mm, shorten >=2.4mm] (1.250, 3.950) -- (1.517, 1.917);
+\node[cen, draw=gdblue, fill=white, line width=1.0pt] at (1.250, 3.950) {};
+\node[cen, draw=gdblue, fill=gdblue, line width=1.4pt] at (1.517, 1.917) {};
+\node[anchor=south, inner sep=8.5pt, text=gdblue] at (1.250, 3.950) {$\hat{\boldsymbol{\mu}}_{1}$};
+\node[anchor=north west, inner sep=6pt, text=gdblue] at (1.517, 1.917) {$\boldsymbol{\mu}_{1}$};
+\draw[move, gdred, shorten <=2.4mm, shorten >=2.4mm] (4.700, 2.250) -- (5.578, 3.078);
+\node[cen, draw=gdred, fill=white, line width=1.0pt] at (4.700, 2.250) {};
+\node[cen, draw=gdred, fill=gdred, line width=1.4pt] at (5.578, 3.078) {};
+\node[anchor=north, inner sep=8.5pt, text=gdred] at (4.700, 2.250) {$\hat{\boldsymbol{\mu}}_{2}$};
+\node[anchor=south, inner sep=8.5pt, text=gdred] at (5.578, 3.078) {$\boldsymbol{\mu}_{2}$};
+\end{scope}
+\end{tikzpicture}
+\end{document}

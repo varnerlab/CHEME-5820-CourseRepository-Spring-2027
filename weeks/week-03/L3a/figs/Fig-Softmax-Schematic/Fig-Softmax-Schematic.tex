@@ -1,0 +1,77 @@
+% L3a: scores (1.5, 0.5, -1.0) of three classes turned into probabilities, with beta = 1.
+% The exponentials are 4.482, 1.649, and 0.368, with sum 6.498, and the probabilities are 0.690,
+% 0.254, and 0.057. Drawn on December 20, 2026.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdred}{HTML}{E02020}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{band}{HTML}{EEF0F2}
+\definecolor{overlap}{HTML}{C9CDD2}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink,
+    axis/.style={draw=vnink, line width=0.8pt, -{Latex[length=2.6mm, width=1.8mm]}},
+    move/.style={line width=1.4pt, -{Latex[length=2.8mm, width=2.0mm]}},
+    flow/.style={line width=0.9pt, -{Latex[length=2.2mm, width=1.6mm]}},
+    curve/.style={line width=1.6pt},
+    thin curve/.style={line width=1.0pt},
+    drop/.style={line width=0.8pt, dash pattern=on 3pt off 2pt},
+    dot/.style={circle, inner sep=0pt, minimum size=1.9mm},
+    pt/.style={circle, fill=white, line width=1.0pt, inner sep=0pt, minimum size=2.4mm},
+    cen/.style={rectangle, rotate=45, inner sep=0pt, minimum size=2.7mm},
+    x=1cm, y=1cm]
+
+\foreach \y/\t in {1.95/{$x_{1}$}, 1.17/{$x_{2}$}, 0.39/{$\vdots$}, -0.39/{$x_{m}$}, -1.17/{$1$}} {
+  \draw[vnink, line width=0.8pt, fill=band] (-0.42,\y-0.78) rectangle (0.42,\y); \node at (0,\y-0.39) {\t}; }
+\node[anchor=base] at (0,2.60) {Features $\hat{\mathbf{x}}$};
+\node[anchor=base] at (4.4,2.60) {Scores $z_{j}=\mathbf{w}_{j}^{\top}\hat{\mathbf{x}}$};
+\node[anchor=base] at (8.45,2.60) {Exponentials $\exp(z_{j})$};
+\node[anchor=base] at (12.75,2.60) {Probabilities};
+\draw[flow, gdblue] (0.5,0) -- (2.65,1.5);
+\node[anchor=south, text=gdblue] at (1.75,1.02) {$\mathbf{w}_{1}$};
+\fill[gdblue] (4.0,1.28) rectangle (5.275,1.72);
+\node[anchor=west] at (5.335,1.5) {$1.5$};
+\draw[flow, gdgray] (6.35,1.5) -- (7.15,1.5);
+\fill[gdgray] (7.35,1.28) rectangle (9.143,1.72);
+\node[anchor=west] at (9.203,1.5) {$4.48$};
+\draw[flow, gdgray] (10.15,1.5) -- (11.35,1.5);
+\fill[gdred] (11.55,1.28) rectangle (13.343,1.72);
+\node[anchor=west] at (13.403,1.5) {$0.69$};
+\node[anchor=west, text=gdgray] at (14.45,1.5) {class 1};
+\draw[flow, gdblue] (0.5,0) -- (2.65,0);
+\node[anchor=south, text=gdblue] at (1.75,0.0) {$\mathbf{w}_{2}$};
+\fill[gdblue] (4.0,-0.22) rectangle (4.425,0.22);
+\node[anchor=west] at (4.485,0) {$0.5$};
+\draw[flow, gdgray] (6.35,0) -- (7.15,0);
+\fill[gdgray] (7.35,-0.22) rectangle (8.009,0.22);
+\node[anchor=west] at (8.069,0) {$1.65$};
+\draw[flow, gdgray] (10.15,0) -- (11.35,0);
+\fill[gdred] (11.55,-0.22) rectangle (12.210,0.22);
+\node[anchor=west] at (12.270,0) {$0.25$};
+\node[anchor=west, text=gdgray] at (14.45,0) {class 2};
+\draw[flow, gdblue] (0.5,0) -- (2.65,-1.5);
+\node[anchor=north, text=gdblue] at (1.75,-1.02) {$\mathbf{w}_{3}$};
+\fill[gdblue] (4.0,-1.72) rectangle (3.150,-1.28);
+\node[anchor=west] at (4.060,-1.5) {$-1.0$};
+\draw[flow, gdgray] (6.35,-1.5) -- (7.15,-1.5);
+\fill[gdgray] (7.35,-1.72) rectangle (7.497,-1.28);
+\node[anchor=west] at (7.557,-1.5) {$0.37$};
+\draw[flow, gdgray] (10.15,-1.5) -- (11.35,-1.5);
+\fill[gdred] (11.55,-1.72) rectangle (11.697,-1.28);
+\node[anchor=west] at (11.757,-1.5) {$0.06$};
+\node[anchor=west, text=gdgray] at (14.45,-1.5) {class 3};
+\draw[vnink, line width=0.8pt] (4.0,-1.95) -- (4.0,1.95);
+\draw[vnink, line width=0.8pt] (7.35,-1.95) -- (7.35,1.95);
+\draw[vnink, line width=0.8pt] (11.55,-1.95) -- (11.55,1.95);
+\node[anchor=north, text=gdgray] at (8.45,-2.1) {sum $6.50$};
+\node[anchor=north, text=gdgray] at (12.75,-2.1) {sum $1.00$};
+\node[anchor=south, text=gdgray, align=center] at (10.75,1.62) {divide by\\the sum};
+\end{tikzpicture}
+\end{document}
