@@ -61,8 +61,9 @@ In brief:
    julia Setup.jl
    ```
 
-   The setup file installs the course packages and adds a notebook kernel named **Julia**.
-   It prints `SETUP-OK` when it finishes. Run it again after you update Julia.
+   The setup file installs the course packages and adds a notebook kernel named
+   **Julia (CHEME 5820)**. It prints `SETUP-OK` when it finishes. Run it again after you
+   update Julia.
 
 4. Open and complete the
    [Week 0 system-check notebook](weeks/week-00/W0a/CHEME-5820-W0a-Onboarding-SystemCheck-Spring-2027.ipynb).
@@ -91,16 +92,14 @@ Follow this sequence for each new weekly release:
    `week-XX` folder, and the meeting folder (`L1b`, `L1c`, and so on). Open the
    `.ipynb` file listed in that week's `README.md`.
 5. **Select Julia and run from the top.** Click **Select Kernel** in the notebook's
-   upper-right corner and choose **Julia**. If the list also shows kernels with a
-   version number, such as **Julia 1.13**, choose the one without a number, because
-   it keeps working after a Julia update. Run the first code cell, which loads the
-   meeting's `Include.jl`, and then execute the remaining cells in order with the
-   cell run button or `Shift+Enter`.
+   upper-right corner and choose **Julia (CHEME 5820)**. Run the first code cell,
+   which loads the meeting's `Include.jl`, and then execute the remaining cells in
+   order with the cell run button or `Shift+Enter`.
 
 Messages about downloading or precompiling packages are normal on the first run.
 A tan or yellow informational notice is not a failure by itself; investigate only
-if a notebook cell reports an error or a course test fails. If **Julia** is
-missing from the kernel picker, confirm that both extensions are enabled, run
+if a notebook cell reports an error or a course test fails. If **Julia (CHEME 5820)**
+is missing from the kernel picker, confirm that both extensions are enabled, run
 `julia Setup.jl` again, and restart VS Code. The full troubleshooting table is in the
 [Week 0 onboarding guide](weeks/week-00/README.md#troubleshooting).
 

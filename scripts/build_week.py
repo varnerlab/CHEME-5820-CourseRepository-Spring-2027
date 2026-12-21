@@ -225,13 +225,12 @@ that the course environment is ready. Run the command again after you update Jul
 1. Open the [Week {week:02d} guide]({guide}) and choose the notebook for the class
    meeting. You can find it in the VS Code Explorer under `weeks/week-{week:02d}`.
 2. Open the `.ipynb` file. Click **Select Kernel** in the upper-right corner and
-   choose **Julia**. If the list also shows kernels with a version number, choose the
-   one without a number.
+   choose **Julia (CHEME 5820)**.
 3. Run the first code cell, which loads the meeting's `Include.jl`, and then run
    the remaining cells in order with the cell run button or `Shift+Enter`.
 
 A tan or yellow package-precompilation notice is informational, not a failure. If
-**Julia** does not appear in the kernel picker, confirm that both VS Code
+**Julia (CHEME 5820)** does not appear in the kernel picker, confirm that both VS Code
 extensions are enabled, run `julia Setup.jl` again, and restart VS Code. If the
 notebook has no run buttons, the Jupyter extension is missing or disabled. If a
 package cannot be loaded, confirm that the VS Code terminal is in the top-level

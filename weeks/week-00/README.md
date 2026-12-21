@@ -12,7 +12,7 @@ By the end of Week 0, students should be able to:
 
 1. verify that Julia 1.12 or a later version is available from a terminal;
 2. install the course packages with the setup file;
-3. open a course notebook with the `Julia` kernel;
+3. open a course notebook with the `Julia (CHEME 5820)` kernel;
 4. load both installed packages and meeting-local source code; and
 5. run computation, plotting, and tests from beginning to end.
 
@@ -93,8 +93,8 @@ julia Setup.jl
 ```
 
 The command takes several minutes on a new machine, because it downloads and compiles every
-package that the course uses. It also adds a notebook kernel named `Julia`, so there is no
-separate kernel installation step. It prints `SETUP-OK` when it finishes.
+package that the course uses. It also adds a notebook kernel named `Julia (CHEME 5820)`, so there
+is no separate kernel installation step. It prints `SETUP-OK` when it finishes.
 
 Run `julia Setup.jl` again after you update Julia, so that the packages are compiled for the new
 version.
@@ -103,10 +103,8 @@ version.
 
 Open the extracted bundle folder in VS Code (`File > Open Folder`), then open
 [the W0a notebook](W0a/CHEME-5820-W0a-Onboarding-SystemCheck-Spring-2027.ipynb). Choose
-the kernel named `Julia` from the kernel picker in the upper right, then run
-every cell in order. If the picker also shows kernels with a version number, such as
-`Julia 1.13`, choose the one without a number, because it keeps working after a Julia
-update.
+the kernel named `Julia (CHEME 5820)` from the kernel picker in the upper right, then run
+every cell in order.
 
 When the terminal histogram is visible, change `do_you_see_the_histogram` from `false` to
 `true` and rerun the final system-check tests.
@@ -133,7 +131,7 @@ Troubleshooting table assumes VS Code.
 | `julia` is not found | Close and reopen the terminal so it picks up the new path. On Windows, confirm the Microsoft Store installation finished; on macOS, confirm that `~/.juliaup/bin` is on your path. |
 | Julia reports a version older than 1.12 | Run `juliaup add release` and `juliaup default release`, then reopen the terminal and check `julia --version` again. |
 | `julia Setup.jl` fails | Confirm that the terminal is at the extracted bundle root containing `Project.toml` and `Manifest.toml`, then retry with a working network connection. |
-| The kernel picker offers no `Julia` entry | Step 3 adds that kernel. Rerun Step 3, then restart VS Code. |
+| The kernel picker offers no `Julia (CHEME 5820)` entry | Step 3 adds that kernel. Rerun Step 3, then restart VS Code. |
 | The kernel does not start after a Julia update | The packages may not be compiled for the new version yet. Rerun Step 3, then restart the kernel. |
 | The notebook opens but has no run buttons | The Jupyter extension (`ms-toolsai.jupyter`) is not installed. Install it, then reopen the file. |
 | The first notebook cell cannot find `Include.jl` | Open the notebook from inside the extracted course bundle without moving it away from its `W0a` folder. |
