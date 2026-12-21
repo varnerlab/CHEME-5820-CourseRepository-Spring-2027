@@ -26,14 +26,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L12a | Mon. | Recurrent neural networks | [Lecture](L12a/CHEME-5820-L12a-Lecture-RecurrentNeuralNetworks-Spring-2027.ipynb) · [Thrombin forecast example](L12a/CHEME-5820-L12a-Example-RNNTimeSeries-Spring-2027.ipynb) · [Backpropagation through time derivation](L12a/CHEME-5820-L12a-Derivation-BackpropagationThroughTime-Spring-2027.ipynb) · [Coagulation model simulation](L12a/CHEME-5820-L12a-Advanced-CoagulationSimulation-Spring-2027.ipynb) |
-| L12b | Tue. | Forecasting thrombin generation in hemophilia A with an Elman RNN | [Lab](L12b/CHEME-5820-L12b-Lab-ThrombinRNN-Spring-2027.ipynb) · [Lab solution](L12b/CHEME-5820-L12b-Lab-ThrombinRNNSolution-Spring-2027.ipynb) |
-| L12c | Wed. | Long short-term memory networks | [Lecture](L12c/CHEME-5820-L12c-Lecture-LSTM-Spring-2027.ipynb) · [Bioreactor forecast example](L12c/CHEME-5820-L12c-Example-LSTMBioreactor-Spring-2027.ipynb) · [Bioreactor model simulation](L12c/CHEME-5820-L12c-Advanced-BioreactorSimulation-Spring-2027.ipynb) |
-| L12d | Thu. | Forecasting a fed-batch bioreactor with an LSTM | [Lab](L12d/CHEME-5820-L12d-Lab-LSTMBioreactor-Spring-2027.ipynb) · [Lab solution](L12d/CHEME-5820-L12d-Lab-LSTMBioreactorSolution-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L12a | Mon. Apr. 12 | Recurrent neural networks | [Lecture](L12a/CHEME-5820-L12a-Lecture-RecurrentNeuralNetworks-Spring-2027.ipynb) · [Thrombin forecast example](L12a/CHEME-5820-L12a-Example-RNNTimeSeries-Spring-2027.ipynb) · [Backpropagation through time derivation](L12a/CHEME-5820-L12a-Derivation-BackpropagationThroughTime-Spring-2027.ipynb) · [Coagulation model simulation](L12a/CHEME-5820-L12a-Advanced-CoagulationSimulation-Spring-2027.ipynb) |
+| L12b | Tue. Apr. 13 | Forecasting thrombin generation in hemophilia A with an Elman RNN | [Lab](L12b/CHEME-5820-L12b-Lab-ThrombinRNN-Spring-2027.ipynb) · [Lab solution](L12b/CHEME-5820-L12b-Lab-ThrombinRNNSolution-Spring-2027.ipynb) |
+| L12c | Wed. Apr. 14 | Long short-term memory networks | [Lecture](L12c/CHEME-5820-L12c-Lecture-LSTM-Spring-2027.ipynb) · [Bioreactor forecast example](L12c/CHEME-5820-L12c-Example-LSTMBioreactor-Spring-2027.ipynb) · [Bioreactor model simulation](L12c/CHEME-5820-L12c-Advanced-BioreactorSimulation-Spring-2027.ipynb) |
+| L12d | Thu. Apr. 15 | Forecasting a fed-batch bioreactor with an LSTM | [Lab](L12d/CHEME-5820-L12d-Lab-LSTMBioreactor-Spring-2027.ipynb) · [Lab solution](L12d/CHEME-5820-L12d-Lab-LSTMBioreactorSolution-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

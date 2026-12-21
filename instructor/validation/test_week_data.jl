@@ -26,7 +26,7 @@ end
     @test filesize(path) < 25_000_000
 end
 
-# --- weeks 5 to 10 ---------------------------------------------------------------------------- #
+# --- weeks 5 to 11 ---------------------------------------------------------------------------- #
 const SPRING_2026_LECTURES = normpath(joinpath(@__DIR__, "..", "..", "..", "CHEME-5820-Instances",
     "Spring-2026", "CHEME-5820-Lectures-Spring-2026", "lectures"))
 
@@ -43,10 +43,10 @@ const SPRING_2026_LECTURES = normpath(joinpath(@__DIR__, "..", "..", "..", "CHEM
     @test filesize(week05) < 10_000_000
 end
 
-@testset "weeks 7 and 10 copies of the week 3 digits" begin
+@testset "weeks 7 and 11 copies of the week 3 digits" begin
     week03 = read(joinpath(WEEKS, "week-03", "data", "mnist-digits-1000.jld2"))
     @test read(joinpath(WEEKS, "week-07", "data", "mnist-digits-1000.jld2")) == week03
-    @test read(joinpath(WEEKS, "week-10", "data", "mnist-digits-1000.jld2")) == week03
+    @test read(joinpath(WEEKS, "week-11", "data", "mnist-digits-1000.jld2")) == week03
 end
 
 @testset "week 8 digits, 3,000 of each" begin

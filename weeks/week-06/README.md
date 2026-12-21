@@ -22,14 +22,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L6a | Mon. | Modern Hopfield networks and single-head attention | [Lecture](L6a/CHEME-5820-L6a-Lecture-ModernHopfieldNetworks-Spring-2027.ipynb) · [Example](L6a/CHEME-5820-L6a-Example-ModernHopfieldNetwork-Spring-2027.ipynb) · [Convergence proof](L6a/CHEME-5820-L6a-Advanced-ConvergenceAttentionProof-Spring-2027.ipynb) |
-| L6b | Tue. | A modern Hopfield network as a synthetic market data generator | [Lab](L6b/CHEME-5820-L6b-Lab-HopfieldMarketGenerator-Spring-2027.ipynb) · [Synthetic market data example](L6b/CHEME-5820-L6b-Example-SyntheticMarketData-Spring-2027.ipynb) · [Generative sampler method](L6b/CHEME-5820-L6b-Advanced-GenerativeSamplerMethod-Spring-2027.ipynb) |
-| L6c | Wed. | Boltzmann machines | [Lecture](L6c/CHEME-5820-L6c-Lecture-BoltzmannMachines-Spring-2027.ipynb) · [Example](L6c/CHEME-5820-L6c-Example-SmallBoltzmannMachine-Spring-2027.ipynb) · [Training algorithm](L6c/CHEME-5820-L6c-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb) |
-| L6d | Thu. | Sampling and training a small Boltzmann machine | [Lab](L6d/CHEME-5820-L6d-Lab-SmallBoltzmannMachine-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L6a | Mon. Mar. 1 | Modern Hopfield networks and single-head attention | [Lecture](L6a/CHEME-5820-L6a-Lecture-ModernHopfieldNetworks-Spring-2027.ipynb) · [Example](L6a/CHEME-5820-L6a-Example-ModernHopfieldNetwork-Spring-2027.ipynb) · [Convergence proof](L6a/CHEME-5820-L6a-Advanced-ConvergenceAttentionProof-Spring-2027.ipynb) |
+| L6b | Tue. Mar. 2 | A modern Hopfield network as a synthetic market data generator | [Lab](L6b/CHEME-5820-L6b-Lab-HopfieldMarketGenerator-Spring-2027.ipynb) · [Synthetic market data example](L6b/CHEME-5820-L6b-Example-SyntheticMarketData-Spring-2027.ipynb) · [Generative sampler method](L6b/CHEME-5820-L6b-Advanced-GenerativeSamplerMethod-Spring-2027.ipynb) |
+| L6c | Wed. Mar. 3 | Boltzmann machines | [Lecture](L6c/CHEME-5820-L6c-Lecture-BoltzmannMachines-Spring-2027.ipynb) · [Example](L6c/CHEME-5820-L6c-Example-SmallBoltzmannMachine-Spring-2027.ipynb) · [Training algorithm](L6c/CHEME-5820-L6c-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb) |
+| L6d | Thu. Mar. 4 | Sampling and training a small Boltzmann machine | [Lab](L6d/CHEME-5820-L6d-Lab-SmallBoltzmannMachine-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

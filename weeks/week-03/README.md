@@ -22,14 +22,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L3a | Mon. | Softmax regression | [Lecture](L3a/CHEME-5820-L3a-Lecture-SoftmaxRegression-Spring-2027.ipynb) · [Example](L3a/CHEME-5820-L3a-Example-SoftmaxDigits-Spring-2027.ipynb) |
-| L3b | Tue. | Softmax regression versus one-versus-rest | [Lab](L3b/CHEME-5820-L3b-Lab-SoftmaxVersusOneVersusRest-Spring-2027.ipynb) |
-| L3c | Wed. | Calibration and decisions | [Lecture](L3c/CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb) · [Example](L3c/CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb) |
-| L3d | Thu. | Calibrated decisions for a check-reading machine | [Lab](L3d/CHEME-5820-L3d-Lab-CalibratedCheckReading-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L3a | Mon. Feb. 8 | Softmax regression | [Lecture](L3a/CHEME-5820-L3a-Lecture-SoftmaxRegression-Spring-2027.ipynb) · [Example](L3a/CHEME-5820-L3a-Example-SoftmaxDigits-Spring-2027.ipynb) |
+| L3b | Tue. Feb. 9 | Softmax regression versus one-versus-rest | [Lab](L3b/CHEME-5820-L3b-Lab-SoftmaxVersusOneVersusRest-Spring-2027.ipynb) |
+| L3c | Wed. Feb. 10 | Calibration and decisions | [Lecture](L3c/CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb) · [Example](L3c/CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb) |
+| L3d | Thu. Feb. 11 | Calibrated decisions for a check-reading machine | [Lab](L3d/CHEME-5820-L3d-Lab-CalibratedCheckReading-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

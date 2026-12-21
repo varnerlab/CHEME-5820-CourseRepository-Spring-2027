@@ -58,11 +58,11 @@ The topics change in three ways:
 
 ## 3. Constraints
 
-* **Schedule.** The Cornell Registrar has not posted the Spring 2027 dates. Winter session ends
-  on January 23, 2027, so instruction likely starts in the last week of January. This design
-  follows the 2026 calendar: 27 lecture meetings and 28 lab meetings, the February break in the
-  first two meetings of week 5, spring break in week 11, and one lecture and one lab in week 16.
-  The dates get fixed when the Registrar posts them.
+* **Schedule.** The Cornell Registrar posted the Spring 2027 dates, and this design was updated to
+  them on December 20, 2026. Instruction runs from Monday, January 25 to Tuesday, May 11. The
+  February break takes the first two meetings of week 4 (February 15 and 16), spring break takes
+  week 10 (March 29 to April 1), and week 16 has one lecture and one lab (May 10 and 11). Both
+  breaks fall one week earlier than in the 2026 calendar that this design first followed.
 * **Meeting names.** As in 2026 and in CHEME 5800, meetings `a` and `c` are lectures and meetings
   `b` and `d` are labs.
 * **Software.** Julia 1.12, Flux for neural networks, Jupyter notebooks in VS Code, and one
@@ -132,14 +132,14 @@ builds on.
 | 1 | L1c K-means. Keep (2026 L1c). | L1b setup and system check. Rework (2026 L1b, with the CHEME 5800 week 0 system check). L1d K-means on heart-failure data. Keep (2026 L1d). |
 | 2 | L2a Spectral clustering with the graph Laplacian. New; extends 5800 L4, L11a, L14a. L2c Linear discriminant analysis (LDA). Rework (2026 L3b derivation becomes a lecture); extends 5800 L7a. | L2b Spectral clustering against K-means on data that K-means cannot separate. New. L2d LDA on heart-disease data. Keep (2026 L3b lab). |
 | 3 | L3a Softmax regression: maximum likelihood, cross-entropy, regularization, stochastic gradient descent. Rework (2026 L4a); extends 5800 L9c, L9d. L3c Calibration and decisions: reliability diagrams, proper scoring rules, temperature scaling, typed answers. New. | L3b Softmax regression against one-versus-rest. Rework (2026 L4b). L3d Calibrate a classifier and make decisions. New. |
-| 4 | L4a Kernels and kernel ridge regression, taught as the dual form of ridge regression. Keep (2026 L4c); extends 5800 L8c. L4c K-nearest neighbors. Keep (2026 L5c). | L4b Kernel regression. Keep (2026 L4d). L4d K-nearest neighbors on QSAR data. Keep (2026 L5d). |
-| 5 | L5a no class (February break). L5c Classical Hopfield networks. Keep (2026 L6a). | L5b no class. L5d Hopfield classifier. Keep (2026 L6b). |
+| 4 | L4a no class (February break). L4c Kernels and kernel ridge regression, taught as the dual form of ridge regression. Keep (2026 L4c); extends 5800 L8c. | L4b no class. L4d Kernel regression. Keep (2026 L4d). |
+| 5 | L5a K-nearest neighbors. Keep (2026 L5c). L5c Classical Hopfield networks. Keep (2026 L6a). | L5b K-nearest neighbors on QSAR data. Keep (2026 L5d). L5d Hopfield classifier. Keep (2026 L6b). |
 | 6 | L6a Modern Hopfield networks and attention. Keep (2026 L6c). L6c Boltzmann machines. Keep (2026 L7a). | L6b Hopfield market generator. Keep (2026 L6d). L6d Small Boltzmann machine. Keep (2026 L7b). |
 | 7 | L7a Restricted Boltzmann machines (RBMs). Keep (2026 L7c). L7c Energy methods: Langevin dynamics and stochastic attention, plus a new section on the joint energy-based model (JEM). Keep (2026 L8a). | L7b RBM trained with contrastive divergence. Keep (2026 L7d). L7d Stochastic attention. Keep (2026 L8b). |
 | 8 | L8a Feedforward networks. Keep (2026 L8c). L8c Score-based diffusion: learn the score with a network, then sample with Langevin dynamics. New. | L8b Credit-score network. Keep (2026 L8d). L8d Diffusion sampler compared with stochastic attention, which needs no training. New. |
 | 9 | L9a Bag of words and continuous bag of words (CBOW). Keep (2026 L9a). L9c Skip-gram, with negative sampling taught as a contrastive objective, and GloVe as a section. Rework (2026 L9c and L10a). | L9b CBOW analogies. Keep (2026 L9b). L9d Skip-gram. Keep (2026 L9d). |
-| 10 | L10a Spiking networks. Keep (2026 L15a, moved). L10c Autoencoders. Keep (2026 L10c). | L10b Spiking Hebbian memory. Keep (2026 L15b, moved). L10d Face autoencoder. Keep (2026 L10d). |
-| 11 | Spring break | Spring break |
+| 10 | Spring break | Spring break |
+| 11 | L11a Spiking networks. Keep (2026 L15a, moved). L11c Autoencoders. Keep (2026 L10c). | L11b Spiking Hebbian memory. Keep (2026 L15b, moved). L11d Face autoencoder. Keep (2026 L10d). |
 | 12 | L12a Recurrent neural networks (RNNs). Keep (2026 L12a). L12c Long short-term memory (LSTM) networks. Keep (2026 L12c). | L12b Thrombin RNN. Keep (2026 L12b). L12d CHO bioreactor LSTM. Keep (2026 L12d). |
 | 13 | L13a Transformers as stacked modern Hopfield retrieval. Rework (merges 2026 L13a and L13c). L13c Trained and deep S4 models. New; extends 5800 L8c, L14a, L15c, L15d. | L13b NanoGPT. Keep (2026 L13d). L13d S4 emulator of the fed-batch bioreactor. New. |
 | 14 | L14a Contrastive learning and collapse. New. L14c JEPA. New. | L14b Contrastive learning. New. L14d JEPA on bioreactor runs. New. |
@@ -488,7 +488,7 @@ one demonstration run on the simulated runs before the L15d lab can be built.
 
 * Spectral clustering, the LDA lecture, softmax regression, and the calibration meetings in weeks
   2 and 3; diffusion in week 8; the JEM section in L7c.
-* Transformers in one lecture; spiking networks moved to week 10.
+* Transformers in one lecture; spiking networks moved to week 11.
 * JEPA as the end point of the second half, with System One and System Two as the last two
   lecture and lab pairs.
 * One bioreactor simulator for the four late labs; the JEPA encoder for the first task of the
@@ -524,7 +524,6 @@ one demonstration run on the simulated runs before the L15d lab can be built.
   lab's training under about fifteen minutes in all.
 * Whether the 2026 L12d LSTM lab moves to the CHEME 5800 L15d simulator; it uses a different CHO
   model now.
-* The exact dates, once the Registrar posts them.
 
 ## 11. Sources
 

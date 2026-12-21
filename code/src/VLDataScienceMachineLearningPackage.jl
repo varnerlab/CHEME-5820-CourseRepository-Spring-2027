@@ -102,7 +102,7 @@ export MyEnglishLanguageVocabularyModel; # English words grouped by first letter
 export MyMNISTHandwrittenDigitImageDataset; # images of handwritten digits 0 to 9
 export MyKaggleCustomerSpendingDataset; # mall customers, as a DataFrame (CHEME 5820 L1c, L2a)
 export MyHeartDiseaseClinicalDataset; # heart failure clinical records, as a DataFrame (CHEME 5820 L1d, L2d)
-export MyQSARBiodegradationDataset; # chemical descriptors and biodegradability, as a DataFrame (CHEME 5820 L4d)
+export MyQSARBiodegradationDataset; # chemical descriptors and biodegradability, as a DataFrame (CHEME 5820 L5b)
 export MyUSPSHandwrittenDigitImageDataset; # USPS handwritten digits from a week file (CHEME 5820 L5d, L7b)
 export MyUncorreleatedBlackAndWhiteImageDataset; # 100 uncorrelated black-and-white images (CHEME 5820 L5c)
 
@@ -136,7 +136,7 @@ export MyLinearProgrammingProblemModel;
 # Classification (week 9) -
 export MyPerceptronClassificationModel, MyLogisticRegressionClassificationModel;
 # Classification and clustering (CHEME 5820 weeks 1 to 4) -
-export MyKNNClassificationModel, MyWeightedKernelizedKNNClassificationModel; # K-nearest neighbors (week 4)
+export MyKNNClassificationModel, MyWeightedKernelizedKNNClassificationModel; # K-nearest neighbors (CHEME 5820 week 5)
 export MySoftmaxRegressionClassificationModel; # softmax regression (week 3)
 export MyAbstractUnsupervisedClusteringAlgorithm, MyNaiveKMeansClusteringAlgorithm; # K-means (weeks 1 and 2)
 export cluster; # group the rows of a data matrix with K-means

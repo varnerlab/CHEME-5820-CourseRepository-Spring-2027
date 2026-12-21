@@ -18,13 +18,11 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L1b | Tue. | Setup and system check | [Lab](L1b/CHEME-5820-L1b-Lab-SetupAndSystemCheck-Spring-2027.ipynb) |
-| L1c | Wed. | Unsupervised learning and K-means clustering | [Lecture](L1c/CHEME-5820-L1c-Lecture-KMeans-Spring-2027.ipynb) · [Example](L1c/CHEME-5820-L1c-Example-KMeansCustomerSpending-Spring-2027.ipynb) · [Silhouette score](L1c/CHEME-5820-L1c-Advanced-SilhouetteScore-Spring-2027.ipynb) · [Calinski-Harabasz index](L1c/CHEME-5820-L1c-Advanced-CHIScore-Spring-2027.ipynb) |
-| L1d | Thu. | K-means clustering of a heart failure clinical dataset | [Lab](L1d/CHEME-5820-L1d-Lab-KMeansHeartFailure-Spring-2027.ipynb) · [Lab solution](L1d/CHEME-5820-L1d-Lab-KMeansHeartFailureSolution-Spring-2027.ipynb) · [K-means algorithm](L1d/CHEME-5820-L1d-Algorithm-KMeans-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L1b | Tue. Jan. 26 | Setup and system check | [Lab](L1b/CHEME-5820-L1b-Lab-SetupAndSystemCheck-Spring-2027.ipynb) |
+| L1c | Wed. Jan. 27 | Unsupervised learning and K-means clustering | [Lecture](L1c/CHEME-5820-L1c-Lecture-KMeans-Spring-2027.ipynb) · [Example](L1c/CHEME-5820-L1c-Example-KMeansCustomerSpending-Spring-2027.ipynb) · [Silhouette score](L1c/CHEME-5820-L1c-Advanced-SilhouetteScore-Spring-2027.ipynb) · [Calinski-Harabasz index](L1c/CHEME-5820-L1c-Advanced-CHIScore-Spring-2027.ipynb) |
+| L1d | Thu. Jan. 28 | K-means clustering of a heart failure clinical dataset | [Lab](L1d/CHEME-5820-L1d-Lab-KMeansHeartFailure-Spring-2027.ipynb) · [Lab solution](L1d/CHEME-5820-L1d-Lab-KMeansHeartFailureSolution-Spring-2027.ipynb) · [K-means algorithm](L1d/CHEME-5820-L1d-Algorithm-KMeans-Spring-2027.ipynb) |
 
 ## In-class work
 

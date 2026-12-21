@@ -28,14 +28,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L9a | Mon. | Bag of words and CBOW | [Lecture](L9a/CHEME-5820-L9a-Lecture-BagOfWordsAndCBOW-Spring-2027.ipynb) · [Bag of words example](L9a/CHEME-5820-L9a-Example-BagOfWords-Spring-2027.ipynb) · [CBOW example](L9a/CHEME-5820-L9a-Example-CBOW-Spring-2027.ipynb) · [CBOW stochastic gradient descent](L9a/CHEME-5820-L9a-Advanced-CBOWStochasticGradientDescent-Spring-2027.ipynb) |
-| L9b | Tue. | Word analogies with CBOW embeddings | [Lab](L9b/CHEME-5820-L9b-Lab-CBOWAnalogies-Spring-2027.ipynb) |
-| L9c | Wed. | Skip-gram, negative sampling, and GloVe | [Lecture](L9c/CHEME-5820-L9c-Lecture-SkipGramAndGloVe-Spring-2027.ipynb) · [Skip-gram example](L9c/CHEME-5820-L9c-Example-SkipGram-Spring-2027.ipynb) · [Skip-gram gradient descent](L9c/CHEME-5820-L9c-Advanced-SkipGramGradientDescent-Spring-2027.ipynb) · [GloVe example](L9c/CHEME-5820-L9c-Example-GloVe-Spring-2027.ipynb) · [GloVe and AdaGrad](L9c/CHEME-5820-L9c-Advanced-GloVeAdaGrad-Spring-2027.ipynb) |
-| L9d | Thu. | Skip-gram word embeddings | [Lab](L9d/CHEME-5820-L9d-Lab-SkipGram-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L9a | Mon. Mar. 22 | Bag of words and CBOW | [Lecture](L9a/CHEME-5820-L9a-Lecture-BagOfWordsAndCBOW-Spring-2027.ipynb) · [Bag of words example](L9a/CHEME-5820-L9a-Example-BagOfWords-Spring-2027.ipynb) · [CBOW example](L9a/CHEME-5820-L9a-Example-CBOW-Spring-2027.ipynb) · [CBOW stochastic gradient descent](L9a/CHEME-5820-L9a-Advanced-CBOWStochasticGradientDescent-Spring-2027.ipynb) |
+| L9b | Tue. Mar. 23 | Word analogies with CBOW embeddings | [Lab](L9b/CHEME-5820-L9b-Lab-CBOWAnalogies-Spring-2027.ipynb) |
+| L9c | Wed. Mar. 24 | Skip-gram, negative sampling, and GloVe | [Lecture](L9c/CHEME-5820-L9c-Lecture-SkipGramAndGloVe-Spring-2027.ipynb) · [Skip-gram example](L9c/CHEME-5820-L9c-Example-SkipGram-Spring-2027.ipynb) · [Skip-gram gradient descent](L9c/CHEME-5820-L9c-Advanced-SkipGramGradientDescent-Spring-2027.ipynb) · [GloVe example](L9c/CHEME-5820-L9c-Example-GloVe-Spring-2027.ipynb) · [GloVe and AdaGrad](L9c/CHEME-5820-L9c-Advanced-GloVeAdaGrad-Spring-2027.ipynb) |
+| L9d | Thu. Mar. 25 | Skip-gram word embeddings | [Lab](L9d/CHEME-5820-L9d-Lab-SkipGram-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

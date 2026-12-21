@@ -24,14 +24,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L13a | Mon. | Transformers | [Lecture](L13a/CHEME-5820-L13a-Lecture-Transformers-Spring-2027.ipynb) · [Attention sentiment example](L13a/CHEME-5820-L13a-Example-AttentionSentiment-Spring-2027.ipynb) · [Self-attention derivation](L13a/CHEME-5820-L13a-Derivation-Attention-Spring-2027.ipynb) · [NanoGPT example](L13a/CHEME-5820-L13a-Example-NanoGPTShakespeare-Spring-2027.ipynb) |
-| L13b | Tue. | Training a NanoGPT on the Tiny Shakespeare corpus | [Lab](L13b/CHEME-5820-L13b-Lab-NanoGPT-Spring-2027.ipynb) |
-| L13c | Wed. | Structured state space (S4) models | Posted later in the term |
-| L13d | Thu. | Lab | Posted later in the term |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L13a | Mon. Apr. 19 | Transformers | [Lecture](L13a/CHEME-5820-L13a-Lecture-Transformers-Spring-2027.ipynb) · [Attention sentiment example](L13a/CHEME-5820-L13a-Example-AttentionSentiment-Spring-2027.ipynb) · [Self-attention derivation](L13a/CHEME-5820-L13a-Derivation-Attention-Spring-2027.ipynb) · [NanoGPT example](L13a/CHEME-5820-L13a-Example-NanoGPTShakespeare-Spring-2027.ipynb) |
+| L13b | Tue. Apr. 20 | Training a NanoGPT on the Tiny Shakespeare corpus | [Lab](L13b/CHEME-5820-L13b-Lab-NanoGPT-Spring-2027.ipynb) |
+| L13c | Wed. Apr. 21 | Structured state space (S4) models | Posted later in the term |
+| L13d | Thu. Apr. 22 | Lab | Posted later in the term |
 
 ## Read first from CHEME 5800
 

@@ -1,0 +1,55 @@
+% L5a: one query point, its three nearest neighbors (solid circle), and its seven nearest
+% neighbors (dashed circle). The neighbors lie at the distances 0.5, 0.7, 0.9, 1.35, 1.55, 1.75, and
+% 1.95, with classes +1, +1, -1, -1, +1, -1, -1. Drawn on December 20, 2026.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdred}{HTML}{E02020}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{band}{HTML}{EEF0F2}
+\definecolor{overlap}{HTML}{C9CDD2}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink,
+    axis/.style={draw=vnink, line width=0.8pt, -{Latex[length=2.6mm, width=1.8mm]}},
+    move/.style={line width=1.4pt, -{Latex[length=2.8mm, width=2.0mm]}},
+    flow/.style={line width=0.9pt, -{Latex[length=2.2mm, width=1.6mm]}},
+    curve/.style={line width=1.6pt},
+    thin curve/.style={line width=1.0pt},
+    drop/.style={line width=0.8pt, dash pattern=on 3pt off 2pt},
+    dot/.style={circle, inner sep=0pt, minimum size=1.9mm},
+    pt/.style={circle, fill=white, line width=1.0pt, inner sep=0pt, minimum size=2.4mm},
+    cen/.style={rectangle, rotate=45, inner sep=0pt, minimum size=2.7mm},
+    x=1cm, y=1cm]
+\node[anchor=south] at (0,2.95) {\textbf{Majority vote:} the class changes with $K$};
+\draw[vnink, line width=1.0pt] (0,0) circle[radius=1.12];
+\draw[gdgray, line width=1.0pt, dash pattern=on 4pt off 2.5pt] (0,0) circle[radius=2.15];
+\node[dot, minimum size=2.2mm, fill=gdblue] at (-0.470, -0.171) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (0.431, 0.552) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (0.602, -0.669) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (1.320, 0.281) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (-0.401, 1.497) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (-0.794, -1.559) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (-1.808, 0.730) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (-2.15,1.75) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (-0.75,2.5) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (0.95,2.35) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (2.35,1.5) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (2.65,-0.75) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (1.35,-2.3) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (-1.75,-1.85) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (-2.75,-0.5) {};
+\node[pt, draw=vnink, minimum size=2.8mm] at (0,0) {};
+\node[anchor=north, inner sep=7pt] at (0,0) {$\mathbf{x}^{*}$};
+\node[fill=white, inner sep=1.5pt] at (0,-1.12) {$K=3$};
+\node[fill=white, inner sep=2.5pt, text=gdgray] at (0,-2.15) {$K=7$};
+\node[anchor=west] at (-4.2,-2.95) {$K=3$: two votes for \textcolor{gdblue}{class $+1$}, one for \textcolor{gdred}{class $-1$}. Predict $\hat{y}^{*}=+1$.};
+\node[anchor=west] at (-4.2,-3.42) {$K=7$: three votes for \textcolor{gdblue}{class $+1$}, four for \textcolor{gdred}{class $-1$}. Predict $\hat{y}^{*}=-1$.};
+\end{tikzpicture}
+\end{document}

@@ -22,7 +22,7 @@
 #   MyKaggleCustomerSpendingDataset()      mall customers: age, income, and spending score
 #                                          [CHEME 5820 week 1 L1c, week 2 L2a]
 #   MyHeartDiseaseClinicalDataset()        heart failure clinical records [CHEME 5820 L1d, L2d]
-#   MyQSARBiodegradationDataset()          molecular descriptors and biodegradability [CHEME 5820 L4d]
+#   MyQSARBiodegradationDataset()          molecular descriptors and biodegradability [CHEME 5820 L5b]
 #   MyEnglishLanguageVocabularyModel()     about 370,000 English words, grouped by first letter
 #                                          [week-11 L11b lab]
 #   MyGraphEdgeModels(...)                 reads an edge-list file into a dictionary of edge models
@@ -297,7 +297,7 @@ end
 
 Load the QSAR biodegradation dataset as a DataFrame. Each row describes one chemical with 41
 molecular descriptors, and the label says whether the chemical is readily biodegradable. The
-CHEME 5820 week 4 L4d lab classifies the chemicals with K-nearest neighbors.
+CHEME 5820 week 5 L5b lab classifies the chemicals with K-nearest neighbors.
 
 The function reads the file `qsar-biodegradation-dataset.csv` from `code/src/data`. The original
 dataset is Mansouri, K., Ringsted, T., Ballabio, D., Todeschini, R., and Consonni, V. (2013),

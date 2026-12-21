@@ -113,14 +113,14 @@ for published student bundles.
 | 1 | K-means clustering | [Week 1](weeks/week-01/) |
 | 2 | Spectral clustering and linear discriminant analysis | [Week 2](weeks/week-02/) |
 | 3 | Softmax regression and calibrated decisions | [Week 3](weeks/week-03/) |
-| 4 | Kernel methods and K-nearest neighbors | [Week 4](weeks/week-04/) |
-| 5 | February break, then classical Hopfield networks | [Week 5](weeks/week-05/) |
+| 4 | February break, then kernel methods | [Week 4](weeks/week-04/) |
+| 5 | K-nearest neighbors and classical Hopfield networks | [Week 5](weeks/week-05/) |
 | 6 | Modern Hopfield networks, attention, and Boltzmann machines | [Week 6](weeks/week-06/) |
 | 7 | Restricted Boltzmann machines, Langevin dynamics, and stochastic attention | [Week 7](weeks/week-07/) |
 | 8 | Feedforward networks and score-based diffusion | [Week 8](weeks/week-08/) |
 | 9 | Word embeddings: bag of words, CBOW, and skip-gram | [Week 9](weeks/week-09/) |
-| 10 | Spiking networks and autoencoders | [Week 10](weeks/week-10/) |
-| 11 | Spring break | |
+| 10 | Spring break | |
+| 11 | Spiking networks and autoencoders | [Week 11](weeks/week-11/) |
 | 12 | Recurrent neural networks and long short-term memory networks | [Week 12](weeks/week-12/) |
 | 13 | Transformers and structured state space (S4) models | [Week 13](weeks/week-13/) |
 | 14 | Contrastive learning and joint-embedding predictive architectures (JEPA) | Posted later in the term |

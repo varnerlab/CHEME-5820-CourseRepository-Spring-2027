@@ -19,14 +19,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L2a | Mon. | Spectral clustering with the graph Laplacian | [Lecture](L2a/CHEME-5820-L2a-Lecture-SpectralClustering-Spring-2027.ipynb) · [Example](L2a/CHEME-5820-L2a-Example-SpectralClusteringCustomers-Spring-2027.ipynb) |
-| L2b | Tue. | Spectral clustering of rings and half-moons | [Lab](L2b/CHEME-5820-L2b-Lab-SpectralClustering-Spring-2027.ipynb) |
-| L2c | Wed. | Linear discriminant analysis | [Lecture](L2c/CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb) |
-| L2d | Thu. | Linear discriminant analysis of a heart failure clinical dataset | [Lab](L2d/CHEME-5820-L2d-Lab-LDAHeartFailure-Spring-2027.ipynb) · [Lab solution](L2d/CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L2a | Mon. Feb. 1 | Spectral clustering with the graph Laplacian | [Lecture](L2a/CHEME-5820-L2a-Lecture-SpectralClustering-Spring-2027.ipynb) · [Example](L2a/CHEME-5820-L2a-Example-SpectralClusteringCustomers-Spring-2027.ipynb) |
+| L2b | Tue. Feb. 2 | Spectral clustering of rings and half-moons | [Lab](L2b/CHEME-5820-L2b-Lab-SpectralClustering-Spring-2027.ipynb) |
+| L2c | Wed. Feb. 3 | Linear discriminant analysis | [Lecture](L2c/CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb) |
+| L2d | Thu. Feb. 4 | Linear discriminant analysis of a heart failure clinical dataset | [Lab](L2d/CHEME-5820-L2d-Lab-LDAHeartFailure-Spring-2027.ipynb) · [Lab solution](L2d/CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

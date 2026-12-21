@@ -26,14 +26,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L8a | Mon. | Feedforward neural networks | [Lecture](L8a/CHEME-5820-L8a-Lecture-FeedforwardNetworks-Spring-2027.ipynb) · [Example](L8a/CHEME-5820-L8a-Example-FeedforwardDigits-Spring-2027.ipynb) · [Backpropagation](L8a/CHEME-5820-L8a-Advanced-Backpropagation-Spring-2027.ipynb) · [Activation functions](L8a/CHEME-5820-L8a-Advanced-ActivationFunctions-Spring-2027.ipynb) · [McCulloch–Pitts neurons](L8a/CHEME-5820-L8a-Advanced-McCullochPittsNeurons-Spring-2027.ipynb) |
-| L8b | Tue. | Classification of consumer credit scores | [Lab](L8b/CHEME-5820-L8b-Lab-CreditRiskNetwork-Spring-2027.ipynb) |
-| L8c | Wed. | Score-based diffusion models | [Lecture](L8c/CHEME-5820-L8c-Lecture-ScoreBasedDiffusion-Spring-2027.ipynb) · [Example](L8c/CHEME-5820-L8c-Example-DiffusionGaussianMixture-Spring-2027.ipynb) |
-| L8d | Thu. | Diffusion versus stochastic attention | [Lab](L8d/CHEME-5820-L8d-Lab-DiffusionVersusStochasticAttention-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L8a | Mon. Mar. 15 | Feedforward neural networks | [Lecture](L8a/CHEME-5820-L8a-Lecture-FeedforwardNetworks-Spring-2027.ipynb) · [Example](L8a/CHEME-5820-L8a-Example-FeedforwardDigits-Spring-2027.ipynb) · [Backpropagation](L8a/CHEME-5820-L8a-Advanced-Backpropagation-Spring-2027.ipynb) · [Activation functions](L8a/CHEME-5820-L8a-Advanced-ActivationFunctions-Spring-2027.ipynb) · [McCulloch–Pitts neurons](L8a/CHEME-5820-L8a-Advanced-McCullochPittsNeurons-Spring-2027.ipynb) |
+| L8b | Tue. Mar. 16 | Classification of consumer credit scores | [Lab](L8b/CHEME-5820-L8b-Lab-CreditRiskNetwork-Spring-2027.ipynb) |
+| L8c | Wed. Mar. 17 | Score-based diffusion models | [Lecture](L8c/CHEME-5820-L8c-Lecture-ScoreBasedDiffusion-Spring-2027.ipynb) · [Example](L8c/CHEME-5820-L8c-Example-DiffusionGaussianMixture-Spring-2027.ipynb) |
+| L8d | Thu. Mar. 18 | Diffusion versus stochastic attention | [Lab](L8d/CHEME-5820-L8d-Lab-DiffusionVersusStochasticAttention-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

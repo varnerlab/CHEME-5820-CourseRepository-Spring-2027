@@ -24,14 +24,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L7a | Mon. | Restricted Boltzmann machines | [Lecture](L7a/CHEME-5820-L7a-Lecture-RestrictedBoltzmannMachines-Spring-2027.ipynb) · [Example](L7a/CHEME-5820-L7a-Example-TrainingSmallBoltzmannMachine-Spring-2027.ipynb) · [Training algorithm](L7a/CHEME-5820-L7a-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb) |
-| L7b | Tue. | Sampling and training a restricted Boltzmann machine | [Lab](L7b/CHEME-5820-L7b-Lab-RBMContrastiveDivergence-Spring-2027.ipynb) · [Block Gibbs sampling and contrastive divergence](L7b/CHEME-5820-L7b-Advanced-SamplingTrainingRBM-Spring-2027.ipynb) |
-| L7c | Wed. | Energy methods: Langevin dynamics, stochastic attention, and classifier energies | [Lecture](L7c/CHEME-5820-L7c-Lecture-EnergyMethods-Spring-2027.ipynb) · [Stochastic attention example](L7c/CHEME-5820-L7c-Example-StochasticAttentionDigits-Spring-2027.ipynb) · [Classifier energy example](L7c/CHEME-5820-L7c-Example-JointEnergyModelDigits-Spring-2027.ipynb) · [Energy landscape comparison](L7c/CHEME-5820-L7c-Advanced-EnergyLandscapeComparison-Spring-2027.ipynb) · [Langevin convergence](L7c/CHEME-5820-L7c-Advanced-LangevinConvergence-Spring-2027.ipynb) |
-| L7d | Thu. | Stochastic attention in modern Hopfield networks | [Lab](L7d/CHEME-5820-L7d-Lab-StochasticAttention-Spring-2027.ipynb) |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L7a | Mon. Mar. 8 | Restricted Boltzmann machines | [Lecture](L7a/CHEME-5820-L7a-Lecture-RestrictedBoltzmannMachines-Spring-2027.ipynb) · [Example](L7a/CHEME-5820-L7a-Example-TrainingSmallBoltzmannMachine-Spring-2027.ipynb) · [Training algorithm](L7a/CHEME-5820-L7a-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb) |
+| L7b | Tue. Mar. 9 | Sampling and training a restricted Boltzmann machine | [Lab](L7b/CHEME-5820-L7b-Lab-RBMContrastiveDivergence-Spring-2027.ipynb) · [Block Gibbs sampling and contrastive divergence](L7b/CHEME-5820-L7b-Advanced-SamplingTrainingRBM-Spring-2027.ipynb) |
+| L7c | Wed. Mar. 10 | Energy methods: Langevin dynamics, stochastic attention, and classifier energies | [Lecture](L7c/CHEME-5820-L7c-Lecture-EnergyMethods-Spring-2027.ipynb) · [Stochastic attention example](L7c/CHEME-5820-L7c-Example-StochasticAttentionDigits-Spring-2027.ipynb) · [Classifier energy example](L7c/CHEME-5820-L7c-Example-JointEnergyModelDigits-Spring-2027.ipynb) · [Energy landscape comparison](L7c/CHEME-5820-L7c-Advanced-EnergyLandscapeComparison-Spring-2027.ipynb) · [Langevin convergence](L7c/CHEME-5820-L7c-Advanced-LangevinConvergence-Spring-2027.ipynb) |
+| L7d | Thu. Mar. 11 | Stochastic attention in modern Hopfield networks | [Lab](L7d/CHEME-5820-L7d-Lab-StochasticAttention-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800
 

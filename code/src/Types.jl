@@ -51,8 +51,8 @@
 #   MyPerceptronClassificationModel     the perceptron parameters and mistake threshold (L9a, L9b, L9d) [AbstractClassificationAlgorithm]
 #   MyLogisticRegressionClassificationModel  logistic regression settings (CHEME 5820 L3b one-versus-rest) [AbstractClassificationAlgorithm]
 # Classification and clustering added for CHEME 5820 Spring 2027:
-#   MyKNNClassificationModel            K-nearest neighbors with a distance function (week 4) [AbstractClassificationAlgorithm]
-#   MyWeightedKernelizedKNNClassificationModel  K-nearest neighbors weighted by a kernel (week 4) [AbstractClassificationAlgorithm]
+#   MyKNNClassificationModel            K-nearest neighbors with a distance function (CHEME 5820 week 5) [AbstractClassificationAlgorithm]
+#   MyWeightedKernelizedKNNClassificationModel  K-nearest neighbors weighted by a kernel (CHEME 5820 week 5) [AbstractClassificationAlgorithm]
 #   MySoftmaxRegressionClassificationModel  softmax regression for K classes (week 3) [AbstractClassificationAlgorithm]
 #   MyNaiveKMeansClusteringAlgorithm    K-means clustering (weeks 1 and 2) [MyAbstractUnsupervisedClusteringAlgorithm]
 # Graphs (weeks 4 and 5):
@@ -462,7 +462,7 @@ end
 """
     mutable struct MyKNNClassificationModel <: AbstractClassificationAlgorithm
 
-A K-nearest neighbors (KNN) classifier, used in CHEME 5820 week 4 (L4c and L4d). The model stores
+A K-nearest neighbors (KNN) classifier, used in CHEME 5820 week 5 (L5a and L5b). The model stores
 the training data. To classify a test vector, `classify(test, model)` in Binary.jl computes the
 distance `d(test, x)` to every training example `x`, takes the `K` examples with the smallest
 distances, and returns the label that appears most often among them.
@@ -493,7 +493,7 @@ end
 """
     mutable struct MyWeightedKernelizedKNNClassificationModel <: AbstractClassificationAlgorithm
 
-A weighted kernelized K-nearest neighbors classifier, used in CHEME 5820 week 4 (L4c and L4d).
+A weighted kernelized K-nearest neighbors classifier, used in CHEME 5820 week 5 (L5a and L5b).
 The model measures how alike two feature vectors are with a kernel (similarity) function `k`. To
 classify a test vector, `classify(test, model)` in Binary.jl takes the `K` training examples with
 the largest similarity `k(test, x)`, adds up the similarities of the neighbors in each class, and

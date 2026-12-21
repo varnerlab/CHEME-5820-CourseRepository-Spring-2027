@@ -1,17 +1,18 @@
 module L4dCheckIn
 
 using DataFrames
-using VLDataScienceMachineLearningPackage: checkin_case, MyQSARBiodegradationDataset
+using JLD2
+using VLDataScienceMachineLearningPackage: checkin_case
 
 export checkin_number
 
 """
     checkin_number(session_code::Integer) -> Float64
 
-Compute the L4d check-in number: the first molecular descriptor, column `V1`, of one chemical in the
-QSAR biodegradation dataset that `MyQSARBiodegradationDataset()` loads. The session code picks the
-chemical with `checkin_case(session_code, 1055)`, so every laptop prints the same number for the same
-session code.
+Compute the L4d check-in number: the volume-weighted average price of `SPY` on one trading day of
+the week 4 market file, `weeks/week-04/data/sp500-daily-vwap-2014-2024.jld2`. The session code
+picks the trading day with `checkin_case(session_code, n)`, where `n` is the number of trading days
+in the file, so every laptop prints the same number for the same session code.
 
 ### Arguments
 - `session_code::Integer`: the four-digit session code on the board, from `1000` to `9999`.
@@ -24,14 +25,15 @@ session code.
 """
 function checkin_number(session_code::Integer)::Float64
 
-    # load the dataset: one row per chemical -
-    dataset = MyQSARBiodegradationDataset()
+    # load the market file, and get the daily prices of SPY -
+    dataset = load(joinpath(@__DIR__, "..", "..", "data", "sp500-daily-vwap-2014-2024.jld2"))["dataset"]
+    spy = dataset["SPY"]
 
-    # pick one chemical with the session code -
-    row = checkin_case(session_code, nrow(dataset))
+    # pick one trading day with the session code -
+    day = checkin_case(session_code, nrow(spy))
 
-    # return the first descriptor of that chemical -
-    return round(dataset[row, :V1]; digits = 3)
+    # return the price of SPY on that day -
+    return round(spy[day, :volume_weighted_average_price]; digits = 3)
 end
 
 end

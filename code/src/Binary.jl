@@ -14,7 +14,7 @@
 # Public functions:
 #   learn(features, labels, algorithm; ...)   trains a Perceptron or a logistic regression model
 #   classify(features, algorithm)             labels (Perceptron) or scores (logistic regression) each example
-#   classify(test, algorithm; reverse)        labels one example with a K-nearest neighbors model (CHEME 5820 week 4)
+#   classify(test, algorithm; reverse)        labels one example with a K-nearest neighbors model (CHEME 5820 week 5)
 #   confusion(actual, model)                  counts the true/false positives and negatives in a 2 × 2 matrix
 #
 # Private functions:
@@ -545,7 +545,7 @@ end
     classify(test::Array{<:Number,1}, algorithm::AbstractClassificationAlgorithm;
         reverse::Union{Bool,Nothing} = nothing) -> Int64
 
-Classify one example, given as a vector, with a K-nearest neighbors model (CHEME 5820 week 4).
+Classify one example, given as a vector, with a K-nearest neighbors model (CHEME 5820 week 5).
 This method passes its arguments to the private `_classify(...)` method for the type of `algorithm`.
 
 Each K-nearest neighbors model has its own default sort order: a `MyKNNClassificationModel` sorts

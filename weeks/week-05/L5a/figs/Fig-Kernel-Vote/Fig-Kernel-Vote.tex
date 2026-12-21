@@ -1,0 +1,56 @@
+% L5a: the seven nearest neighbors of Fig-KNN-Vote, each with its RBF kernel value
+% exp(-gamma d^2) for gamma = 1. The class sums are 1.482 for +1 and 0.676 for -1.
+% Drawn on December 20, 2026.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc,decorations.pathreplacing}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdred}{HTML}{E02020}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{band}{HTML}{EEF0F2}
+\definecolor{overlap}{HTML}{C9CDD2}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink,
+    axis/.style={draw=vnink, line width=0.8pt, -{Latex[length=2.6mm, width=1.8mm]}},
+    move/.style={line width=1.4pt, -{Latex[length=2.8mm, width=2.0mm]}},
+    flow/.style={line width=0.9pt, -{Latex[length=2.2mm, width=1.6mm]}},
+    curve/.style={line width=1.6pt},
+    thin curve/.style={line width=1.0pt},
+    drop/.style={line width=0.8pt, dash pattern=on 3pt off 2pt},
+    dot/.style={circle, inner sep=0pt, minimum size=1.9mm},
+    pt/.style={circle, fill=white, line width=1.0pt, inner sep=0pt, minimum size=2.4mm},
+    cen/.style={rectangle, rotate=45, inner sep=0pt, minimum size=2.7mm},
+    x=3.3cm, y=4.0cm]
+\draw[thin curve, gdgray] (0.000, 1.000) -- (0.019, 1.000) -- (0.038, 0.999) -- (0.057, 0.997) -- (0.076, 0.994) -- (0.095, 0.991) -- (0.113, 0.987) -- (0.132, 0.983) -- (0.151, 0.977) -- (0.170, 0.971) -- (0.189, 0.965) -- (0.208, 0.958) -- (0.227, 0.950) -- (0.246, 0.941) -- (0.265, 0.932) -- (0.284, 0.923) -- (0.303, 0.913) -- (0.321, 0.902) -- (0.340, 0.891) -- (0.359, 0.879) -- (0.378, 0.867) -- (0.397, 0.854) -- (0.416, 0.841) -- (0.435, 0.828) -- (0.454, 0.814) -- (0.473, 0.800) -- (0.492, 0.785) -- (0.511, 0.771) -- (0.529, 0.756) -- (0.548, 0.740) -- (0.567, 0.725) -- (0.586, 0.709) -- (0.605, 0.693) -- (0.624, 0.678) -- (0.643, 0.661) -- (0.662, 0.645) -- (0.681, 0.629) -- (0.700, 0.613) -- (0.718, 0.597) -- (0.737, 0.581) -- (0.756, 0.564) -- (0.775, 0.548) -- (0.794, 0.532) -- (0.813, 0.516) -- (0.832, 0.501) -- (0.851, 0.485) -- (0.870, 0.469) -- (0.889, 0.454) -- (0.908, 0.439) -- (0.926, 0.424) -- (0.945, 0.409) -- (0.964, 0.395) -- (0.983, 0.380) -- (1.002, 0.366) -- (1.021, 0.353) -- (1.040, 0.339) -- (1.059, 0.326) -- (1.078, 0.313) -- (1.097, 0.300) -- (1.116, 0.288) -- (1.134, 0.276) -- (1.153, 0.264) -- (1.172, 0.253) -- (1.191, 0.242) -- (1.210, 0.231) -- (1.229, 0.221) -- (1.248, 0.211) -- (1.267, 0.201) -- (1.286, 0.191) -- (1.305, 0.182) -- (1.324, 0.173) -- (1.342, 0.165) -- (1.361, 0.157) -- (1.380, 0.149) -- (1.399, 0.141) -- (1.418, 0.134) -- (1.437, 0.127) -- (1.456, 0.120) -- (1.475, 0.114) -- (1.494, 0.107) -- (1.513, 0.101) -- (1.532, 0.096) -- (1.550, 0.090) -- (1.569, 0.085) -- (1.588, 0.080) -- (1.607, 0.076) -- (1.626, 0.071) -- (1.645, 0.067) -- (1.664, 0.063) -- (1.683, 0.059) -- (1.702, 0.055) -- (1.721, 0.052) -- (1.739, 0.049) -- (1.758, 0.045) -- (1.777, 0.042) -- (1.796, 0.040) -- (1.815, 0.037) -- (1.834, 0.035) -- (1.853, 0.032) -- (1.872, 0.030) -- (1.891, 0.028) -- (1.910, 0.026) -- (1.929, 0.024) -- (1.947, 0.023) -- (1.966, 0.021) -- (1.985, 0.019) -- (2.004, 0.018) -- (2.023, 0.017) -- (2.042, 0.015) -- (2.061, 0.014) -- (2.080, 0.013) -- (2.099, 0.012) -- (2.118, 0.011) -- (2.137, 0.010) -- (2.155, 0.010) -- (2.174, 0.009) -- (2.193, 0.008) -- (2.212, 0.007) -- (2.231, 0.007) -- (2.250, 0.006);
+\draw[line width=1.4pt, gdblue] (0.5,0) -- (0.5,0.779);
+\draw[line width=1.4pt, gdblue] (0.7,0) -- (0.7,0.613);
+\draw[line width=1.4pt, gdred] (0.9,0) -- (0.9,0.445);
+\draw[line width=1.4pt, gdred] (1.35,0) -- (1.35,0.162);
+\draw[line width=1.4pt, gdblue] (1.55,0) -- (1.55,0.090);
+\draw[line width=1.4pt, gdred] (1.75,0) -- (1.75,0.047);
+\draw[line width=1.4pt, gdred] (1.95,0) -- (1.95,0.022);
+\draw[axis] (-0.03,0) -- (2.45,0);
+\draw[axis] (0,-0.025) -- (0,1.16);
+\node[dot, minimum size=2.2mm, fill=gdblue] at (0.5,0.779) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (0.7,0.613) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (0.9,0.445) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (1.35,0.162) {};
+\node[dot, minimum size=2.2mm, fill=gdblue] at (1.55,0.090) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (1.75,0.047) {};
+\node[dot, minimum size=2.2mm, fill=gdred] at (1.95,0.022) {};
+\draw[vnink, line width=0.8pt] (0,1) -- (-0.025,1);
+\node[anchor=east] at (-0.03,1) {$1$};
+\node[anchor=east] at (-0.03,0) {$0$};
+\node[anchor=north] at (1.2,-0.04) {Distance from $\mathbf{x}^{*}$};
+\node[rotate=90, anchor=south] at (-0.11,0.5) {Kernel value $k(\mathbf{x}_{i},\mathbf{x}^{*})$};
+\node[anchor=west, text=gdblue] at (1.15,0.88) {sum for class $+1$: $1.48$};
+\node[anchor=west, text=gdred] at (1.15,0.76) {sum for class $-1$: $0.68$};
+\node[anchor=west] at (1.15,0.64) {Predict $\hat{y}^{*}=+1$.};
+\end{tikzpicture}
+\end{document}

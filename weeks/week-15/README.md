@@ -24,14 +24,12 @@ By the end of the week, students should be able to:
 
 ## Class-meeting sequence
 
-| Meeting | Day | Topic | Notebooks |
+| Meeting | Date | Topic | Notebooks |
 |---|---|---|---|
-| L15a | Mon. | Graph neural networks | [Lecture](L15a/CHEME-5820-L15a-Lecture-GraphNeuralNetworks-Spring-2027.ipynb) · [Karate Club GCN example](L15a/CHEME-5820-L15a-Example-GraphNeuralNetworks-Spring-2027.ipynb) |
-| L15b | Tue. | Classifying the MUTAG molecules with a graph neural network | [Lab](L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetwork-Spring-2027.ipynb) · [Lab solution](L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetworkSolution-Spring-2027.ipynb) |
-| L15c | Wed. | A calibrated decision model for bioreactor runs | Posted later in the term |
-| L15d | Thu. | Lab | Posted later in the term |
-
-The dates will be added when the Cornell Registrar posts the Spring 2027 calendar.
+| L15a | Mon. May 3 | Graph neural networks | [Lecture](L15a/CHEME-5820-L15a-Lecture-GraphNeuralNetworks-Spring-2027.ipynb) · [Karate Club GCN example](L15a/CHEME-5820-L15a-Example-GraphNeuralNetworks-Spring-2027.ipynb) |
+| L15b | Tue. May 4 | Classifying the MUTAG molecules with a graph neural network | [Lab](L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetwork-Spring-2027.ipynb) · [Lab solution](L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetworkSolution-Spring-2027.ipynb) |
+| L15c | Wed. May 5 | A calibrated decision model for bioreactor runs | Posted later in the term |
+| L15d | Thu. May 6 | Lab | Posted later in the term |
 
 ## Read first from CHEME 5800
 

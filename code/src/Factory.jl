@@ -34,8 +34,8 @@
 #   build(T <: AbstractLinearProgrammingProblemType, data)  stores a linear program: A, b, c, lb, ub
 #   build(MyPerceptronClassificationModel, data)  stores the starting coefficients and the mistake limit
 #   build(MyLogisticRegressionClassificationModel, data)  stores the coefficients and the training settings
-#   build(MyKNNClassificationModel, data)         stores K, the training data, and the distance function (CHEME 5820 week 4)
-#   build(MyWeightedKernelizedKNNClassificationModel, data)  stores K, the training data, and the kernel (CHEME 5820 week 4)
+#   build(MyKNNClassificationModel, data)         stores K, the training data, and the distance function (CHEME 5820 week 5)
+#   build(MyWeightedKernelizedKNNClassificationModel, data)  stores K, the training data, and the kernel (CHEME 5820 week 5)
 #   build(MyNaiveKMeansClusteringAlgorithm, data) draws random starting assignments and centroids (CHEME 5820 weeks 1 and 2)
 #   build(T <: AbstractGraphModel, edgemodels)    builds a graph: renumbers the nodes, stores edges and children
 #   build(MyGraphEdgeModel, data)                 stores one weighted edge
@@ -392,7 +392,7 @@ end
     build(modeltype::Type{MyKNNClassificationModel}, data::NamedTuple) -> MyKNNClassificationModel
 
 Build a K-nearest neighbors classifier that votes with the `K` training examples closest to a test
-vector, measured with a distance function (CHEME 5820 week 4).
+vector, measured with a distance function (CHEME 5820 week 5).
 
 ### Arguments
 - `modeltype::Type{MyKNNClassificationModel}`: the type to build.
@@ -420,7 +420,7 @@ end
     build(modeltype::Type{MyWeightedKernelizedKNNClassificationModel}, data::NamedTuple) -> MyWeightedKernelizedKNNClassificationModel
 
 Build a weighted kernelized K-nearest neighbors classifier that votes with the `K` training
-examples most similar to a test vector, each vote weighted by its similarity (CHEME 5820 week 4).
+examples most similar to a test vector, each vote weighted by its similarity (CHEME 5820 week 5).
 
 ### Arguments
 - `modeltype::Type{MyWeightedKernelizedKNNClassificationModel}`: the type to build.
