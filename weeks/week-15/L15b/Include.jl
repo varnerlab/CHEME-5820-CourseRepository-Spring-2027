@@ -39,7 +39,7 @@ end
 #   VLDataScienceMachineLearningPackage   the course package
 #
 # Standard library:
-using Random            # seed! and randperm, for the training and test split
+using Random            # seed!, for the training and test split
 using Statistics        # mean, for the mean-pooling readout and the average accuracies over the seeds
 #
 # Packages:

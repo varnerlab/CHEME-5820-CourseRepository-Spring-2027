@@ -9,8 +9,8 @@
 # (channels, hours): one row per input or state, one column per hour 1 to 336.
 module L13dRuns
 
-using VLDataScienceMachineLearningPackage # the course package: FedBatchBioreactor, the simulator
-using Random # Xoshiro and randperm, for the policies, the split, and the noise
+using VLDataScienceMachineLearningPackage # the course package: FedBatchBioreactor, the simulator, and random_order, for the split
+using Random # Xoshiro, for the policies, the split, and the noise
 using Statistics # mean
 using JLD2 # the run file
 
@@ -62,7 +62,7 @@ function build_runs()::NamedTuple
     end
 
     # the split: shuffle the run numbers -
-    order = randperm(rng, NUMBER_OF_RUNS);
+    order = random_order(rng, NUMBER_OF_RUNS);
     train = sort(order[1:NUMBER_OF_TRAINING_RUNS]);
     test = sort(order[(NUMBER_OF_TRAINING_RUNS + 1):end]);
 

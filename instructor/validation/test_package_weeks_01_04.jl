@@ -89,3 +89,19 @@ end
         @test !occursin("Fall 2026", text) # the CHEME 5800 term
     end
 end
+
+@testset "random orders are the same in every Julia version" begin
+    # These orders come from randperm(...) in Julia 1.12, which split the data of the saved models -
+    @test random_order(Xoshiro(42), 12) == [2, 3, 1, 8, 4, 11, 9, 6, 5, 12, 7, 10]
+    @test random_order(MersenneTwister(42), 12) == [7, 3, 1, 9, 12, 6, 8, 11, 2, 10, 4, 5]
+    Random.seed!(42)
+    @test random_order(12) == [2, 3, 1, 8, 4, 11, 9, 6, 5, 12, 7, 10]
+    long_order = random_order(Xoshiro(5820), 1000)
+    @test long_order[1:6] == [683, 9, 126, 788, 912, 482]
+    @test long_order[995:1000] == [674, 652, 609, 70, 48, 526]
+
+    @test sort(long_order) == 1:1000 # every number appears once
+    @test random_order(0) == Int[]
+    @test random_order(1) == [1]
+    @test_throws ArgumentError random_order(-1)
+end

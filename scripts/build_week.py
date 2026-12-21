@@ -18,7 +18,7 @@ import zipfile
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
-ROOT_FILES = ("Include.jl", "Project.toml", "Manifest.toml", "LICENSE", "docs/src/index.md")
+ROOT_FILES = ("Include.jl", "Setup.jl", "Project.toml", "Manifest.toml", "LICENSE", "docs/src/index.md")
 PACKAGE_PATHS = ("code/Project.toml", "code/src")
 # Configuration.toml holds a private API key; git ignores it, and a local build must never
 # copy it into a student bundle.
@@ -197,9 +197,9 @@ contains the pinned Julia environment used by every included notebook.
 
 1. Extract this ZIP completely and keep the extracted folder somewhere you can
    edit it. Do not run notebooks from inside the ZIP.
-2. Install Julia 1.12 with
+2. Install the current release of Julia with
    [`juliaup`](https://github.com/JuliaLang/juliaup), then check that
-   `julia --version` reports a `1.12` release.
+   `julia --version` reports version 1.12 or later.
 3. Install [VS Code](https://code.visualstudio.com/download). In its Extensions
    view (`Ctrl+Shift+X` on Windows/Linux or `Cmd+Shift+X` on macOS), install both
    [**Julia** by julialang](https://marketplace.visualstudio.com/items?itemName=julialang.language-julia)
@@ -213,29 +213,29 @@ contains the pinned Julia environment used by every included notebook.
 5. Choose **Terminal > New Terminal** and run:
 
    ```bash
-   julia --project=. -e 'using Pkg; Pkg.instantiate()'
-   julia --project=. -e 'using VLDataScienceMachineLearningPackage; println("SETUP-OK")'
+   julia Setup.jl
    ```
 
-The first command may spend several minutes downloading and precompiling packages
+The command may spend several minutes downloading and precompiling packages
 on a new machine. Let it finish; later starts are much faster. `SETUP-OK` confirms
-that the course environment is ready.
+that the course environment is ready. Run the command again after you update Julia.
 
 ## Run a notebook
 
 1. Open the [Week {week:02d} guide]({guide}) and choose the notebook for the class
    meeting. You can find it in the VS Code Explorer under `weeks/week-{week:02d}`.
 2. Open the `.ipynb` file. Click **Select Kernel** in the upper-right corner and
-   choose **Julia 1.12**.
+   choose **Julia**. If the list also shows kernels with a version number, choose the
+   one without a number.
 3. Run the first code cell, which loads the meeting's `Include.jl`, and then run
    the remaining cells in order with the cell run button or `Shift+Enter`.
 
 A tan or yellow package-precompilation notice is informational, not a failure. If
-**Julia 1.12** does not appear in the kernel picker, confirm that both VS Code
-extensions are enabled, rerun the setup commands, and restart VS Code. If the
+**Julia** does not appear in the kernel picker, confirm that both VS Code
+extensions are enabled, run `julia Setup.jl` again, and restart VS Code. If the
 notebook has no run buttons, the Jupyter extension is missing or disabled. If a
 package cannot be loaded, confirm that the VS Code terminal is in the top-level
-folder containing `Project.toml` and repeat the setup commands. Bring the exact
+folder containing `Project.toml` and run `julia Setup.jl` again. Bring the exact
 error message to office hours if the problem continues.
 """
     # Describe the reference solutions only when a lab in this bundle has one -

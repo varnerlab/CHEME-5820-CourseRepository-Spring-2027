@@ -34,7 +34,7 @@ end
 # Standard library:
 using LinearAlgebra     # diagind, to set the diagonal of the Hebbian weight matrix to zero
 using Printf            # @printf, for the tables of the convergence verification
-using Random            # MersenneTwister and randperm, for the random memories and the corrupted cues
+using Random            # MersenneTwister, for the random memories and the corrupted cues
 #
 # Packages:
 using Distances         # hamming, the number of pixels that differ between two images

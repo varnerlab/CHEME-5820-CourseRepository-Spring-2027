@@ -190,7 +190,7 @@ function cluster_with_restarts(data::Array{<:Number,2}, K::Int; number_of_restar
         # build a model, then move its centroids onto K different rows of the data -
         model = build(MyNaiveKMeansClusteringAlgorithm, (K = K, maxiter = maxiter, dimension = dimension,
             number_of_points = number_of_points, ϵ = ϵ, scale_factor = 1.0));
-        rows = randperm(number_of_points)[1:K]; # K different rows, drawn at random
+        rows = random_order(number_of_points)[1:K]; # K different rows, drawn at random
         for k ∈ 1:K
             model.centroids[k] = Float64.(data[rows[k], :]);
         end

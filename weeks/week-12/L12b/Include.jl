@@ -40,7 +40,7 @@ end
 using VLDataScienceMachineLearningPackage.HockinMannModel: HockinMann2002
 #
 # Standard library:
-using Random            # seed!, randperm, and MersenneTwister, for the split and the initial weights
+using Random            # seed! and MersenneTwister, for the split and the initial weights
 using Statistics        # mean, for the prediction errors
 #
 # Packages:

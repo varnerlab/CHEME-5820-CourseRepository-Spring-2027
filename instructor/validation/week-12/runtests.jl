@@ -77,8 +77,10 @@ function checkin_with_changed_model(meeting::String, file::String, key::Symbol):
     JLD2.save(joinpath(folder, "data", file), saved)
     workspace = Module()
     Base.include(workspace, joinpath(folder, "src", "CheckIn.jl"))
-    checkin_module = getfield(workspace, Symbol(meeting * "CheckIn"))
-    return Base.invokelatest(checkin_module.checkin_number, 4821)
+    # This function was compiled before the file defined the module, so look up both names with invokelatest -
+    checkin_module = Base.invokelatest(getfield, workspace, Symbol(meeting * "CheckIn"))
+    checkin_number = Base.invokelatest(getfield, checkin_module, :checkin_number)
+    return Base.invokelatest(checkin_number, 4821)
 end
 
 @testset "L12b check-in number" begin

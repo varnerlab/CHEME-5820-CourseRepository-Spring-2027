@@ -52,7 +52,7 @@ student file `L2b/src/Compute.jl`. The L2b notebook loads the student file.
 Install the course environment once from the repository or extracted bundle root:
 
 ```bash
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia Setup.jl
 ```
 
 Then validate week 2 from the authoring-repository root:

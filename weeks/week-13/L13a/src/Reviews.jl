@@ -414,6 +414,6 @@ function generate_quantumbrew_reviews(; n_per_class::Int=250, n_hard_per_class::
     end
 
     # shuffle the dataset
-    idx = shuffle(rng, 1:length(reviews))
+    idx = random_order(rng, length(reviews))
     return DataFrame(review = reviews[idx], label = labels[idx])
 end

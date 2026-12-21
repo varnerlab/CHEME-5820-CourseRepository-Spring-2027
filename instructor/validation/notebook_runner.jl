@@ -52,9 +52,11 @@ function run_notebook(path::AbstractString;
     end
 
     # Make a fresh module with its own include, so that a cell's include(...) resolves files
-    # relative to the notebook folder -
+    # relative to the notebook folder. From Julia 1.14 on, a new module already has one -
     workspace = Module(:NotebookValidation)
-    Core.eval(workspace, :(include(path::AbstractString) = Base.include(@__MODULE__, path)))
+    if !isdefined(workspace, :include)
+        Core.eval(workspace, :(include(path::AbstractString) = Base.include(@__MODULE__, path)))
+    end
     for file in preload
         Base.include(workspace, file)
     end

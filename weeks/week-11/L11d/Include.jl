@@ -41,7 +41,7 @@ end
 #
 # Standard library:
 using LinearAlgebra     # svd, for the PCA projection
-using Random            # seed! and shuffle, for the mini-batches
+using Random            # seed!, for the mini-batches
 using Statistics        # mean, for the mean face and the errors
 #
 # Packages:

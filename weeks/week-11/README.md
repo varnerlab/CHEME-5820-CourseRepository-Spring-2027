@@ -50,7 +50,7 @@ None this week.
 Install the course environment once from the repository or extracted bundle root:
 
 ```bash
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia Setup.jl
 ```
 
 Then validate week 11 from the authoring-repository root:

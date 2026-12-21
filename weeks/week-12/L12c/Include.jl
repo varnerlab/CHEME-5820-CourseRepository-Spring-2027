@@ -32,7 +32,7 @@ end
 #   VLDataScienceMachineLearningPackage   the course package
 #
 # Standard library:
-using Random            # seed!, rand, randperm, and MersenneTwister, for the feed policies, the split, and the initial weights
+using Random            # seed!, rand, and MersenneTwister, for the feed policies, the split, and the initial weights
 using Statistics        # mean, for the prediction errors
 #
 # Packages:

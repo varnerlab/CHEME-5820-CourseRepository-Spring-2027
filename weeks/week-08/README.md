@@ -54,7 +54,7 @@ The L8a lecture builds on these CHEME 5800 Fall 2026 meetings.
 Install the course environment once from the repository or extracted bundle root:
 
 ```bash
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia Setup.jl
 ```
 
 Then validate week 8 from the authoring-repository root:

@@ -65,8 +65,8 @@ The topics change in three ways:
   breaks fall one week earlier than in the 2026 calendar that this design first followed.
 * **Meeting names.** As in 2026 and in CHEME 5800, meetings `a` and `c` are lectures and meetings
   `b` and `d` are labs.
-* **Software.** Julia 1.12, Flux for neural networks, Jupyter notebooks in VS Code, and one
-  pinned environment at the repository root. Python appears only on the instructor side (Section
+* **Software.** Julia 1.12 or later, Flux for neural networks, Jupyter notebooks in VS Code, and
+  one pinned environment at the repository root. Python appears only on the instructor side (Section
   6.4).
 * **Writing.** Every notebook follows the shared notebook style guide that CHEME 5800 uses
   (`../CHEME-5660-CourseRepository-Fall-2026/lectures/instructor/NOTEBOOK-STYLE-GUIDE.md`) and

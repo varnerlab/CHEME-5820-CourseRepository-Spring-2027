@@ -36,7 +36,7 @@ end
 #
 # Standard library:
 using LinearAlgebra     # norm and eigvals, for the RBF kernel and the check of the kernel matrix
-using Random            # seed! and randperm, for the random split of the chemicals
+using Random            # seed!, for the random split of the chemicals
 #
 # Packages:
 using DataFrames        # the chemical table and the tables of sweep results

@@ -37,13 +37,13 @@ without visiting the main repository.
 
 ## One-time setup
 
-The supported environment is Julia 1.12 in VS Code with the Julia and Jupyter
-extensions. The complete installation guide, system check, and troubleshooting
-table are in the [Week 0 onboarding guide](weeks/week-00/README.md).
+The course materials run with Julia 1.12 and later versions, in VS Code with the
+Julia and Jupyter extensions. The complete installation guide, system check, and
+troubleshooting table are in the [Week 0 onboarding guide](weeks/week-00/README.md).
 
 In brief:
 
-1. Install Julia 1.12 with
+1. Install the current release of Julia with
    [`juliaup`](https://github.com/JuliaLang/juliaup).
 2. Install [VS Code](https://code.visualstudio.com/download). Open its Extensions
    view (`Ctrl+Shift+X` on Windows/Linux or `Cmd+Shift+X` on macOS), then find and
@@ -55,12 +55,14 @@ In brief:
    | [Jupyter](https://marketplace.visualstudio.com/items?itemName=ms-toolsai.jupyter) | Microsoft | `ms-toolsai.jupyter` |
 
 3. From the repository root or an extracted bundle root—the directory containing
-   `Project.toml`—instantiate the course environment and run the package smoke test:
+   `Project.toml`—run the setup file:
 
    ```bash
-   julia --project=. -e 'using Pkg; Pkg.instantiate()'
-   julia --project=. -e 'using VLDataScienceMachineLearningPackage; println("SETUP-OK")'
+   julia Setup.jl
    ```
+
+   The setup file installs the course packages and adds a notebook kernel named **Julia**.
+   It prints `SETUP-OK` when it finishes. Run it again after you update Julia.
 
 4. Open and complete the
    [Week 0 system-check notebook](weeks/week-00/W0a/CHEME-5820-W0a-Onboarding-SystemCheck-Spring-2027.ipynb).
@@ -81,23 +83,25 @@ Follow this sequence for each new weekly release:
    folder contains `Project.toml`, `Manifest.toml`, `README.md`, and `weeks/`.
    Accept the Workspace Trust prompt for this course folder if VS Code displays it.
 3. **Prepare this copy of the bundle.** Choose **Terminal > New Terminal** in VS
-   Code. Its prompt should be at the bundle root. Run the two setup commands from
-   [One-time setup](#one-time-setup); `SETUP-OK` confirms that the environment is
-   ready. The first setup on a machine may spend several minutes downloading and
-   precompiling packages. Let it finish—later starts are much faster.
+   Code. Its prompt should be at the bundle root. Run `julia Setup.jl`; `SETUP-OK`
+   confirms that the environment is ready. The first setup on a machine may spend
+   several minutes downloading and precompiling packages. Let it finish—later starts
+   are much faster.
 4. **Open the notebook.** In the Explorer sidebar, expand `weeks`, the current
    `week-XX` folder, and the meeting folder (`L1b`, `L1c`, and so on). Open the
    `.ipynb` file listed in that week's `README.md`.
 5. **Select Julia and run from the top.** Click **Select Kernel** in the notebook's
-   upper-right corner and choose **Julia 1.12**. Run the first code cell, which
-   loads the meeting's `Include.jl`, and then execute the remaining cells in order
-   with the cell run button or `Shift+Enter`.
+   upper-right corner and choose **Julia**. If the list also shows kernels with a
+   version number, such as **Julia 1.13**, choose the one without a number, because
+   it keeps working after a Julia update. Run the first code cell, which loads the
+   meeting's `Include.jl`, and then execute the remaining cells in order with the
+   cell run button or `Shift+Enter`.
 
 Messages about downloading or precompiling packages are normal on the first run.
 A tan or yellow informational notice is not a failure by itself; investigate only
-if a notebook cell reports an error or a course test fails. If **Julia 1.12** is
-missing from the kernel picker, confirm that both extensions are enabled, rerun
-the setup commands, and restart VS Code. The full troubleshooting table is in the
+if a notebook cell reports an error or a course test fails. If **Julia** is
+missing from the kernel picker, confirm that both extensions are enabled, run
+`julia Setup.jl` again, and restart VS Code. The full troubleshooting table is in the
 [Week 0 onboarding guide](weeks/week-00/README.md#troubleshooting).
 
 ## Weekly materials
@@ -135,8 +139,7 @@ check-in during the lab session.
 
 ## Course environment and library
 
-The course uses one Julia 1.12 environment at the repository or extracted-bundle
-root. The `Project.toml` and `Manifest.toml` files pin the dependencies, including
+The course uses one Julia environment at the repository or extracted-bundle root. The `Project.toml` and `Manifest.toml` files pin the dependencies, including
 the semester snapshot of `VLDataScienceMachineLearningPackage` vendored under
 [`code/`](code/). No remote course package or Julia registry is needed during
 class.

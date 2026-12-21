@@ -1,5 +1,6 @@
 """Check that weekly bundles include lab solutions, retain exclusions, and respect the release scope."""
 import importlib.util
+import json
 from pathlib import Path, PurePosixPath
 import re
 import tempfile
@@ -119,6 +120,24 @@ class WeeklyBundleTests(unittest.TestCase):
             self.assertNotIn("5800", text)
             self.assertNotIn("Fall 2026", text)
 
+    def test_setup_instructions_fit_every_julia_version(self):
+        # Students install the current Julia release, so no instruction may ask for one version,
+        # and every notebook asks for the kernel that Setup.jl adds.
+        self.assertIn("Setup.jl", builder.ROOT_FILES)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            week = _week_with_meetings(root, "L1b")
+            scope = builder.release_scope({}, week, 1, 0)
+            builder.write_bundle_readme(root, 1, "week-01.0", "Clustering", scope)
+            texts = [(root / "README.md").read_text(), (ROOT / "README.md").read_text()]
+        texts += [path.read_text() for path in sorted((ROOT / "weeks").glob("week-*/README.md"))]
+        for text in texts:
+            self.assertIn("julia Setup.jl", text)
+            self.assertIsNone(re.search(r"(Install|choose) (\*\*)?Julia 1\.\d+", text))
+        for path in sorted((ROOT / "weeks").glob("week-*/*/*.ipynb")):
+            with self.subTest(notebook=path.name):
+                name = json.loads(path.read_text(encoding="utf-8"))["metadata"]["kernelspec"]["name"]
+                self.assertRegex(name, r"^julia(-\d+\.\d+)?$")
 
     def test_week_zero_onboarding_folder_is_a_meeting(self):
         # The release workflow checks the notebooks of the included meetings, so week 0 must list W0a.

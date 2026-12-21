@@ -31,7 +31,7 @@ end
 #
 # Standard library:
 using LinearAlgebra     # norm and eigvals, for the RBF kernel and the check of the kernel matrix
-using Random            # seed! and randperm, for the random points and the random split
+using Random            # seed!, for the random points and the random split
 #
 # Packages:
 using Colors            # RGB and colorant, for the colors of the two labels

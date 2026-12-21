@@ -40,7 +40,7 @@ end
 #
 # Standard library:
 using LinearAlgebra     # norm, to normalize the stored images
-using Random            # MersenneTwister, seed!, and shuffle, for the corruption masks and the stochastic runs
+using Random            # MersenneTwister and seed!, for the corruption masks and the stochastic runs
 using Statistics        # mean and std, for the accuracy table
 #
 # Packages:

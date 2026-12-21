@@ -24,7 +24,7 @@ jobs:
 
       - uses: julia-actions/setup-julia@v2
         with:
-          version: '1.12'
+          version: '1' # the current release, which is the version that students install
 
       - uses: julia-actions/cache@v2
 
@@ -85,8 +85,7 @@ jobs:
           python3 -m zipfile -e "${archive}" "${release_test}"
           bundle="$(find "${release_test}" -mindepth 1 -maxdepth 1 -type d -print -quit)"
           cd "${bundle}"
-          julia --startup-file=no --project=. -e 'using Pkg; Pkg.instantiate()'
-          julia --startup-file=no --project=. -e 'using VLDataScienceMachineLearningPackage; println("SETUP-OK")'
+          julia --startup-file=no Setup.jl
           while IFS= read -r include_file; do
             julia --startup-file=no --project=. -e 'include(ARGS[1])' "${include_file}"
           done < <(find "weeks/week-${{ steps.release.outputs.week }}" -name Include.jl | sort)

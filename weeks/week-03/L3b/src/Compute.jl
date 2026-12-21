@@ -5,7 +5,8 @@
 
 module L3bSoftmax
 
-using Random
+using Random # Xoshiro, a seeded random number generator
+using VLDataScienceMachineLearningPackage: random_order # the random order of the examples
 
 """
     softmax(z::Vector{Float64}) -> Vector{Float64}
@@ -123,7 +124,7 @@ function train_softmax(X::Matrix{Float64}, labels::Vector{Int}, number_of_classe
 
     # passes through the training examples -
     for pass ∈ 1:passes
-        order = randperm(rng, n); # a random order of the examples
+        order = random_order(rng, n); # a random order of the examples
         for start ∈ 1:batchsize:n
             stop = min(start + batchsize - 1, n); # the last minibatch can be smaller
             batch = order[start:stop]; # the examples of this minibatch

@@ -54,7 +54,7 @@ function corrupt_pattern(pattern::Vector{Int}, flip_fraction::Float64, rng::Abst
     n_flip = round(Int, flip_fraction * length(s))
     if n_flip > 0
         # Sample unique indices and flip their signs to inject corruption.
-        idx = randperm(rng, length(s))[1:n_flip]
+        idx = random_order(rng, length(s))[1:n_flip]
         s[idx] .*= -1
     end
     return s
@@ -100,7 +100,7 @@ function async_retrieve(
         flipped = false
 
         # Asynchronous update: visit each neuron once in random order.
-        for i in randperm(rng, N)
+        for i in random_order(rng, N)
             h_i = dot(@view(W[i, :]), s) + bias[i]
             proposed = h_i == 0 ? s[i] : (h_i > 0 ? 1 : -1)
 

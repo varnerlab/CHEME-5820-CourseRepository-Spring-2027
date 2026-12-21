@@ -15,5 +15,10 @@ end
 @testset "environment pins" begin
     project = Pkg.TOML.parsefile(COURSE_PROJECT)
     @test !haskey(project["deps"], "FredAPI") # the CHEME 5800 economic-data lab is not in this course
-    @test project["compat"]["julia"] == "1.12"
+    @test project["compat"]["julia"] == "1.12" # the oldest version that the course supports
+
+    # Only Julia 1.12 may write Manifest.toml. A file that Julia 1.13 writes does not load in 1.12,
+    # but a file that 1.12 writes loads in 1.12 and in later versions.
+    manifest = Pkg.TOML.parsefile(joinpath(COURSE_ROOT, "Manifest.toml"))
+    @test startswith(manifest["julia_version"], "1.12.")
 end

@@ -36,7 +36,7 @@ end
 # Standard library:
 using Downloads         # download, for the corpus download in src/Shakespeare.jl, which never runs because data/input.txt is committed
 using LinearAlgebra     # dot, for the variance of the dot product
-using Random            # seed!, randperm, shuffle, and MersenneTwister, for the splits, the reviews, and the samples
+using Random            # seed! and MersenneTwister, for the splits, the reviews, and the samples
 using Statistics        # mean, var, and quantile
 #
 # Packages:

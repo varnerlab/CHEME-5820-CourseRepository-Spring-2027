@@ -55,7 +55,7 @@ function train_autoencoder(X::AbstractMatrix{<:Real}, d::Int; η::Float64 = 1e-3
     for epoch ∈ 1:num_epochs
         epoch_loss = 0.0;
         number_of_batches = 0;
-        indices = shuffle(1:N); # visit the faces in a new random order
+        indices = random_order(N); # visit the faces in a new random order
 
         for start ∈ 1:batch_size:N
             stop = min(start + batch_size - 1, N);

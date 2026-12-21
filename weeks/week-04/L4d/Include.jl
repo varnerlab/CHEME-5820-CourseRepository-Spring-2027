@@ -39,7 +39,7 @@ end
 #
 # Standard library:
 using LinearAlgebra     # I, Symmetric, and norm, for the kernel systems and the relative errors
-using Random            # seed! and randperm, for the random split of the trading days
+using Random            # seed!, for the random split of the trading days
 using Statistics        # cor, mean, and std, for the correlation and the z-score scaling
 #
 # Packages:

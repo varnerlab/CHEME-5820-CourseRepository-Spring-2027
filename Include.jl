@@ -3,6 +3,7 @@
 # Weekly Include.jl files delegate here so the cloned repository and an
 # extracted weekly bundle use the same root Project.toml and Manifest.toml.
 
+import Logging # turn one Pkg warning off
 import Pkg # activate the pinned course environment
 
 # Keep the shared paths available when notebook setup files are rerun -
@@ -25,7 +26,16 @@ end
 # In a VS Code notebook on Julia 1.12, a compile started by `using` crashes when
 # it prints its progress. A compile run by Pkg does not. When nothing is missing,
 # this check takes about 1.5 s.
-Pkg.instantiate()
+#
+# Julia 1.12, the oldest version that the course supports, wrote the Manifest.toml file. The
+# package versions in the file also work with later versions of Julia, but Pkg then prints a
+# warning about the difference. We turn warnings off during the check. Errors still appear.
+Logging.disable_logging(Logging.Warn)
+try
+    Pkg.instantiate()
+finally
+    Logging.disable_logging(Logging.BelowMinLevel) # every message is on again
+end
 
 using VLDataScienceMachineLearningPackage # exported course models and algorithms
 

@@ -47,7 +47,7 @@ By the end of the week, students should be able to:
 Install the course environment once from the repository or extracted bundle root:
 
 ```bash
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia Setup.jl
 ```
 
 Then validate week 1 from the authoring-repository root:

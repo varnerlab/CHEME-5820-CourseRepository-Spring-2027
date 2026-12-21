@@ -50,7 +50,7 @@ The L15a lecture builds on this CHEME 5800 Fall 2026 meeting.
 Install the course environment once from the repository or extracted bundle root:
 
 ```bash
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia Setup.jl
 ```
 
 Then validate week 15 from the authoring-repository root:

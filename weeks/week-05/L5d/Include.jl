@@ -40,7 +40,7 @@ end
 #
 # Standard library:
 using LinearAlgebra     # pinv, Diagonal, and diag, for the pseudo-inverse weights
-using Random            # shuffle!, for the random training and test images
+using Random            # seed!, for the random training and test images
 using Statistics        # cor and mean, for the correlation matrices and the accuracy
 #
 # Packages:

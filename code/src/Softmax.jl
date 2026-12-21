@@ -133,7 +133,7 @@ function learn(X::Matrix{Float64}, labels::Vector{Int}, model::MySoftmaxRegressi
 
     # passes through the training data -
     for pass ∈ 1:model.maxiter
-        order = randperm(rng, number_of_examples);
+        order = random_order(rng, number_of_examples);
         for start ∈ 1:model.batchsize:number_of_examples
             batch = order[start:min(start + model.batchsize - 1, number_of_examples)];
 

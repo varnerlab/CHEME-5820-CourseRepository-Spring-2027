@@ -29,9 +29,10 @@ double-rule   A bare `___` cell immediately after a cell that already ends in
 empty-cell    An empty cell of either kind. Empty markdown renders as nothing,
               so it is easy to leave behind.
 kernel        Notebooks of one language must agree on `kernelspec.name`, the
-              stable identifier Jupyter uses to select a kernel. Display names and
-              patch-level language versions are deliberately ignored because the
-              local notebook runtime rewrites them whenever a notebook is saved.
+              stable identifier Jupyter uses to select a kernel. A version number at
+              the end of the name (`julia-1.13`), display names, and language
+              versions are deliberately ignored because the local notebook runtime
+              rewrites them whenever a notebook is saved.
 
 Usage
 -----
@@ -207,7 +208,7 @@ def check_double_rules(notebook):
 
 
 def kernel_signature(notebook):
-    """(language, kernel name) for one notebook.
+    """(language, kernel name without its version number) for one notebook.
 
     Display names and language_info.version describe the local runtime that last
     saved the file. They are not stable course metadata and do not control kernel
@@ -215,10 +216,8 @@ def kernel_signature(notebook):
     """
     meta = notebook.get("metadata", {})
     spec = meta.get("kernelspec", {})
-    return (
-        spec.get("language"),
-        spec.get("name"),
-    )
+    name = re.sub(r"-\d+(\.\d+)*$", "", spec.get("name") or "") # julia-1.13 is the julia kernel
+    return (spec.get("language"), name or None)
 
 
 def build_kernel_expectations(paths):

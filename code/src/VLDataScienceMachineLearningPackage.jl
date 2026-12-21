@@ -52,6 +52,7 @@ import ChainRulesCore # the gradient rule of causal_convolution(...), so Zygote 
 # signatures, and Julia must know a type before a signature can name it. StacksQueues.jl uses no other
 # file, and it comes before Types.jl because the market of week 16 keeps its orders in a MyQueue.
 # Each file below then adds the functions of one course topic -
+include("RandomOrder.jl"); # random_order: a random order that is the same in every Julia version (CHEME 5820 weeks 1 to 15)
 include("StacksQueues.jl"); # MyStack, MyQueue, and isbalanced (week 3, L3b)
 include("Types.jl"); # all abstract types (families) and data types of the package
 include("Factory.jl"); # the build(...) methods that create and fill those types
@@ -139,6 +140,7 @@ export MyPerceptronClassificationModel, MyLogisticRegressionClassificationModel;
 export MyKNNClassificationModel, MyWeightedKernelizedKNNClassificationModel; # K-nearest neighbors (CHEME 5820 week 5)
 export MySoftmaxRegressionClassificationModel; # softmax regression (week 3)
 export MyAbstractUnsupervisedClusteringAlgorithm, MyNaiveKMeansClusteringAlgorithm; # K-means (weeks 1 and 2)
+export random_order; # the numbers 1 to n in a random order, for training and test splits (CHEME 5820 weeks 1 to 15)
 export cluster; # group the rows of a data matrix with K-means
 export cluster_with_restarts; # K-means from several starts on data points, keeping the lowest energy
 export logits; # the class scores of a softmax regression model
