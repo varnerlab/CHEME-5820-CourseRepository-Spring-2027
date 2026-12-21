@@ -129,7 +129,7 @@ builds on.
 | Week | Lectures (a, c) | Labs (b, d) |
 |---|---|---|
 | 0 | Onboarding guide and system check (adapted from the CHEME 5800 week 0) | |
-| 1 | L1c K-means. Keep (2026 L1c). | L1b setup and system check. Rework (2026 L1b, with the CHEME 5800 week 0 system check). L1d K-means on heart-failure data. Keep (2026 L1d). |
+| 1 | L1a Course introduction, with a live demo of attention: one line of linear algebra restores digits, draws digits, and sits inside a small transformer. New. L1c K-means. Keep (2026 L1c). | L1b setup and system check. Rework (2026 L1b, with the CHEME 5800 week 0 system check). L1d K-means on heart-failure data. Keep (2026 L1d). |
 | 2 | L2a Spectral clustering with the graph Laplacian. New; extends 5800 L4, L11a, L14a. L2c Linear discriminant analysis (LDA). Rework (2026 L3b derivation becomes a lecture); extends 5800 L7a. | L2b Spectral clustering against K-means on data that K-means cannot separate. New. L2d LDA on heart-disease data. Keep (2026 L3b lab). |
 | 3 | L3a Softmax regression: maximum likelihood, cross-entropy, regularization, stochastic gradient descent. Rework (2026 L4a); extends 5800 L9c, L9d. L3c Calibration and decisions: reliability diagrams, proper scoring rules, temperature scaling, typed answers. New. | L3b Softmax regression against one-versus-rest. Rework (2026 L4b). L3d Calibrate a classifier and make decisions. New. |
 | 4 | L4a no class (February break). L4c Kernels and kernel ridge regression, taught as the dual form of ridge regression. Keep (2026 L4c); extends 5800 L8c. | L4b no class. L4d Kernel regression. Keep (2026 L4d). |
@@ -146,7 +146,7 @@ builds on.
 | 15 | L15a Graph neural networks (GNNs). Keep (2026 L15c); extends 5800 L4. L15c System One: let's build our own JEV. New. | L15b MUTAG GNN. Keep (2026 L15d). L15d Our own JEV on bioreactor runs. New. |
 | 16 | L16a System Two: plan with a JEPA world model. New; replaces deep Q-learning. | L16b Plan a feed schedule in embedding space. New. |
 
-Totals: 27 lecture meetings (15 kept, 4 reworked, 8 new) and 28 lab meetings (18 kept, 2
+Totals: 28 lecture meetings (15 kept, 4 reworked, 9 new) and 28 lab meetings (18 kept, 2
 reworked, 8 new). Each kept lecture brings its 2026 example, advanced, derivation, and algorithm
 notebooks along.
 
@@ -169,6 +169,10 @@ design. The meeting READMEs link the CHEME 5800 notebook instead.
 
 ### 5.3 New and reworked meetings
 
+* **L1a course introduction.** The lecture sorts learning problems by what comes with the examples,
+  maps the sixteen weeks, and explains the labs and the check-ins. It ends with a live demo of
+  `X * softmax(β * X' * s)`, which uses the MNIST digits of weeks 3 and 7 and the trained NanoGPT of
+  the L13b lab. Nothing trains during the demo.
 * **L2a, L2b spectral clustering.** Spectral clustering combines three CHEME 5800 tools: graphs,
   eigenvectors, and K-means from L1c. The lab shows data that K-means cannot separate, such as
   concentric rings, and then clusters it from the eigenvectors of the graph Laplacian.

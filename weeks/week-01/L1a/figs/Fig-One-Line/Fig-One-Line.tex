@@ -1,0 +1,49 @@
+% L1a: one application of X softmax(beta X^T s) with beta = 5 to a covered 3 and four stored digits.
+% The images and the weights come from weeks/week-01/L1a/src/Demo.jl: the stored images are image 10 of
+% the 8s, image 4 of the 3s, image 10 of the 0s, and image 6 of the 7s in data/mnist-digits-300.jld2.
+% Drawn on December 20, 2026.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{band}{HTML}{EEF0F2}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink,
+    flow/.style={draw=vnink, line width=0.9pt, -{Latex[length=2.2mm, width=1.6mm]}},
+    image/.style={inner sep=0pt, outer sep=2.5pt},
+    step name/.style={font=\sffamily\bfseries\small, text=gdblue}]
+\node[image, draw=gdgray, line width=0.6pt] (s) at (0,0) {\includegraphics[width=1.9cm]{digit-s.png}};
+\node[anchor=north] at (0,-1.15) {Covered image $\mathbf{s}$};
+\node[image] (x1) at (4.2,2.4) {\includegraphics[width=1.3cm]{digit-x1.png}};
+\draw[flow] (s.east) -- (x1.west);
+\fill[gdgray] (5.75,2.23) rectangle (6.062,2.57);
+\node[anchor=west] at (6.142,2.4) {0.12};
+\node[image] (x2) at (4.2,0.8) {\includegraphics[width=1.3cm]{digit-x2.png}};
+\draw[flow] (s.east) -- (x2.west);
+\fill[gdblue] (5.75,0.63) rectangle (7.570,0.9700000000000001);
+\node[anchor=west] at (7.650,0.8) {0.70};
+\node[image] (x3) at (4.2,-0.8) {\includegraphics[width=1.3cm]{digit-x3.png}};
+\draw[flow] (s.east) -- (x3.west);
+\fill[gdgray] (5.75,-0.9700000000000001) rectangle (5.958,-0.63);
+\node[anchor=west] at (6.038,-0.8) {0.08};
+\node[image] (x4) at (4.2,-2.4) {\includegraphics[width=1.3cm]{digit-x4.png}};
+\draw[flow] (s.east) -- (x4.west);
+\fill[gdgray] (5.75,-2.57) rectangle (6.010,-2.23);
+\node[anchor=west] at (6.090,-2.4) {0.10};
+\draw[vnink, line width=0.8pt] (5.75,2.95) -- (5.75,-2.95);
+\node[image] (o) at (11.3,0) {\includegraphics[width=1.9cm]{digit-out.png}};
+\draw[flow] (8.85,0) -- (o.west);
+\node[anchor=north] at (11.3,-1.15) {Weighted average};
+\node[anchor=north] at (4.2,-3.2) {Stored images $\mathbf{X}$};
+\node[anchor=north] at (7.25,-3.2) {Weights for $\beta=5$};
+\node[step name] at (2.05,3.5) {Compare};
+\node[step name] at (6.9,3.5) {Weigh};
+\node[step name] at (9.55,3.5) {Average};
+\end{tikzpicture}
+\end{document}

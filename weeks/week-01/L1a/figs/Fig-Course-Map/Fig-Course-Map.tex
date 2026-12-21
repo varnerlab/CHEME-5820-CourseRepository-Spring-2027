@@ -1,0 +1,79 @@
+% L1a: the sixteen weeks of CHEME 5820, Spring 2027, in four rows. The blue tiles are the weeks behind
+% the three parts of the L1a demo. Drawn on December 20, 2026.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usetikzlibrary{arrows.meta,calc}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{band}{HTML}{EEF0F2}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink,
+    tile/.style={rectangle, rounded corners=2pt, minimum width=3.75cm, minimum height=1.72cm, line width=0.9pt},
+    week/.style={font=\sffamily\scriptsize, text=gdgray, anchor=north west, inner sep=0pt},
+    demo/.style={font=\sffamily\bfseries\scriptsize, text=gdblue, anchor=north east, inner sep=0pt},
+    topic/.style={align=left, anchor=west, inner sep=0pt},
+    part/.style={font=\sffamily\bfseries\small, align=right, anchor=east}]
+\node[tile, draw=band, fill=band] at (0.0,-0.0) {};
+\node[week] at (-1.72,0.7) {Week 1};
+\node[topic] at (-1.72,-0.16) {\strut K-means clustering};
+\node[tile, draw=band, fill=band] at (4.0,-0.0) {};
+\node[week] at (2.2800000000000002,0.7) {Week 2};
+\node[topic] at (2.2800000000000002,-0.16) {\strut Spectral clustering,\\\strut linear discriminants};
+\node[tile, draw=band, fill=band] at (8.0,-0.0) {};
+\node[week] at (6.28,0.7) {Week 3};
+\node[topic] at (6.28,-0.16) {\strut Softmax regression,\\\strut calibration};
+\node[tile, draw=band, fill=band] at (12.0,-0.0) {};
+\node[week] at (10.28,0.7) {Week 4};
+\node[topic] at (10.28,-0.16) {\strut Kernel regression};
+\node[tile, draw=gdblue, fill=bluefill] at (0.0,-1.97) {};
+\node[week] at (-1.72,-1.27) {Week 5};
+\node[topic] at (-1.72,-2.13) {\strut Nearest neighbors,\\\strut Hopfield networks};
+\node[demo] at (1.72,-1.27) {Remember};
+\node[tile, draw=gdblue, fill=bluefill] at (4.0,-1.97) {};
+\node[week] at (2.2800000000000002,-1.27) {Week 6};
+\node[topic] at (2.2800000000000002,-2.13) {\strut Attention,\\\strut Boltzmann machines};
+\node[demo] at (5.72,-1.27) {Remember};
+\node[tile, draw=gdblue, fill=bluefill] at (8.0,-1.97) {};
+\node[week] at (6.28,-1.27) {Week 7};
+\node[topic] at (6.28,-2.13) {\strut Restricted Boltzmann\\\strut machines, sampling};
+\node[demo] at (9.72,-1.27) {Draw};
+\node[tile, draw=gdblue, fill=bluefill] at (12.0,-1.97) {};
+\node[week] at (10.28,-1.27) {Week 8};
+\node[topic] at (10.28,-2.13) {\strut Neural networks,\\\strut diffusion};
+\node[demo] at (13.72,-1.27) {Draw};
+\node[tile, draw=band, fill=band] at (0.0,-3.94) {};
+\node[week] at (-1.72,-3.24) {Week 9};
+\node[topic] at (-1.72,-4.1) {\strut Word embeddings};
+\node[tile, draw=gdgray, dash pattern=on 3pt off 2pt] at (4.0,-3.94) {};
+\node[week] at (2.2800000000000002,-3.24) {Week 10};
+\node[topic] at (2.2800000000000002,-4.1) {\strut Spring break};
+\node[tile, draw=band, fill=band] at (8.0,-3.94) {};
+\node[week] at (6.28,-3.24) {Week 11};
+\node[topic] at (6.28,-4.1) {\strut Spiking networks,\\\strut autoencoders};
+\node[tile, draw=band, fill=band] at (12.0,-3.94) {};
+\node[week] at (10.28,-3.24) {Week 12};
+\node[topic] at (10.28,-4.1) {\strut Recurrent networks};
+\node[tile, draw=gdblue, fill=bluefill] at (0.0,-5.91) {};
+\node[week] at (-1.72,-5.21) {Week 13};
+\node[topic] at (-1.72,-6.07) {\strut Transformers,\\\strut state space models};
+\node[demo] at (1.72,-5.21) {Write};
+\node[tile, draw=band, fill=band] at (4.0,-5.91) {};
+\node[week] at (2.2800000000000002,-5.21) {Week 14};
+\node[topic] at (2.2800000000000002,-6.07) {\strut Contrastive learning,\\\strut joint embeddings};
+\node[tile, draw=band, fill=band] at (8.0,-5.91) {};
+\node[week] at (6.28,-5.21) {Week 15};
+\node[topic] at (6.28,-6.07) {\strut Graph networks,\\\strut calibrated decisions};
+\node[tile, draw=band, fill=band] at (12.0,-5.91) {};
+\node[week] at (10.28,-5.21) {Week 16};
+\node[topic] at (10.28,-6.07) {\strut Planning with a\\\strut world model};
+\node[part] at (-2.15,-0.0) {Group and\\classify};
+\node[part] at (-2.15,-1.97) {Remember and\\generate};
+\node[part] at (-2.15,-3.94) {Embed and\\forecast};
+\node[part] at (-2.15,-5.91) {Write, predict,\\and plan};
+\end{tikzpicture}
+\end{document}
