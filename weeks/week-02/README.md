@@ -3,8 +3,9 @@
 Week 2 clusters data whose clusters K-means cannot separate, and then uses labels to reduce the
 dimension of data. The L2a lecture develops spectral clustering with the graph Laplacian, and its
 example clusters a customer spending dataset. The L2b lab separates two rings and two half-moons
-with spectral clustering. The L2c lecture derives linear discriminant analysis (LDA), and the L2d
-lab applies LDA to a heart failure clinical dataset.
+with spectral clustering. The L2c lecture derives linear discriminant analysis (LDA), and its
+example tells genuine banknotes from forged ones. The L2d lab applies LDA to a heart failure
+clinical dataset.
 
 ## Learning objectives
 
@@ -23,7 +24,7 @@ By the end of the week, students should be able to:
 |---|---|---|---|
 | L2a | Mon. Feb. 1 | Spectral clustering with the graph Laplacian | [Lecture](L2a/CHEME-5820-L2a-Lecture-SpectralClustering-Spring-2027.ipynb) · [Example](L2a/CHEME-5820-L2a-Example-SpectralClusteringCustomers-Spring-2027.ipynb) |
 | L2b | Tue. Feb. 2 | Spectral clustering of rings and half-moons | [Lab](L2b/CHEME-5820-L2b-Lab-SpectralClustering-Spring-2027.ipynb) |
-| L2c | Wed. Feb. 3 | Linear discriminant analysis | [Lecture](L2c/CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb) |
+| L2c | Wed. Feb. 3 | Linear discriminant analysis | [Lecture](L2c/CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb) · [Example](L2c/CHEME-5820-L2c-Example-BanknoteLDA-Spring-2027.ipynb) |
 | L2d | Thu. Feb. 4 | Linear discriminant analysis of a heart failure clinical dataset | [Lab](L2d/CHEME-5820-L2d-Lab-LDAHeartFailure-Spring-2027.ipynb) · [Lab solution](L2d/CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800

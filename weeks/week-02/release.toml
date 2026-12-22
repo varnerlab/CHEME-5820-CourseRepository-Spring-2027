@@ -13,6 +13,7 @@ entry_notebooks = [
 ]
 supporting_notebooks = [
   "L2a/CHEME-5820-L2a-Example-SpectralClusteringCustomers-Spring-2027.ipynb",
+  "L2c/CHEME-5820-L2c-Example-BanknoteLDA-Spring-2027.ipynb",
   "L2d/CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb",
 ]
 datasets = [

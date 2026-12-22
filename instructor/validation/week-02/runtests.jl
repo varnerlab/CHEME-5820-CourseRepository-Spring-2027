@@ -22,6 +22,7 @@ const L2B = run_notebook(joinpath(WEEK02, "L2b", "CHEME-5820-L2b-Lab-SpectralClu
     substitutions = CHECKIN, preload = [L2B_SOLUTION])
 const L2B_NUMBER = L2B.checkin_number(4821)
 const L2C_LECTURE = run_notebook(joinpath(WEEK02, "L2c", "CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb"))
+const L2C_EXAMPLE = run_notebook(joinpath(WEEK02, "L2c", "CHEME-5820-L2c-Example-BanknoteLDA-Spring-2027.ipynb"))
 const L2D_STUDENT = run_notebook(joinpath(WEEK02, "L2d", "CHEME-5820-L2d-Lab-LDAHeartFailure-Spring-2027.ipynb");
     substitutions = CHECKIN)
 const L2D_SOLUTION = run_notebook(joinpath(WEEK02, "L2d", "CHEME-5820-L2d-Lab-LDAHeartFailureSolution-Spring-2027.ipynb");
@@ -114,6 +115,25 @@ end
     @test L2B.agreement_table[2, :kmeans] < 1.0 # moons
     @test L2B.agreement_table[2, :spectral] == 1.0 # moons
     @test L2B_NUMBER == round(rings[checkin_case(4821, 300), :x1]; digits = 3)
+end
+
+@testset "L2c banknote example" begin
+    E = L2C_EXAMPLE
+    @test length(E.y) == 1372
+    @test E.S_b * E.w ≈ E.J .* (E.S_w * E.w) # the weights solve the generalized eigenvalue problem
+    @test E.J ≈ maximum(E.λ) # Fisher's criterion is the largest generalized eigenvalue
+    @test round(E.J, digits = 1) == 6.4 # the value the text cites
+    @test count(E.ŷ .== E.y) == 1340 # the midpoint rule, on all 1,372 banknotes
+    @test count((E.ŷ .== -1) .& (E.y .== 1)) == 0 # no forged banknote classified as genuine
+    @test abs(E.w[4]) < 0.01 # the entropy gets a weight near zero
+    @test round(100 * E.accuracy_pca) == 61 # the first principal component, as the text cites
+    @test round(E.J_pca, digits = 2) == 0.16
+    lo = minimum(E.z[E.y .== 1]) # the lowest LDA score of a forged banknote
+    hi = maximum(E.z[E.y .== -1]) # the highest LDA score of a genuine banknote
+    @test count((E.z .>= lo) .& (E.z .<= hi)) == 40 # banknotes in the overlap of the LDA histograms
+    lo = minimum(E.z_pca[E.y .== 1])
+    hi = maximum(E.z_pca[E.y .== -1])
+    @test count((E.z_pca .>= lo) .& (E.z_pca .<= hi)) == 1140 # banknotes in the overlap of the PCA histograms
 end
 
 @testset "L2d LDA lab" begin
