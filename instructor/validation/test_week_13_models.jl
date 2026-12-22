@@ -1,6 +1,6 @@
 # instructor/validation/test_week_13_models.jl
 #
-# Tests the models of the week 13 meetings L13c and L13d before their notebooks exist: the L13d
+# Tests the models of the week 13 meetings L13c and L13d without their notebooks: the L13d
 # bioreactor runs, the four L13d emulators and their checkpoints, and the deep S4 language model
 # of the L13c example.
 #   julia --startup-file=no --project=. instructor/validation/test_week_13_models.jl

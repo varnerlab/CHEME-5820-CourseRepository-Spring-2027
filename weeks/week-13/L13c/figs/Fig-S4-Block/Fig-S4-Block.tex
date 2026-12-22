@@ -1,0 +1,64 @@
+% L13c figure: a transformer block and an S4 block, one above the other.
+%
+% The two blocks are drawn with the same boxes in the same places. Only the sublayer that lets the
+% tokens exchange information changes: attention (blue) in the transformer block, and the S4
+% layer (red) in the S4 block. Every other box is the same in both blocks (gray).
+%
+% The palette and build follow the CHEME 5800 LegS model figure. The notebook SVG carries a dark
+% palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{bluefill}{HTML}{D9EEFF}
+
+\tikzset{
+  box/.style={rounded corners=4pt, minimum height=1.45cm, align=center, inner sep=5pt, text=vnink, font=\small},
+  same/.style={box, draw=gdgray, line width=0.8pt},
+  attention/.style={box, draw=gdblue, fill=bluefill, line width=1.4pt},
+  memory/.style={box, draw=evred, fill=redfill, line width=1.4pt},
+  plus/.style={circle, draw=gdgray, line width=0.8pt, inner sep=1.5pt, text=vnink, font=\small},
+  flow/.style={draw=vnink, line width=0.9pt, -{Stealth[length=2.2mm, width=1.7mm]}},
+  skip/.style={draw=gdgray, line width=0.8pt, rounded corners=5pt, -{Stealth[length=2.2mm, width=1.7mm]}},
+  sig/.style={text=vnink, font=\small},
+  rowlab/.style={text=vnink, font=\small\bfseries, anchor=east, align=right},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% one row: the vertical position, the row label, and the style and text of the sublayer that changes -
+\foreach \y/\name/\kind/\words in {
+    3.0/{transformer\\block}/attention/{multi-head\\attention},
+    0/{S4\\block}/memory/{S4 layer\\+ nonlinearity}} {
+  \node[rowlab] at (-1.0, \y) {\name};
+  \node[sig] (X) at (-0.45, \y) {$\mathbf{X}$};
+  \node[same, minimum width=1.7cm] (n1) at (2.05, \y) {layer\\norm};
+  \node[\kind, minimum width=3.5cm] (mix) at (5.3, \y) {\words};
+  \node[plus] (p1) at (7.95, \y) {$+$};
+  \node[same, minimum width=1.7cm] (n2) at (10.0, \y) {layer\\norm};
+  \node[same, minimum width=2.3cm] (ffn) at (12.6, \y) {feedforward\\network};
+  \node[plus] (p2) at (14.65, \y) {$+$};
+  \node[sig] (Z) at (15.8, \y) {$\mathbf{Z}$};
+  \draw[flow] (X) -- (n1);
+  \draw[flow] (n1) -- (mix);
+  \draw[flow] (mix) -- (p1);
+  \draw[flow] (p1) -- node[sig, below, pos=0.45] {$\mathbf{Y}$} (n2);
+  \draw[flow] (n2) -- (ffn);
+  \draw[flow] (ffn) -- (p2);
+  \draw[flow] (p2) -- (Z);
+  \draw[skip] (0.35, \y) -- (0.35, \y + 1.1) -- (7.95, \y + 1.1) -- (p1);
+  \draw[skip] (8.5, \y) -- (8.5, \y + 1.1) -- (14.65, \y + 1.1) -- (p2);
+}
+
+\end{tikzpicture}
+\end{document}

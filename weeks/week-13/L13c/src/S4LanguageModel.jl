@@ -16,7 +16,7 @@ using Random # AbstractRNG
 using Statistics # mean
 
 # the types and functions that the notebook calls -
-export S4Block, S4LanguageModel, s4lm_loss, n_parameters, generate, validation_loss;
+export S4Block, S4LanguageModel, s4lm_loss, n_parameters, generate, generate_with_recurrence, validation_loss, loss_after_context;
 
 """
     S4Block
@@ -173,29 +173,66 @@ function s4lm_loss(model::S4LanguageModel, X_ids::AbstractMatrix{<:Integer}, Y_i
 end
 
 """
-    n_parameters(model::S4LanguageModel) -> Int
+    n_parameters(model) -> Int
 
-The number of trainable parameters of the model.
+The number of trainable parameters of a model.
 
 ### Arguments
-- `model::S4LanguageModel`: the model.
+- `model`: an `S4LanguageModel` or a `NanoGPT`.
 
 ### Returns
 The number of parameters that training changes.
 """
-function n_parameters(model::S4LanguageModel)::Int
+function n_parameters(model)::Int
     return sum(length, Flux.trainables(model));
 end
 
 """
-    generate(model::S4LanguageModel, prompt_ids::Vector{Int}, n_new::Int; temperature::Float64 = 1.0, rng::AbstractRNG) -> Vector{Int}
+    draw_character(logits::AbstractVector{<:Real}, temperature::Float64, rng::AbstractRNG) -> Int
 
-Extend a prompt one character at a time. At each step the model reads the last `ctx_len`
-characters and gives the logits of the next one. With `temperature == 0` the function picks the
-most likely character; otherwise it draws from the softmax of `logits / temperature`.
+Choose the next character from its logits. With `temperature == 0` the function picks the most
+likely character; otherwise it draws from the softmax of `logits / temperature`.
 
 ### Arguments
-- `model::S4LanguageModel`: the model.
+- `logits::AbstractVector{<:Real}`: the logits of the next character, one per character of the vocabulary.
+- `temperature::Float64`: `0` for the most likely character, below `1` for safer draws, above `1` for bolder ones.
+- `rng::AbstractRNG`: the random number generator of the draw.
+
+### Returns
+The id of the chosen character.
+"""
+function draw_character(logits::AbstractVector{<:Real}, temperature::Float64, rng::AbstractRNG)::Int
+
+    # the most likely character -
+    if temperature == 0.0
+        return argmax(logits);
+    end
+
+    # draw from the softmax: walk the cumulative probabilities until they reach a uniform draw -
+    probabilities = softmax(Float64.(logits) ./ temperature); # the softmax of logits / temperature
+    u = rand(rng); # a uniform draw between 0 and 1
+    total = 0.0; # the cumulative probability
+    choice = length(probabilities); # the last character, if round-off leaves the total below u
+    for k ∈ 1:length(probabilities) # each character of the vocabulary
+        total = total + probabilities[k];
+        if u <= total # the first character whose cumulative probability reaches u
+            choice = k;
+            break;
+        end
+    end
+
+    # return -
+    return choice;
+end
+
+"""
+    generate(model, prompt_ids::Vector{Int}, n_new::Int; temperature::Float64 = 1.0, rng::AbstractRNG) -> Vector{Int}
+
+Extend a prompt one character at a time. At each step the model reads the last `ctx_len`
+characters again and gives the logits of the next one, and `draw_character(...)` chooses it.
+
+### Arguments
+- `model`: an `S4LanguageModel` or a `NanoGPT`.
 - `prompt_ids::Vector{Int}`: the prompt, as character ids.
 - `n_new::Int`: the number of characters to add.
 - `temperature::Float64`: `0` for the most likely character, below `1` for safer draws, above `1` for bolder ones.
@@ -204,28 +241,110 @@ most likely character; otherwise it draws from the softmax of `logits / temperat
 ### Returns
 The prompt followed by the `n_new` new character ids.
 """
-function generate(model::S4LanguageModel, prompt_ids::Vector{Int}, n_new::Int;
+function generate(model, prompt_ids::Vector{Int}, n_new::Int;
     temperature::Float64 = 1.0, rng::AbstractRNG)::Vector{Int}
     ids = copy(prompt_ids);
     for step ∈ 1:n_new # each new character
         window = ids[max(1, length(ids) - model.ctx_len + 1):end]; # the last ctx_len characters
         logits = model(reshape(window, length(window), 1))[:, end, 1]; # the logits of the next character
-        choice = argmax(logits); # the most likely character
-        if temperature > 0.0 # draw from the softmax instead
-            probabilities = softmax(Float64.(logits) ./ temperature); # the softmax of logits / temperature
-            u = rand(rng); # a uniform draw between 0 and 1
-            total = 0.0; # the cumulative probability
-            choice = length(probabilities); # the last character, if round-off leaves the total below u
-            for k ∈ 1:length(probabilities) # walk the cumulative probabilities
-                total = total + probabilities[k];
-                if u <= total # the first character whose cumulative probability reaches u
-                    choice = k;
-                    break;
-                end
-            end
-        end
-        push!(ids, choice); # append the new character
+        push!(ids, draw_character(logits, temperature, rng)); # append the new character
     end
+    return ids;
+end
+
+"""
+    step_model!(states, matrices, model::S4LanguageModel, id::Int) -> Vector{Float32}
+
+Read one character with the recurrence of every layer. The function updates the hidden state of
+each layer in place, `x_k = Ā x_{k-1} + B̄ u_k`, and returns the logits of the next character.
+
+### Arguments
+- `states::Vector{Matrix{ComplexF32}}`: the hidden state of each layer, each of size `(modes, d_model)`.
+- `matrices`: the tuple `(Ā, B̄)` of each layer, from the `discretize(...)` function.
+- `model::S4LanguageModel`: the model.
+- `id::Int`: the character to read.
+
+### Returns
+The logits of the next character.
+"""
+function step_model!(states::Vector{Matrix{ComplexF32}}, matrices, model::S4LanguageModel, id::Int)::Vector{Float32}
+
+    h = model.tok_emb[:, id]; # the embedding of the character
+    for ℓ ∈ 1:length(model.blocks) # each block
+
+        # initialize -
+        block = model.blocks[ℓ];
+        layer = block.memory; # the state space layer of the block
+        x = states[ℓ]; # its hidden state, one column per channel
+        (Ā, B̄) = matrices[ℓ]; # its discrete state and input matrices
+        (modes, channels) = size(x);
+        u = block.ln1(h); # the input of the state space layer
+        y = zeros(Float32, channels); # the output of the state space layer
+
+        # step the hidden state of every channel, and read its output -
+        for c ∈ 1:channels
+            output = 0.0f0; # Re(Σₙ C x_k)
+            for n ∈ 1:modes
+                x[n, c] = Ā[n, c] * x[n, c] + B̄[n, c] * u[c];
+                output = output + real((layer.Cr[n, c] + im * layer.Ci[n, c]) * x[n, c]);
+            end
+            y[c] = output + layer.D[c] * u[c]; # plus the input that skips the state
+        end
+
+        # the rest of the block needs only the current character -
+        h = h .+ block.mix(gelu.(y));
+        h = h .+ block.ffn(block.ln2(h));
+    end
+
+    # return -
+    return model.lm_head(model.ln_final(h));
+end
+
+"""
+    generate_with_recurrence(model::S4LanguageModel, prompt_ids::Vector{Int}, n_new::Int; temperature::Float64 = 1.0, rng::AbstractRNG) -> Vector{Int}
+
+Extend a prompt one character at a time with the recurrence of every layer. The model reads each
+character once and keeps only the hidden states, so the work per character does not grow with the
+length of the text. While the text has at most `ctx_len` characters, the logits equal those of
+the `generate(...)` function, up to round-off.
+
+### Arguments
+- `model::S4LanguageModel`: the model.
+- `prompt_ids::Vector{Int}`: the prompt, as character ids, with at least one character.
+- `n_new::Int`: the number of characters to add.
+- `temperature::Float64`: `0` for the most likely character, below `1` for safer draws, above `1` for bolder ones.
+- `rng::AbstractRNG`: the random number generator of the draws.
+
+### Returns
+The prompt followed by the `n_new` new character ids.
+"""
+function generate_with_recurrence(model::S4LanguageModel, prompt_ids::Vector{Int}, n_new::Int;
+    temperature::Float64 = 1.0, rng::AbstractRNG)::Vector{Int}
+
+    # check -
+    if isempty(prompt_ids) # the first logits need a character
+        throw(ArgumentError("the prompt needs at least one character"));
+    end
+
+    # initialize: the discrete matrices of every layer, and a hidden state of zeros -
+    matrices = [discretize(block.memory) for block ∈ model.blocks];
+    states = [zeros(ComplexF32, size(block.memory.a)) for block ∈ model.blocks];
+
+    # read the prompt -
+    ids = copy(prompt_ids);
+    logits = zeros(Float32, size(model.tok_emb, 2));
+    for id ∈ prompt_ids # each character of the prompt
+        logits = step_model!(states, matrices, model, id);
+    end
+
+    # draw each new character, and then read it -
+    for step ∈ 1:n_new
+        id = draw_character(logits, temperature, rng);
+        push!(ids, id);
+        logits = step_model!(states, matrices, model, id);
+    end
+
+    # return -
     return ids;
 end
 
@@ -271,6 +390,47 @@ function validation_loss(loss_function, model, validation_ids::Vector{Int}, ctx_
 
     # return -
     return total / length(starts);
+end
+
+"""
+    loss_after_context(model, ids::Vector{Int}, targets::Vector{Int}, context_length::Int) -> Float64
+
+The mean loss of a model on a set of target characters, when the model reads only the
+`context_length` characters before each target. The same targets can score different context
+lengths, which shows how far back the predictions of the model look.
+
+### Arguments
+- `model`: an `S4LanguageModel`, or a `NanoGPT` with `context_length` at most its `ctx_len`.
+- `ids::Vector{Int}`: a text, as character ids.
+- `targets::Vector{Int}`: the positions in `ids` of the characters to predict, each above `context_length`.
+- `context_length::Int`: the number of characters that the model reads before each target.
+
+### Returns
+The mean cross-entropy of the target characters, in natural-log units.
+"""
+function loss_after_context(model, ids::Vector{Int}, targets::Vector{Int}, context_length::Int)::Float64
+
+    # check -
+    if minimum(targets) <= context_length # every target needs context_length characters before it
+        throw(ArgumentError("every target must have at least context_length characters before it"));
+    end
+
+    # the targets in batches of 64 -
+    total = 0.0;
+    for first ∈ 1:64:length(targets) # each batch
+        batch = targets[first:min(first + 63, length(targets))];
+        X = zeros(Int, context_length, length(batch)); # the characters before each target
+        for (b, target) ∈ enumerate(batch)
+            X[:, b] = ids[(target - context_length):(target - 1)];
+        end
+        log_probabilities = logsoftmax(model(X)[:, end, :]; dims = 1); # of the character after the last one read
+        for (b, target) ∈ enumerate(batch)
+            total = total - log_probabilities[ids[target], b];
+        end
+    end
+
+    # return -
+    return total / length(targets);
 end
 
 end # module

@@ -31,6 +31,10 @@ const L13A_DERIVATION = run_notebook_timed(joinpath(WEEK13, "L13a", "CHEME-5820-
 const L13A_NANOGPT = run_notebook_timed(joinpath(WEEK13, "L13a", "CHEME-5820-L13a-Example-NanoGPTShakespeare-Spring-2027.ipynb"))
 const L13B_PATH = joinpath(WEEK13, "L13b", "CHEME-5820-L13b-Lab-NanoGPT-Spring-2027.ipynb")
 const L13B = run_notebook_timed(L13B_PATH; substitutions = CHECKIN)
+const L13C_LECTURE_PATH = joinpath(WEEK13, "L13c", "CHEME-5820-L13c-Lecture-StructuredStateSpaceModels-Spring-2027.ipynb")
+const L13C_LECTURE = run_notebook_timed(L13C_LECTURE_PATH)
+const L13C_EXAMPLE = run_notebook_timed(joinpath(WEEK13, "L13c", "CHEME-5820-L13c-Example-S4LanguageModel-Spring-2027.ipynb"))
+const L13C_ADVANCED = run_notebook_timed(joinpath(WEEK13, "L13c", "CHEME-5820-L13c-Advanced-KernelGradient-Spring-2027.ipynb"))
 
 @testset "L13a lecture has its three objectives, three takeaways, and the four sections in order" begin
     cells = JSON.parsefile(L13A_LECTURE_PATH)["cells"]
@@ -129,6 +133,74 @@ end
     end
     @test L13B.checkin_number(4821) == expected
     @test_throws ArgumentError L13B.checkin_number(0)
+end
+
+@testset "L13c lecture has its three objectives, three takeaways, and its sections in order" begin
+    cells = JSON.parsefile(L13C_LECTURE_PATH)["cells"]
+    markdown = [join(c["source"]) for c ∈ cells if c["cell_type"] == "markdown"]
+    objectives = only(filter(s -> occursin("__Learning Objectives:__", s), markdown))
+    takeaways = only(filter(s -> occursin("__Key Takeaways", s), markdown))
+    @test count(l -> startswith(l, "> * "), split(objectives, "\n")) == 3
+    @test count(l -> startswith(l, "> * "), split(takeaways, "\n")) == 3
+    headings = [lowercase(first(split(s, "\n"))) for s ∈ markdown]
+    sections = ["## from a fixed memory to a learned memory", "## a diagonal state matrix", "## stable for any parameters",
+        "## one layer, two ways", "## deep s4 models", "## s4 next to attention", "## summary"]
+    positions = [findfirst(==(section), headings) for section ∈ sections]
+    @test all(!isnothing, positions)
+    @test issorted(positions)
+end
+
+@testset "the passages and the numbers of the L13c lecture come from the two trained models" begin
+    lecture = join([join(c["source"]) for c ∈ JSON.parsefile(L13C_LECTURE_PATH)["cells"]], "\n")
+    passages = [strip(m.captures[1]) for m ∈ eachmatch(r"```text\n(.*?)```"s, lecture)]
+    @test length(passages) == 2
+    @test L13C_EXAMPLE.passage_A_is_S4 # the seed of the lecture puts the passage of the S4 model first
+    for i ∈ 1:2
+        @test startswith(L13C_EXAMPLE.passages[i], passages[i])
+    end
+    @test L13C_EXAMPLE.comparison.parameters == [208_128, 215_552]
+    @test occursin("208,128", lecture) && occursin("215,552", lecture)
+    @test round.(L13C_EXAMPLE.comparison.validation_loss, digits = 2) == [1.57, 1.59]
+    @test occursin("| 1.57 | 1.59 |", lecture)
+end
+
+@testset "the L13c example text agrees with its results" begin
+    @test L13C_EXAMPLE.recurrence_ids == L13C_EXAMPLE.convolution_ids
+    @test L13C_EXAMPLE.milliseconds[2] < L13C_EXAMPLE.milliseconds[1] / 2 # much less time per character
+    @test size(L13C_EXAMPLE.memory_lengths) == (2048, 4)
+    for ℓ ∈ 1:4
+        sorted = sort(L13C_EXAMPLE.memory_lengths[:, ℓ])
+        @test sorted[204] <= 12.5 # a tenth of the modes remember 12 characters or less
+        @test sorted[1844] > 700 # a tenth of the modes remember more than 700 characters
+    end
+    for losses ∈ (L13C_EXAMPLE.s4_losses, L13C_EXAMPLE.nanogpt_losses[1:8])
+        @test losses[1] - losses[5] > 0.8 # the loss falls quickly over the first 16 characters
+        @test maximum(losses[5:end]) - minimum(losses[5:end]) < 0.03 # and then changes little
+    end
+    @test_throws AssertionError L13C_EXAMPLE.loss_after_context(L13C_EXAMPLE.nanogpt_model, L13C_EXAMPLE.validation_ids, [300], 256)
+end
+
+@testset "L13c compares with the same corpus and the same NanoGPT as the L13b lab" begin
+    for file ∈ ("input.txt", "nanogpt_d64_h8_l4_c128.jld2")
+        @test read(joinpath(WEEK13, "L13c", "data", file)) == read(joinpath(WEEK13, "L13b", "data", file))
+    end
+    for file ∈ ("CausalAttention.jl", "DecoderBlock.jl", "NanoGPT.jl", "Shakespeare.jl")
+        code_lines = path -> [l for l ∈ readlines(path) if !startswith(strip(l), "#")]
+        @test code_lines(joinpath(WEEK13, "L13c", "src", file)) == code_lines(joinpath(WEEK13, "L13b", "src", file))
+    end
+end
+
+@testset "the L13c kernel gradient holds for other parameters" begin
+    for θ ∈ ([log(2.0), 5.0, log(0.02), -0.4, 0.9], [log(0.1), 0.3, log(0.5), 1.2, 0.1])
+        J = L13C_ADVANCED.mode_kernel_gradient(θ, 60)
+        for i ∈ 1:5
+            step = zeros(5)
+            step[i] = 1e-6
+            estimate = (L13C_ADVANCED.mode_kernel(θ .+ step, 60) .- L13C_ADVANCED.mode_kernel(θ .- step, 60)) ./ 2e-6
+            @test maximum(abs.(J[:, i] .- estimate)) < 1e-7
+        end
+    end
+    @test L13C_ADVANCED.losses[end] < L13C_ADVANCED.losses[1] / 10
 end
 
 @testset "week 13 lab structure" begin

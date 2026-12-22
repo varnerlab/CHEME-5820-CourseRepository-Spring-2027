@@ -1,0 +1,56 @@
+% L13c figure: a linear state space model with a fixed memory and with a learned memory.
+%
+% Both rows show the same model. The memory box steps the hidden state, and the output box
+% reads it. In the top row, the LegS rule freezes the memory (gray, dashed), and only the output
+% matrix is fit to data (red). In the bottom row, both boxes are fit to data (red).
+%
+% Adapted from the CHEME 5800 LegS model figure, with its palette and build. The notebook SVG
+% carries a dark palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{grayfill}{HTML}{EEF0F2}
+
+\newcommand{\vx}{\mathbf{x}}
+\newcommand{\Abar}{\bar{\mathbf{A}}}
+\newcommand{\Bbar}{\bar{\mathbf{B}}}
+
+\tikzset{
+  box/.style={rounded corners=4pt, minimum height=1.35cm, align=center, inner sep=5pt, text=vnink, font=\small},
+  frozen/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt, dash pattern=on 4pt off 2.5pt},
+  learned/.style={box, draw=evred, fill=redfill, line width=1.3pt},
+  flow/.style={draw=vnink, line width=0.9pt, -{Stealth[length=2.4mm, width=1.8mm]}},
+  sig/.style={text=vnink, font=\small},
+  rowlab/.style={text=vnink, font=\small\bfseries, anchor=east, align=right},
+  graylab/.style={text=gdgray, font=\footnotesize},
+  redlab/.style={text=evred, font=\footnotesize},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% one row: the vertical position, the row label, the style and label of the memory box -
+\foreach \y/\name/\kind/\labelstyle/\note in {
+    2.6/{fixed\\memory}/frozen/graylab/{frozen by the LegS rule},
+    0/{learned\\memory}/learned/redlab/{fit to data}} {
+  \node[rowlab] at (-4.75, \y) {\name};
+  \node[sig] (u) at (-4.05, \y) {$u_{k}$};
+  \node[\kind, minimum width=5.2cm] (memory) at (0, \y) {memory\\[2pt] $\vx_{k} = \Abar\,\vx_{k-1} + \Bbar\,u_{k}$};
+  \node[learned, minimum width=3.6cm] (output) at (6.35, \y) {output\\[2pt] $\hat{y}_{k} = \mathbf{C}\,\vx_{k} + D\,u_{k}$};
+  \draw[flow] (u.east) -- (memory.west);
+  \draw[flow] (memory.east) -- node[sig, above] {$\vx_{k}$} (output.west);
+  \draw[flow] (output.east) -- ++(0.95, 0) node[sig, anchor=west] {$\hat{y}_{k}$};
+  \node[\labelstyle, anchor=south] at ($(memory.north) + (0, 0.02)$) {\note};
+  \node[redlab, anchor=south] at ($(output.north) + (0, 0.02)$) {fit to data};
+}
+
+\end{tikzpicture}
+\end{document}
