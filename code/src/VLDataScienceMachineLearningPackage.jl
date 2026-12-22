@@ -82,6 +82,7 @@ include("Hopfield.jl"); # recover(...) for Hopfield networks (CHEME 5820 weeks 5
 include("Boltzmann.jl"); # sample(...) and learn(...) for Boltzmann machines (CHEME 5820 weeks 6 and 7)
 include(joinpath("HockinMannModel", "HockinMannModel.jl")); # the Hockin–Mann coagulation model, a submodule (CHEME 5820 week 12)
 include("FedBatchBioreactor.jl"); # the fed-batch CHO bioreactor simulator, a submodule (CHEME 5820 weeks 13 to 16)
+include("ChyllaHaaseReactor.jl"); # the Chylla-Haase polymerization reactor simulator, a submodule (CHEME 5820 weeks 13 to 16)
 include("Indifference.jl"); # evaluate and indifference for linear utility functions
 include("CheckIn.jl"); # checkin_case: picks one case of a lab's data from the session code (lab check-ins)
 include("KMeans.jl"); # cluster(...): naive K-means clustering (CHEME 5820 weeks 1 and 2)
@@ -292,6 +293,9 @@ export HockinMannModel;
 
 # The fed-batch bioreactor simulator, a submodule: call FedBatchBioreactor.simulate(...) and the others with the module name -
 export FedBatchBioreactor;
+
+# The Chylla-Haase polymerization reactor simulator, a submodule: call ChyllaHaaseReactor.simulate(...) and the others with the module name -
+export ChyllaHaaseReactor;
 
 # WMA and MWA methods -
 # Online learning (week 10, Online.jl) -
