@@ -30,7 +30,7 @@
 \begin{document}
 \begin{tikzpicture}
 
-\node[box, draw=vnink, line width=0.7pt, text width=2.7cm] (text) at (0, 0) {``The cells are\\swimming in sugar.''};
+\node[box, draw=vnink, line width=0.7pt, text width=2.7cm] (text) at (0, 0) {``The flow through\\the dosing line is\\through the roof.''};
 \node[frozen, minimum width=2.0cm] (reader) at (3.75, 0) {reader\\(frozen)};
 \draw[flow] (text) -- (reader);
 \coordinate (split) at (5.95, 0);
@@ -48,9 +48,9 @@
 }
 
 % the probabilities, as bars; the tallest bar of each answer is red -
-\foreach \x/\h/\c in {10.35/0.92/evred, 10.70/0.08/gdgray} { \fill[\c] (\x, 1.5) rectangle ++(0.25, \h); }
-\foreach \x/\h/\c in {10.35/0.12/gdgray, 10.70/0.82/evred, 11.05/0.02/gdgray, 11.40/0.02/gdgray, 11.75/0.02/gdgray, 12.10/0.02/gdgray} { \fill[\c] (\x, -0.5) rectangle ++(0.25, \h); }
-\foreach \x/\h/\c in {10.35/0.06/gdgray, 10.70/0.02/gdgray, 11.05/0.07/gdgray, 11.40/0.85/evred} { \fill[\c] (\x, -2.5) rectangle ++(0.25, \h); }
+\foreach \x/\h/\c in {10.35/0.9865/evred, 10.70/0.0135/gdgray} { \fill[\c] (\x, 1.5) rectangle ++(0.25, \h); }
+\foreach \x/\h/\c in {10.35/0.0850/gdgray, 10.70/0.7936/evred, 11.05/0.0491/gdgray, 11.40/0.0168/gdgray, 11.75/0.0052/gdgray, 12.10/0.0503/gdgray} { \fill[\c] (\x, -0.5) rectangle ++(0.25, \h); }
+\foreach \x/\h/\c in {10.35/0.0172/gdgray, 10.70/0.0007/gdgray, 11.05/0.0174/gdgray, 11.40/0.9647/evred} { \fill[\c] (\x, -2.5) rectangle ++(0.25, \h); }
 
 \end{tikzpicture}
 \end{document}

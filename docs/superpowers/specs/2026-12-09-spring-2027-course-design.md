@@ -103,14 +103,11 @@ data." Two ways keep that promise:
 
 ### 4.3 What our JEV-style model reads (the instructor chose both, with the LLM step on the instructor side)
 
-* **Bioreactor numbers.** The state is a run's assays, and each question in a fixed set has its
-  own output head. The simulator gives every true answer for free.
-* **Text.** The state is a shift note written from the same run, and the questions and options
-  are English text. A frozen pretrained LLM reads the text, and small decision heads read the
-  LLM's hidden vectors. This copies the most likely design of JEV.
-* The lab does both. The instructor runs the LLM once and saves its hidden vectors, so students
-  need no LLM and no Python. The CHEME 5820 NanoGPT is compared in an example notebook (Section
-  6.4).
+* **Text in L15c.** The instructor saves one vector per synthetic shift-log entry from each of
+  two readers, the course NanoGPT and Qwen3-Embedding-0.6B. Students train and test the heads
+  in Julia using those vectors.
+* **Reactor measurements in L15d.** The frozen L14d encoder reads the first 40 minutes of a
+  polymerization batch. The simulator provides the correct answer to each question (Section 6.4).
 
 ### 4.4 Where JEPA goes (proposed; the instructor did not object)
 
@@ -354,7 +351,7 @@ as a reinforcement learning reward built from a proper scoring rule when every o
 
 **Lecture content**
 
-* The instructor's JEV demonstration on bioreactor shift notes.
+* The instructor's JEV demonstration on synthetic polymerization reactor shift notes.
 * The design: a frozen reader, an encoding of the state reused by every question, and decision
   heads. A Choice head scores each option against the question and applies a softmax with
   inverse temperature β, which is the modern Hopfield retrieval of L6a.
@@ -363,36 +360,26 @@ as a reinforcement learning reward built from a proper scoring rule when every o
   5800 L10.
 * Calibration by one temperature per question type.
 
-**Example notebook.** The CHEME 5820 NanoGPT, trained on our shift notes, is compared with the
-frozen LLM. NanoGPT learns the templates and fails on new wording, because the ability to read
-comes from pretraining.
+**Example notebook.** In L15c, both readers encode the same 600 synthetic log entries. Three
+heads predict whether a value is above normal, which quantity the entry describes and which of
+four levels it reports. We compare familiar and new wording, then test which calibration set
+gives the lower log loss on new wording.
 
-**Lab tasks**
+**L15d lab tasks**
 
-1. Fit decision heads on the bioreactor numbers, with the JEPA encoder of L14d.
-2. Fit the same heads on the saved LLM hidden vectors of the shift notes.
-3. Compare the calibration of the numeric model, the LLM model, and JEV's saved answers with
-   reliability diagrams and the expected calibration error. An audit found that JEV 1.13, with
-   probabilities rounded to two decimals, puts exactly 1.00 on one option in about three quarters
-   of its answers, which gives students a question to test.
+1. Label each batch using the peak absolute temperature deviation after heat-up.
+   * A Noul asks whether the batch holds the 0.6 K tolerance.
+   * A Choice labels a batch within tolerance as holding. Failures that reach full cooling are
+     cooling-limited and other failures are feed-limited.
+   * A Score puts the peak in one of four bands. The first three bands have inclusive upper
+     limits of 0.3, 0.6 and 1.2 K.
+2. Combine the L14d embedding with sensor means and the planned feed. Train the three heads
+   on batches one through three since cleaning, reserving a subset for an early test.
+3. Fit a separate inverse temperature for each question on fourth batches. Compare accuracy,
+   confidence, log loss and expected calibration error on fifth batches before and after scaling.
 
-**Questions.** The state is a run's assays and feed record over its first 48 hours, plus its feed
-policy. The questions
-form a fixed set, each with a true answer computed from the simulator. Examples: "the
-final titer will exceed X mg/L" (a Noul, with the threshold X as an input), "which nutrient runs
-out first: glucose, glutamine, or neither" (a Choice), and "peak lactate on a scale from 1 to 5"
-(a Score).
-
-**Instructor-side files.** Two files ship with the lab, and the scripts that make them live in
-`instructor/`:
-
-* JEV's answers for every run and question, from the instructor's demonstration. This needs the
-  instructor's JEV API access.
-* The hidden vectors of a small open-weight LLM for every shift note, question, and option.
-
-Only simulator data goes to outside services. If the JEV answer file cannot ship with the lab,
-task 3 compares the numeric model and the LLM model, and the L15c lecture shows JEV's calibration
-from the instructor's demonstration.
+**Instructor-side files.** The L15c example ships the generated entries and both sets of
+vectors. L15d ships the L14d checkpoint. Students can run both meetings offline.
 
 ### 6.5 L16a, L16b System Two: plan with a JEPA world model
 
@@ -442,14 +429,14 @@ Nothing is pushed or tagged without the instructor's explicit go-ahead.
 2. **January and February, in parallel with stream 3:** the late-course chain of Section 6 as
    working code, before any of its notebooks: the shared simulator setup, the S4 models trained
    in under five minutes, the contrastive and JEPA encoders, the decision heads, the LLM hidden
-   vectors, the JEV answer file, and the planner.
+   vectors, and the planner.
 3. **Through the semester:** every notebook written and reviewed one to two weeks before its
    release, in release order, with releases one class meeting at a time. Each lab, kept labs
    included, gets its discussion activities, its check-in cell, and its Canvas check-in text in the
    same pass.
 
-**Dependency on the instructor.** The JEV answer file needs the instructor's JEV API access and
-one demonstration run on the simulated runs before the L15d lab can be built.
+**Instructor demonstration.** Only the live JEV demonstration in L15c requires instructor API
+access. Both the example and the lab use local data.
 
 ## 9. Decisions
 
@@ -503,9 +490,6 @@ one demonstration run on the simulated runs before the L15d lab can be built.
 ## 10. Left to the builder
 
 * The datasets of the L2b and L3d labs.
-* The question set, the thresholds, and the shift-note templates of L15d.
-* The open-weight LLM for the hidden vectors: small, current, and licensed for teaching (for
-  example SmolLM2 or a small Qwen model).
 * The tuning that brings each late-chain model's training under about five minutes, and each
   lab's training under about fifteen minutes in all.
 * Whether the 2026 L12d LSTM lab moves to the CHEME 5800 L15d simulator; it uses a different CHO

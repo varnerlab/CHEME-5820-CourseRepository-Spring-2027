@@ -127,7 +127,7 @@ for published student bundles.
 | 12 | Recurrent neural networks and long short-term memory networks | [Week 12](weeks/week-12/) |
 | 13 | Transformers and structured state space (S4) models | [Week 13](weeks/week-13/) |
 | 14 | Contrastive learning and joint-embedding predictive architectures (JEPA) | [Week 14](weeks/week-14/) |
-| 15 | Graph neural networks and a calibrated decision model for bioreactor runs | [Week 15](weeks/week-15/) |
+| 15 | Graph neural networks and a calibrated decision model for polymerization batches | [Week 15](weeks/week-15/) |
 | 16 | Planning with a learned world model | [Week 16](weeks/week-16/) |
 
 ## Lab check-ins

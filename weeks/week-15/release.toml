@@ -1,8 +1,8 @@
 schema_version = 2
 week = 15
-version = "1.2"
+version = "1.3"
 status = "ready"
-title = "Graph neural networks and a calibrated decision model for bioreactor runs"
+title = "Graph neural networks and a calibrated decision model for polymerization batches"
 cadence = "meeting"
 
 languages = ["Julia"]
@@ -10,19 +10,22 @@ entry_notebooks = [
   "L15a/CHEME-5820-L15a-Lecture-GraphNeuralNetworks-Spring-2027.ipynb",
   "L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetwork-Spring-2027.ipynb",
   "L15c/CHEME-5820-L15c-Lecture-DecisionModels-Spring-2027.ipynb",
+  "L15d/CHEME-5820-L15d-Lab-BatchDecisions-Spring-2027.ipynb",
 ]
 supporting_notebooks = [
   "L15a/CHEME-5820-L15a-Example-GraphNeuralNetworks-Spring-2027.ipynb",
   "L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetworkSolution-Spring-2027.ipynb",
   "L15c/CHEME-5820-L15c-Example-ShiftLogDecisions-Spring-2027.ipynb",
+  "L15d/CHEME-5820-L15d-Lab-BatchDecisionsSolution-Spring-2027.ipynb",
 ]
 datasets = [
   "L15b/data/mutag.jld2",
   "L15b/data/L15b_sweep_results.jld2",
   "L15c/data/log-entries.csv",
   "L15c/data/log-vectors.jld2",
+  "L15d/data/reactor-jepa.jld2",
 ]
-student_paths = ["README.md", "release.toml", "L15a", "L15b", "L15c"]
+student_paths = ["README.md", "release.toml", "L15a", "L15b", "L15c", "L15d"]
 instructor_only_paths = [
   "../../instructor/validation/week-15",
 ]

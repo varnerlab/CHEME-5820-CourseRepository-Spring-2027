@@ -1,6 +1,6 @@
 # instructor/validation/week-15/runtests.jl
 #
-# Runs every week 15 notebook from top to bottom and tests the results.
+# Run lectures, examples and lab solutions, then check the student handouts.
 #   julia --startup-file=no --project=. instructor/validation/week-15/runtests.jl
 
 include(joinpath(@__DIR__, "..", "notebook_runner.jl"))
@@ -13,8 +13,8 @@ import Printf
 const WEEK15 = normpath(joinpath(@__DIR__, "..", "..", "..", "weeks", "week-15"))
 const CHECKIN = ["session_code = 0" => "session_code = 4821"]
 
-# Run every notebook at the top level, before the test sets read its variables. The student lab leaves
-# its main code blocks commented out, so the suite runs the solution and checks the structure of both -
+# Run every notebook at the top level, before the test sets read its variables. Check the student
+# handouts separately because they contain unfinished work -
 const L15A_LECTURE_PATH = joinpath(WEEK15, "L15a", "CHEME-5820-L15a-Lecture-GraphNeuralNetworks-Spring-2027.ipynb")
 const L15A_LECTURE = run_notebook_timed(L15A_LECTURE_PATH)
 const L15A_EXAMPLE = run_notebook_timed(joinpath(WEEK15, "L15a", "CHEME-5820-L15a-Example-GraphNeuralNetworks-Spring-2027.ipynb"))
@@ -134,14 +134,97 @@ end
     @test JLD2.load(joinpath(WEEK15, "L15c", "data", "log-vectors.jld2"), "nanogpt_parameters") == 120_064
 end
 
-@testset "no familiar entry uses the words of the L15c lecture's new entry" begin
+@testset "L15c reactor notes and the held-out example in the diagram" begin
+
+    # Each topic has 19 familiar and six new expressions per level -
     entries = L15C_EXAMPLE.entries
     familiar = entries.entry[entries.wording .== "familiar"]
     @test length(familiar) == 456 && nrow(entries) == 600
-    @test !any(occursin("sugar", lowercase(entry)) for entry ∈ familiar)
-    @test isempty(intersect(familiar, entries.entry[entries.wording .== "new"]))
+    @test allunique(entries.entry)
+    @test unique(entries.topic) == ["reactor temperature", "feed rate", "valve position",
+        "viscosity", "reaction heat", "wall fouling"]
+    for group ∈ groupby(entries, [:topic, :level])
+
+        # Check both wording groups before testing the reader -
+        @test count(==("familiar"), group.wording) == 19
+        @test count(==("new"), group.wording) == 6
+    end
+
+    # Reproduce the red bars in the figure with the pretrained reader -
+    @test !any(occursin("dosing", lowercase(entry)) for entry ∈ familiar)
+    i = only(findall(==("The flow through the dosing line is through the roof."), entries.entry))
+    @test i ∈ L15C_EXAMPLE.sets.new
+    @test L15C_EXAMPLE.answers[:, i] == [1, 2, 4]
+    model = L15C_EXAMPLE.models["pretrained"]
+    x = L15C_EXAMPLE.inputs["pretrained"][:, i:i]
+    for (q, expected) ∈ enumerate((0.99, 0.79, 0.96))
+
+        # Read the probability of the correct option in the displayed order -
+        p = vec(L15C_EXAMPLE.answer(model, x, q))
+        @test argmax(p) == L15C_EXAMPLE.answers[q, i]
+        @test round(maximum(p); digits = 2) == expected
+    end
 end
 
 @testset "no week file is hidden from git" begin
     @test isempty(hidden_week_files(WEEK15))
+end
+
+# Check the L15d handout and run the solution in a fresh module -
+const L15D_STUDENT = joinpath(WEEK15, "L15d", "CHEME-5820-L15d-Lab-BatchDecisions-Spring-2027.ipynb")
+const L15D_SOLUTION = joinpath(WEEK15, "L15d", "CHEME-5820-L15d-Lab-BatchDecisionsSolution-Spring-2027.ipynb")
+const L15D = run_notebook_timed(L15D_SOLUTION; substitutions = CHECKIN)
+
+const L15D_STUBS = Module(:Student)
+Base.include(L15D_STUBS, joinpath(WEEK15, "L15d", "src", "Compute.jl"))
+
+@testset "L15d notebooks and check-in" begin
+
+    # Both notebooks carry the three activities and finish with the standard cell -
+    for path ∈ (L15D_STUDENT, L15D_SOLUTION)
+
+        # Check the distributed file before any cell runs -
+        structure = lab_structure(path)
+        @test structure.activities == 3
+        @test structure.last_code_cell == CHECKIN_CELL
+        @test structure.outputs == 0
+    end
+
+    # Each unfinished function must stop at its own TODO -
+    student = L15D_STUBS
+    @test_throws ArgumentError L15D.checkin_number(0)
+    @test_throws ErrorException student.L15dDecisions.peak_band(0.1)
+    @test_throws ErrorException student.L15dDecisions.labels(0.6, false)
+    @test_throws ErrorException student.L15dDecisions.calibration_error(ones(1, 1), [1])
+    @test isfinite(L15D.checkin_number(10^3))
+end
+
+@testset "L15d operating labels and calibration under fouling" begin
+
+    # Verify the shared checkpoint and separate the runs by cleaning history -
+    reference = joinpath(WEEK15, "..", "week-14", "L14d", "data", "reactor-jepa.jld2")
+    @test read(reference) == read(joinpath(WEEK15, "L15d", "data", "reactor-jepa.jld2"))
+    sets = L15D.sets
+    @test sort(vcat(sets...)) == collect(1:1000)
+    @test all(L15D.data.batch[vcat(sets.train, sets.early)] .<= 3)
+    @test all(L15D.data.batch[sets.calibration] .== 4)
+    @test all(L15D.data.batch[sets.test] .== 5)
+
+    # Check the Noul against the sampled record and the bands at every cutoff -
+    rules = L15D.L15dDecisions
+    @test (L15D.answers[1, :] .== 1) == (L15D.observations.peak .<= 0.6)
+    @test rules.peak_band.(nextfloat.([0.3, 0.6, 1.2])) == [2, 3, 4]
+    @test Set(L15D.answers[2, sets.train]) == Set(1:3)
+    @test Set(L15D.answers[3, sets.test]) == Set(1:4)
+
+    # Two predictions in the same bin can cancel their signed errors -
+    @test rules.calibration_error([0.75 0.75; 0.25 0.25], [1, 2]; bins = 4) ≈ 0.25
+    @test rules.calibration_error([0.75 0.8; 0.25 0.2], [1, 2]; bins = 4) ≈ 0.525
+
+    # Check the reported shift and the two directions of the calibration effect -
+    table = L15D.results
+    @test table.accuracy[7:8] ≈ [0.75, 0.595]
+    @test all(table.log_loss[3:3:6] .< table.log_loss[2:3:5])
+    @test table.log_loss[9] > table.log_loss[8]
+    @test table.ECE[9] > table.ECE[8]
 end
