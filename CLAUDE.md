@@ -1,7 +1,7 @@
 # Course notebook instructions
 
 Read and follow [AGENTS.md](AGENTS.md) and
-[the shared notebook style guide](../CHEME-5660-CourseRepository-Fall-2026/lectures/instructor/NOTEBOOK-STYLE-GUIDE.md)
+[the shared notebook style guide](instructor/NOTEBOOK-STYLE-GUIDE.md)
 before authoring, editing, or reviewing course notebooks.
 
 The September 10, 2026 style reset supersedes conflicting older notebook-style
@@ -12,6 +12,10 @@ is outside this reset. Keep unrelated lab, technical, and release requirements.
 
 The guide records the decisions and reference notebooks for CHEME 5660 and
 CHEME 5800, and CHEME 5820 follows it. Read it rather than asking the instructor to repeat the discussion.
+The copy in `instructor/` was taken from the CHEME 5660 repository on 2026-12-22, so that this
+repository can be worked on on its own. Its relative links point into that repository and into the
+Spring 2026 offering of CHEME 5820, and do not resolve here. AGENTS.md lists the notebooks in this
+repository to read instead.
 
 ## Prose density (hard rule, all courses)
 

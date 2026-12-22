@@ -21,13 +21,33 @@ bioreactor, not in place of it.
 ## Read these first
 
 - `AGENTS.md` and `CLAUDE.md` for the lab rules and the prose density limits.
-- `../CHEME-5660-CourseRepository-Fall-2026/lectures/instructor/NOTEBOOK-STYLE-GUIDE.md`, which
-  lives in a sibling repository that must be checked out beside this one.
+- `instructor/NOTEBOOK-STYLE-GUIDE.md`, the notebook style guide. Its relative links point into
+  the CHEME 5660 repository and into the Spring 2026 offering of CHEME 5820 and do not resolve
+  here; read the notebooks listed below instead.
 - `docs/superpowers/specs/2026-12-09-spring-2027-course-design.md`, sections 5.4 and 6.1 to 6.5.
 - `docs/superpowers/specs/2026-12-22-polymer-reactor-labs-design.md` for the reactor design and
   its four literature sources.
-- `weeks/week-08/L8d` as the lab to copy, and `instructor/canvas/CHECK-IN-TEMPLATE.txt` with
-  `instructor/canvas/L8d-check-in.txt` for the Canvas text.
+- `instructor/canvas/CHECK-IN-TEMPLATE.txt` with `instructor/canvas/L8d-check-in.txt` for the
+  Canvas text.
+
+## Notebooks in this repository to read before writing one
+
+The style guide's own examples live in other repositories. These are the ones here, and the
+instructor has read and edited all of them.
+
+- Lecture voice and structure: `weeks/week-02/L2a/CHEME-5820-L2a-Lecture-SpectralClustering-Spring-2027.ipynb`.
+  The instructor revised this one by hand; copy its shape, its headings and its sentence length.
+- A lecture on a model of this kind: `weeks/week-13/L13c/CHEME-5820-L13c-Lecture-StructuredStateSpaceModels-Spring-2027.ipynb`,
+  the nearest topic to L13d, with `weeks/week-13/L13c/CHEME-5820-L13c-Example-S4LanguageModel-Spring-2027.ipynb`.
+- An example notebook: `weeks/week-02/L2c/CHEME-5820-L2c-Example-BanknoteLDA-Spring-2027.ipynb`.
+- The lab to copy: `weeks/week-08/L8d/CHEME-5820-L8d-Lab-DiffusionVersusStochasticAttention-Spring-2027.ipynb`
+  with its `src/Compute.jl`, `src/Compute-solution.jl`, `src/CheckIn.jl` and `Include.jl`.
+- A lab that ships a solution notebook too, which these five labs do:
+  `weeks/week-15/L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetwork-Spring-2027.ipynb` and
+  `...MUTAGGraphNetworkSolution-Spring-2027.ipynb`.
+- The two examples whose source L14d and L15d extend:
+  `weeks/week-14/L14c/CHEME-5820-L14c-Example-HeatedTankJEPA-Spring-2027.ipynb` and
+  `weeks/week-15/L15c/CHEME-5820-L15c-Example-ShiftLogDecisions-Spring-2027.ipynb`.
 
 ## The simulator, already built
 

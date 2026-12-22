@@ -69,7 +69,7 @@ The topics change in three ways:
   one pinned environment at the repository root. Python appears only on the instructor side (Section
   6.4).
 * **Writing.** Every notebook follows the shared notebook style guide that CHEME 5800 uses
-  (`../CHEME-5660-CourseRepository-Fall-2026/lectures/instructor/NOTEBOOK-STYLE-GUIDE.md`) and
+  (`instructor/NOTEBOOK-STYLE-GUIDE.md`) and
   the prose-density rule in the CHEME 5800 `AGENTS.md`. Lecture and example notebooks have exactly
   three learning objectives and three key takeaways. The 2026 `rules.md` review workflow is
   superseded by that guide.

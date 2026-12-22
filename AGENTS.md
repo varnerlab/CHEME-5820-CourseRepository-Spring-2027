@@ -23,7 +23,7 @@ text in lecture or example notebooks:
 
 Before authoring, editing, or reviewing course notebooks, read the shared guide:
 
-[Course notebook style guide](../CHEME-5660-CourseRepository-Fall-2026/lectures/instructor/NOTEBOOK-STYLE-GUIDE.md)
+[Course notebook style guide](instructor/NOTEBOOK-STYLE-GUIDE.md)
 
 Keep the CHEME 5660 and CHEME 5800 Fall 2026 checkouts in the same parent
 folder so this relative reference works on any machine.
