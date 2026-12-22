@@ -5,9 +5,8 @@
 #   julia --startup-file=no --project=<bundle root> instructor/validation/run_bundle_labs.jl <bundle root> <week>
 #
 # Each lab notebook runs with the check-in substitution, as in the week suites. A lab folder with
-# src/Compute-solution.jl runs with that file preloaded, as the week 8 suite runs the L8d lab. The two
-# week 12 student labs stop at their TODO cells, so the script runs only their solution notebooks, as
-# the week 12 suite does.
+# src/Compute-solution.jl runs with that file preloaded, as the week 8 suite runs the L8d lab. For student
+# notebooks that stop at a TODO, run the corresponding solution notebook.
 
 include(joinpath(@__DIR__, "notebook_runner.jl"))
 
@@ -21,6 +20,7 @@ const BUNDLE_NO_MOVIES = "do_I_want_to_see_a_movie = true" => "do_I_want_to_see_
 const BUNDLE_STOPS_AT_TODO = [
     "CHEME-5820-L12b-Lab-ThrombinRNN-Spring-2027.ipynb",
     "CHEME-5820-L12d-Lab-LSTMBioreactor-Spring-2027.ipynb",
+    "CHEME-5820-L13d-Lab-ReactorForecasts-Spring-2027.ipynb",
 ]
 
 """

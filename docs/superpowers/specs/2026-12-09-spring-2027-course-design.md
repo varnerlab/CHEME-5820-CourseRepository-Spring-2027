@@ -32,7 +32,7 @@ The topics change in three ways:
   bundles, as CHEME 5800 does.
 * Every CHEME 5820 meeting that covers a CHEME 5800 topic extends that topic, and the meeting's
   README links the CHEME 5800 notebooks a student needs to read first.
-* A second half that ends with two capstone lecture-and-lab pairs on one bioreactor: a fast,
+* A second half that ends with two capstone lecture-and-lab pairs on one polymerization reactor: a fast,
   calibrated decision model (System One) and planning with a learned world model (System Two).
 * Every notebook runs on a student laptop, offline after setup, unless its week README says
   otherwise.
@@ -141,9 +141,9 @@ builds on.
 | 10 | Spring break | Spring break |
 | 11 | L11a Spiking networks. Keep (2026 L15a, moved). L11c Autoencoders. Keep (2026 L10c). | L11b Spiking Hebbian memory. Keep (2026 L15b, moved). L11d Face autoencoder. Keep (2026 L10d). |
 | 12 | L12a Recurrent neural networks (RNNs). Keep (2026 L12a). L12c Long short-term memory (LSTM) networks. Keep (2026 L12c). | L12b Thrombin RNN. Keep (2026 L12b). L12d CHO bioreactor LSTM. Keep (2026 L12d). |
-| 13 | L13a Transformers as stacked modern Hopfield retrieval. Rework (merges 2026 L13a and L13c). L13c Trained and deep S4 models. New; extends 5800 L8c, L14a, L15c, L15d. | L13b NanoGPT. Keep (2026 L13d). L13d S4 emulator of the fed-batch bioreactor. New. |
-| 14 | L14a Contrastive learning and collapse. New. L14c JEPA. New. | L14b Contrastive learning. New. L14d JEPA on bioreactor runs. New. |
-| 15 | L15a Graph neural networks (GNNs). Keep (2026 L15c); extends 5800 L4. L15c System One: let's build our own JEV. New. | L15b MUTAG GNN. Keep (2026 L15d). L15d Our own JEV on bioreactor runs. New. |
+| 13 | L13a Transformers as stacked modern Hopfield retrieval. Rework (merges 2026 L13a and L13c). L13c Trained and deep S4 models. New; extends 5800 L8c, L14a, L15c, L15d. | L13b NanoGPT. Keep (2026 L13d). L13d S4 emulators of the polymerization reactor. New. |
+| 14 | L14a Contrastive learning and collapse. New. L14c JEPA. New. | L14b Contrastive learning. New. L14d JEPA on polymerization reactor runs. New. |
+| 15 | L15a Graph neural networks (GNNs). Keep (2026 L15c); extends 5800 L4. L15c System One: let's build our own JEV. New. | L15b MUTAG GNN. Keep (2026 L15d). L15d Our own JEV on polymerization reactor runs. New. |
 | 16 | L16a System Two: plan with a JEPA world model. New; replaces deep Q-learning. | L16b Plan a feed schedule in embedding space. New. |
 
 Totals: 28 lecture meetings (15 kept, 4 reworked, 9 new) and 28 lab meetings (18 kept, 2
@@ -212,18 +212,18 @@ pairs, takes two to three minutes, and needs an answer of one or two sentences. 
 the task it belongs to and the number, figure, or result it asks about. The three always come in
 this order:
 
-1. **Predict**, before a task runs. Example for L13d: "Before you run Task 2, predict which of the
-   four models will forecast the final titer best."
-2. **Check**, after the task runs, about one number on the screen. Example: "What final-titer
-   error did your deep S4 model reach, and how does it compare with your partner's?"
-3. **Explain**, at the end, out loud to a partner and then in the check-in. Example: "Tell your
-   partner in one sentence why the nonlinear readout barely helped the fixed memory."
+1. **Predict**, before a task runs. In L13d, will a nonlinear readout of fixed memory raise or
+   lower the whole-run error?
+2. **Check**, after the task runs. What whole-run error did the fixed nonlinear model give?
+3. **Explain**, out loud to a partner and then in the check-in. Why can the best model for all
+   three signals miss a brief excursion of the reactor temperature?
 
-In the notebook, each activity is one short block, for example:
+Each activity occupies one markdown cell. For example,
 
 ```
-> __Discussion activity (pairs, 3 minutes):__ Before you run Task 2, predict which of the
-> four models will forecast the final titer best. Write your prediction in the lab check-in.
+> __Discussion activity (pairs, 3 minutes):__ Before Task 3, predict whether adding a nonlinear
+> readout to fixed memory will raise or lower the whole-run error. Record your prediction and
+> reason in the check-in.
 ```
 
 **The lab check-in (the instructor chose the session code).** Each lab meeting has a Canvas quiz,
@@ -254,21 +254,16 @@ number as matching or not.
 
 ## 6. The late-course chain
 
-### 6.1 One bioreactor through the last four weeks
+### 6.1 One polymerization reactor through the last four weeks
 
-The L13d, L14d, L15d, and L16b labs all use the fed-batch Chinese hamster ovary (CHO) cell
-bioreactor simulator from CHEME 5800 L15d (`weeks/week-15/L15d/src/Bioreactor.jl` in the CHEME
-5800 repository). The simulator's state holds the culture volume, the cell concentration, the
-glucose and glutamine concentrations, the antibody titer, and the lactate and ammonia
-concentrations. A feed policy of three numbers sets the pump: the feed rate while the pump runs,
-the glucose concentration that starts the pump, and the glucose concentration that stops it.
-Each run lasts 336 hours with a state saved every hour, and each assay carries 5% relative noise.
+The five labs use the [Chylla–Haase reactor](2026-12-22-polymer-reactor-labs-design.md).
+The operator sets one monomer feed rate per minute. The plant records three temperatures,
+the valve position and the feed rate every ten seconds for 200 minutes.
 
-Each lab builds on the previous lab. The deep S4 design of L13d, retrained as an encoder of run
-windows, becomes the encoder of the JEPA in L14d. The JEPA embedding feeds the decision heads of
-L15d and the planner of L16b.
+L13d forecasts the three temperatures from the batch record. L14b and L14d learn embeddings
+from sensor windows. The L14d embedding feeds the decision heads of L15d and the planner of L16b.
 
-The code that the four late labs share lives in the vendored course package under `code/`, so every
+The code that the five late labs share lives in the vendored course package under `code/`, so every
 weekly bundle has it. Each lab ships reference checkpoints of the models it takes from earlier labs
 in its own `data/` folder. A student whose own model from an earlier lab failed can still do every
 later lab.
@@ -285,7 +280,7 @@ later lab.
   matrix, whose eigenvalues all have real part −1/2.
 * **Stability by construction.** Each eigenvalue is written with real part −exp(a), so every
   learned model is stable. This is the eigenvalue test of CHEME 5800 L14a.
-* **Learning the step Δ learns the time scales** of the bioreactor's fast and slow dynamics.
+* **Learning the step Δ learns the time scales** of the reactor's fast and slow dynamics.
 * **The gradient.** The output is a convolution of the input with the impulse response
   K_k = C Ā^k B̄. With a diagonal Ā, the derivatives of K_k with respect to each eigenvalue, B, and
   C fit in one line. An advanced notebook derives them.
@@ -300,51 +295,39 @@ later lab.
 counts on the Tiny Shakespeare corpus, are compared by validation loss and by samples. Students
 train nothing in this notebook.
 
-**Lab task.** Forecast a whole bioreactor run from its feed policy and pump record alone, with no
-measurements in the input, and compare the four models of the two-by-two comparison on the same
-test runs:
+**Lab task.** Fit or load four emulators using the same 48 training batches. Each emulator
+forecasts the reactor and both coolant temperatures from the feed, setpoint, ambient
+temperature, batch number since cleaning and lot impurity. The impurity comes from a later
+assay, making this a retrospective comparison.
 
-| | Linear output | Nonlinear output |
-|---|---|---|
-| **Fixed LegS memory** | the CHEME 5800 L15d model | a feedforward network reads the LegS state |
-| **Learned memory** | learned diagonal S4 model | deep S4: stacked layers with a GELU nonlinearity between them |
+**Results on the same 12 test batches.** Each score averages one error per batch after the
+30-minute heat-up. The whole-run error is the root mean squared error of all three scaled
+temperatures. The peak error is the absolute error in the largest departure of reactor
+temperature from setpoint.
 
-**Evidence from the throwaway test (2026-12-09).** The test reproduced the 50 CHEME 5800 L15d runs
-(40 training runs and 10 test runs) and scored each model by the root mean squared error of the
-scaled forecast, the same score as CHEME 5800 L15d.
+| Memory | Output | Whole-run error | Peak error (K) |
+|---|---|---:|---:|
+| Fixed LegS | Linear | 0.0496 | 1.07 |
+| Fixed LegS | Nonlinear | 0.0517 | 0.73 |
+| Learned diagonal | Linear | 0.0353 | 0.94 |
+| Learned, stacked | Nonlinear between layers (deep S4) | 0.0215 | 0.95 |
 
-* In the CHEME 5800 setting, where the forecast feeds its own output back as the next input, all
-  four models reach the noise floor of the one-step training loss, so training cannot tell them
-  apart. The four models do not improve one after another in that setting.
-* In the setting chosen for the lab, the four models separate:
+With fixed memory the nonlinear readout is slightly worse on the whole run.
+The nonlinear model improves that score only with learned memory. Deep S4 also changes
+the number of layers, which limits what we can attribute to the nonlinearity alone.
 
-  | Model | Whole-run error | Final-titer error |
-  |---|---|---|
-  | Fixed LegS memory, linear output | 0.227 | 59% |
-  | Fixed LegS memory, nonlinear output | 0.178 | 53% |
-  | Learned diagonal S4 model | 0.049 | 13% |
-  | Deep S4 model | 0.0125 | 0.9% |
+The nonlinear readout on fixed memory forecasts the peak deviation best. A brief temperature
+excursion can determine the peak while contributing little to an average over three signals.
 
-* The starting steps matter. Starting every step at Δ = 1, the CHEME 5800 value, the learned model
-  barely moves (0.187 to 0.165). Starting the steps spread from 0.01 to 1, as S4 does, gives the
-  0.049.
-* Training took 3.4 minutes (nonlinear readout), 7 minutes (learned diagonal S4), and 40 minutes
-  (deep S4, two layers of width 32 with 16 real states per channel, 3,000 full-batch Adam
-  iterations in Float64). The deep S4 model had converged by about 1,500 iterations.
-* The lab must bring each model's training under about five minutes, and the lab's training
-  under about fifteen minutes in all: Float32, FFT convolution, and fewer iterations. The lab also
-  ships a reference checkpoint of each model, so that a student can load a model instead of
-  training it.
-* Untested: a fixed memory with steps spread over many time scales, plus a nonlinear readout,
-  might do much better than 0.178. That comparison belongs in the lab's "Things to try".
-
-The throwaway scripts are in the session scratchpad and are not part of the build.
+The [training report](../../../instructor/models/l13d-report.toml) records 58, 152 and 214 seconds
+for the last three models. Students load those checkpoints and fit the first model by ridge
+regression.
 
 ### 6.3 L14a to L14d contrastive learning and JEPA
 
 * **L14a, L14b contrastive learning.** The InfoNCE objective, built from the negative sampling
   of L9c, and collapse, where an encoder maps every input to the same embedding. The lab learns
-  embeddings of bioreactor windows: two independently noised copies of the same window form a
+  embeddings of polymerization reactor windows: two independently noised copies of the same window form a
   positive pair, and windows from other runs give the negatives.
 * **L14c, L14d JEPA.** A context encoder reads an early window of a run, and a target encoder reads
   a later window. A predictor maps the context embedding, together with the controls in between,
@@ -477,7 +460,7 @@ one demonstration run on the simulated runs before the L15d lab can be built.
 * Reuse 2026 material as much as possible, and extend, never repeat, the CHEME 5800 topics that
   CHEME 5820 covers.
 * Add JEPA and models that are not transformers.
-* Extend S4 by learning **A** and **B** and adding a nonlinearity; no Mamba. A bioreactor lab plus
+* Extend S4 by learning **A** and **B** and adding a nonlinearity; no Mamba. A polymerization reactor lab plus
   a Shakespeare example, as described in Section 6.2.
 * A JEV demonstration by the instructor, then "let's build our own JEV", using a real LLM and the
   CHEME 5820 NanoGPT for the text part. The LLM step stays on the instructor side.
@@ -495,7 +478,7 @@ one demonstration run on the simulated runs before the L15d lab can be built.
 * Transformers in one lecture; spiking networks moved to week 11.
 * JEPA as the end point of the second half, with System One and System Two as the last two
   lecture and lab pairs.
-* One bioreactor simulator for the four late labs; the JEPA encoder for the first task of the
+* One polymerization reactor simulator for the five late labs; the JEPA encoder for the first task of the
   L15d lab; the NanoGPT comparison in an example notebook.
 * Meeting READMEs that link the CHEME 5800 notebooks to read first.
 
@@ -514,7 +497,7 @@ one demonstration run on the simulated runs before the L15d lab can be built.
 * **The lab check-in format** of Section 5.4: exactly three discussion activities (predict, check,
   explain), a Canvas graded survey that gives credit for submitting, a last cell that turns the
   session code into one number, and the session codes kept only in Canvas.
-* **The L14b contrastive lab uses bioreactor windows**, so that it shares data with L14d.
+* **The L14b contrastive lab uses windows of the same five signals as L14d.**
 * **The L8d diffusion lab uses the digit data of the L7d stochastic attention lab (2026 L8b)**, so
   that the two samplers compare on the same data.
 

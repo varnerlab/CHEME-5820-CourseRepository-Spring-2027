@@ -213,3 +213,50 @@ end
 @testset "no week file is hidden from git" begin
     @test isempty(hidden_week_files(WEEK13))
 end
+
+# Check the L13d handout and run the solution in a fresh module -
+const L13D_STUDENT = joinpath(WEEK13, "L13d", "CHEME-5820-L13d-Lab-ReactorForecasts-Spring-2027.ipynb")
+const L13D_SOLUTION = joinpath(WEEK13, "L13d", "CHEME-5820-L13d-Lab-ReactorForecastsSolution-Spring-2027.ipynb")
+const L13D = run_notebook_timed(L13D_SOLUTION; substitutions = CHECKIN)
+
+const L13D_STUBS = Module(:Student)
+Base.include(L13D_STUBS, joinpath(WEEK13, "L13d", "src", "Compute.jl"))
+
+@testset "L13d notebooks and check-in" begin
+
+    # Both notebooks carry the three activities and finish with the standard cell -
+    for path ∈ (L13D_STUDENT, L13D_SOLUTION)
+
+        # Check the distributed file before any cell runs -
+        structure = lab_structure(path)
+        @test structure.activities == 3
+        @test structure.last_code_cell == CHECKIN_CELL
+        @test structure.outputs == 0
+    end
+
+    # Each unfinished function must stop at its own TODO -
+    student = L13D_STUBS
+    @test_throws ArgumentError L13D.checkin_number(0)
+
+    @test_throws ErrorException student.L13dMemory.discrete_mode(0.0, 1.0, 0.0)
+    @test_throws ErrorException student.L13dMemory.half_life(0.5, 1.0)
+
+    # Reproduce the check-in by integrating the rate of the selected batch -
+    i = checkin_case(10^3, 60)
+    @test L13D.checkin_number(10^3) == round(sum(L13D.batches.feeds[i]) * 60; digits = 3)
+end
+
+@testset "L13d decay times and the two rankings" begin
+
+    # Compare with the package discretization, including the imaginary part -
+    A, _ = discretize(L13D.memory)
+    @test L13D.multipliers ≈ A[:, 1]
+    @test all(abs.(L13D.multipliers) .^ (6 .* L13D.minutes) .≈ 0.5)
+    @test_throws ArgumentError L13D.L13dMemory.half_life(1, 1/6)
+
+    # Compare both scores on all twelve held-out batches -
+    @test L13D.comparison.whole_run ≈ [0.0496, 0.0517, 0.0353, 0.0215] atol = 0.0002
+    @test L13D.comparison.peak_K ≈ [1.07, 0.73, 0.94, 0.95] atol = 0.02
+    @test argmin(L13D.comparison.peak_K) == 2
+    @test argmin(L13D.comparison.whole_run) == 4
+end

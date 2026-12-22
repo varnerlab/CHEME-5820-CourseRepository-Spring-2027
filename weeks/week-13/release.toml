@@ -1,6 +1,6 @@
 schema_version = 2
 week = 13
-version = "1.2"
+version = "1.3"
 status = "ready"
 title = "Transformers and structured state space (S4) models"
 cadence = "meeting"
@@ -10,6 +10,7 @@ entry_notebooks = [
   "L13a/CHEME-5820-L13a-Lecture-Transformers-Spring-2027.ipynb",
   "L13b/CHEME-5820-L13b-Lab-NanoGPT-Spring-2027.ipynb",
   "L13c/CHEME-5820-L13c-Lecture-StructuredStateSpaceModels-Spring-2027.ipynb",
+  "L13d/CHEME-5820-L13d-Lab-ReactorForecasts-Spring-2027.ipynb",
 ]
 supporting_notebooks = [
   "L13a/CHEME-5820-L13a-Example-AttentionSentiment-Spring-2027.ipynb",
@@ -17,6 +18,7 @@ supporting_notebooks = [
   "L13a/CHEME-5820-L13a-Example-NanoGPTShakespeare-Spring-2027.ipynb",
   "L13c/CHEME-5820-L13c-Example-S4LanguageModel-Spring-2027.ipynb",
   "L13c/CHEME-5820-L13c-Advanced-KernelGradient-Spring-2027.ipynb",
+  "L13d/CHEME-5820-L13d-Lab-ReactorForecastsSolution-Spring-2027.ipynb",
 ]
 datasets = [
   "L13a/data/glove.6B.100d-reviews.txt",
@@ -27,8 +29,12 @@ datasets = [
   "L13c/data/input.txt",
   "L13c/data/nanogpt_d64_h8_l4_c128.jld2",
   "L13c/data/s4lm_d64_m32_l4_c128.jld2",
+  "L13d/data/l13d_deep_s4.jld2",
+  "L13d/data/l13d_fixed_nonlinear.jld2",
+  "L13d/data/l13d_learned_linear.jld2",
+  "L13d/data/l13d_runs.jld2",
 ]
-student_paths = ["README.md", "release.toml", "L13a", "L13b", "L13c"]
+student_paths = ["README.md", "release.toml", "L13a", "L13b", "L13c", "L13d"]
 instructor_only_paths = [
   "../../instructor/validation/week-13",
 ]
