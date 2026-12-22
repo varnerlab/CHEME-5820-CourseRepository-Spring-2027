@@ -1,0 +1,28 @@
+schema_version = 2
+week = 14
+version = "1.1"
+status = "ready"
+title = "Contrastive learning and joint-embedding predictive architectures (JEPA)"
+cadence = "meeting"
+
+languages = ["Julia"]
+entry_notebooks = [
+  "L14a/CHEME-5820-L14a-Lecture-ContrastiveLearning-Spring-2027.ipynb",
+  "L14c/CHEME-5820-L14c-Lecture-JointEmbeddingPrediction-Spring-2027.ipynb",
+]
+supporting_notebooks = [
+  "L14a/CHEME-5820-L14a-Example-DigitsWithoutLabels-Spring-2027.ipynb",
+  "L14c/CHEME-5820-L14c-Example-HeatedTankJEPA-Spring-2027.ipynb",
+]
+datasets = [
+  "data/mnist-digits-1000.jld2",
+]
+student_paths = ["README.md", "release.toml", "data", "L14a", "L14c"]
+instructor_only_paths = [
+  "../../instructor/validation/week-14",
+]
+
+[validation]
+julia = "julia --startup-file=no --project=. instructor/validation/week-14/runtests.jl"
+external_packages_required = true
+network_required = false

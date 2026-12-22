@@ -1,0 +1,601 @@
+entry,topic,level,wording
+The cell density is very low.,cells,1,familiar
+The cell density is far below normal.,cells,1,familiar
+The cell density is at the bottom of its usual range.,cells,1,familiar
+The cell density is much lower than usual.,cells,1,familiar
+The cell density is extremely low.,cells,1,familiar
+The cell count is very low.,cells,1,familiar
+The cell count is far below normal.,cells,1,familiar
+The cell count is at the bottom of its usual range.,cells,1,familiar
+The cell count is much lower than usual.,cells,1,familiar
+The cell count is extremely low.,cells,1,familiar
+The cell concentration is very low.,cells,1,familiar
+The cell concentration is far below normal.,cells,1,familiar
+The cell concentration is at the bottom of its usual range.,cells,1,familiar
+The cell concentration is much lower than usual.,cells,1,familiar
+The cell concentration is extremely low.,cells,1,familiar
+There are very few cells in the reactor.,cells,1,familiar
+Growth has been terrible.,cells,1,familiar
+The cells have barely multiplied.,cells,1,familiar
+We are far short on cells.,cells,1,familiar
+The culture is thin and struggling.,cells,1,new
+Hardly any biomass so far.,cells,1,new
+We can barely find a cell under the microscope.,cells,1,new
+This batch refuses to grow.,cells,1,new
+The population is tiny.,cells,1,new
+The inoculum never took off.,cells,1,new
+The cell density is a bit low.,cells,2,familiar
+The cell density is slightly below normal.,cells,2,familiar
+The cell density is in the lower part of its usual range.,cells,2,familiar
+The cell density is a little lower than usual.,cells,2,familiar
+The cell density is somewhat low.,cells,2,familiar
+The cell count is a bit low.,cells,2,familiar
+The cell count is slightly below normal.,cells,2,familiar
+The cell count is in the lower part of its usual range.,cells,2,familiar
+The cell count is a little lower than usual.,cells,2,familiar
+The cell count is somewhat low.,cells,2,familiar
+The cell concentration is a bit low.,cells,2,familiar
+The cell concentration is slightly below normal.,cells,2,familiar
+The cell concentration is in the lower part of its usual range.,cells,2,familiar
+The cell concentration is a little lower than usual.,cells,2,familiar
+The cell concentration is somewhat low.,cells,2,familiar
+There are fewer cells than planned.,cells,2,familiar
+Growth has been a bit disappointing.,cells,2,familiar
+The cells are multiplying slowly.,cells,2,familiar
+We are a little short on cells.,cells,2,familiar
+The culture is running a little behind schedule.,cells,2,new
+Biomass is lagging a little.,cells,2,new
+The population is slightly smaller than it should be.,cells,2,new
+Expansion is a bit sluggish.,cells,2,new
+We hoped for a somewhat bigger population by now.,cells,2,new
+"The batch is growing, just not as quickly as planned.",cells,2,new
+The cell density is a bit high.,cells,3,familiar
+The cell density is slightly above normal.,cells,3,familiar
+The cell density is in the upper part of its usual range.,cells,3,familiar
+The cell density is a little higher than usual.,cells,3,familiar
+The cell density is somewhat high.,cells,3,familiar
+The cell count is a bit high.,cells,3,familiar
+The cell count is slightly above normal.,cells,3,familiar
+The cell count is in the upper part of its usual range.,cells,3,familiar
+The cell count is a little higher than usual.,cells,3,familiar
+The cell count is somewhat high.,cells,3,familiar
+The cell concentration is a bit high.,cells,3,familiar
+The cell concentration is slightly above normal.,cells,3,familiar
+The cell concentration is in the upper part of its usual range.,cells,3,familiar
+The cell concentration is a little higher than usual.,cells,3,familiar
+The cell concentration is somewhat high.,cells,3,familiar
+There are more cells than planned.,cells,3,familiar
+Growth has been good.,cells,3,familiar
+The cells are multiplying nicely.,cells,3,familiar
+We have a few more cells than expected.,cells,3,familiar
+The culture is slightly ahead of schedule.,cells,3,new
+Biomass is a touch better than we hoped.,cells,3,new
+The population is slightly bigger than it should be.,cells,3,new
+Expansion is going rather well.,cells,3,new
+The batch is growing a bit faster than planned.,cells,3,new
+We have a pleasantly large population.,cells,3,new
+The cell density is very high.,cells,4,familiar
+The cell density is far above normal.,cells,4,familiar
+The cell density is at the top of its usual range.,cells,4,familiar
+The cell density is much higher than usual.,cells,4,familiar
+The cell density is extremely high.,cells,4,familiar
+The cell count is very high.,cells,4,familiar
+The cell count is far above normal.,cells,4,familiar
+The cell count is at the top of its usual range.,cells,4,familiar
+The cell count is much higher than usual.,cells,4,familiar
+The cell count is extremely high.,cells,4,familiar
+The cell concentration is very high.,cells,4,familiar
+The cell concentration is far above normal.,cells,4,familiar
+The cell concentration is at the top of its usual range.,cells,4,familiar
+The cell concentration is much higher than usual.,cells,4,familiar
+The cell concentration is extremely high.,cells,4,familiar
+The reactor is packed with cells.,cells,4,familiar
+Growth has been spectacular.,cells,4,familiar
+The cells are multiplying like crazy.,cells,4,familiar
+We have far more cells than expected.,cells,4,familiar
+The culture is booming.,cells,4,new
+Biomass is through the roof.,cells,4,new
+The population has exploded.,cells,4,new
+I have never seen a batch this dense.,cells,4,new
+Expansion is off the charts.,cells,4,new
+The broth is thick with life.,cells,4,new
+The glucose level is very low.,glucose,1,familiar
+The glucose level is far below normal.,glucose,1,familiar
+The glucose level is at the bottom of its usual range.,glucose,1,familiar
+The glucose level is much lower than usual.,glucose,1,familiar
+The glucose level is extremely low.,glucose,1,familiar
+The glucose concentration is very low.,glucose,1,familiar
+The glucose concentration is far below normal.,glucose,1,familiar
+The glucose concentration is at the bottom of its usual range.,glucose,1,familiar
+The glucose concentration is much lower than usual.,glucose,1,familiar
+The glucose concentration is extremely low.,glucose,1,familiar
+Glucose is very low.,glucose,1,familiar
+Glucose is far below normal.,glucose,1,familiar
+Glucose is at the bottom of its usual range.,glucose,1,familiar
+Glucose is much lower than usual.,glucose,1,familiar
+Glucose is extremely low.,glucose,1,familiar
+There is hardly any glucose left.,glucose,1,familiar
+The cells have burned through the glucose.,glucose,1,familiar
+Glucose has fallen close to zero.,glucose,1,familiar
+The medium has run out of glucose.,glucose,1,familiar
+The sugar is almost gone.,glucose,1,new
+We are nearly out of sugar.,glucose,1,new
+Sugar has all but vanished.,glucose,1,new
+The broth has next to no sugar in it.,glucose,1,new
+Carbon source: practically exhausted.,glucose,1,new
+The cells have licked the plate clean of sugar.,glucose,1,new
+The glucose level is a bit low.,glucose,2,familiar
+The glucose level is slightly below normal.,glucose,2,familiar
+The glucose level is in the lower part of its usual range.,glucose,2,familiar
+The glucose level is a little lower than usual.,glucose,2,familiar
+The glucose level is somewhat low.,glucose,2,familiar
+The glucose concentration is a bit low.,glucose,2,familiar
+The glucose concentration is slightly below normal.,glucose,2,familiar
+The glucose concentration is in the lower part of its usual range.,glucose,2,familiar
+The glucose concentration is a little lower than usual.,glucose,2,familiar
+The glucose concentration is somewhat low.,glucose,2,familiar
+Glucose is a bit low.,glucose,2,familiar
+Glucose is slightly below normal.,glucose,2,familiar
+Glucose is in the lower part of its usual range.,glucose,2,familiar
+Glucose is a little lower than usual.,glucose,2,familiar
+Glucose is somewhat low.,glucose,2,familiar
+Some of the glucose is gone.,glucose,2,familiar
+The cells have used a good part of the glucose.,glucose,2,familiar
+Glucose has come down a bit.,glucose,2,familiar
+The medium could use more glucose.,glucose,2,familiar
+The sugar has dropped somewhat.,glucose,2,new
+Sugar is on the lean side.,glucose,2,new
+Sugar is a tad short.,glucose,2,new
+The broth is slightly poor in sugar.,glucose,2,new
+The sugar stock has shrunk a little.,glucose,2,new
+We have a bit less sugar than we should.,glucose,2,new
+The glucose level is a bit high.,glucose,3,familiar
+The glucose level is slightly above normal.,glucose,3,familiar
+The glucose level is in the upper part of its usual range.,glucose,3,familiar
+The glucose level is a little higher than usual.,glucose,3,familiar
+The glucose level is somewhat high.,glucose,3,familiar
+The glucose concentration is a bit high.,glucose,3,familiar
+The glucose concentration is slightly above normal.,glucose,3,familiar
+The glucose concentration is in the upper part of its usual range.,glucose,3,familiar
+The glucose concentration is a little higher than usual.,glucose,3,familiar
+The glucose concentration is somewhat high.,glucose,3,familiar
+Glucose is a bit high.,glucose,3,familiar
+Glucose is slightly above normal.,glucose,3,familiar
+Glucose is in the upper part of its usual range.,glucose,3,familiar
+Glucose is a little higher than usual.,glucose,3,familiar
+Glucose is somewhat high.,glucose,3,familiar
+There is enough glucose for now.,glucose,3,familiar
+The cells still have a fair amount of glucose.,glucose,3,familiar
+Glucose is holding up well.,glucose,3,familiar
+The medium has a decent amount of glucose.,glucose,3,familiar
+There is a comfortable amount of sugar.,glucose,3,new
+Sugar is slightly on the rich side.,glucose,3,new
+We have a bit more sugar than we should.,glucose,3,new
+The broth is slightly rich in sugar.,glucose,3,new
+The sugar stock is comfortable.,glucose,3,new
+Sugar sits a notch above the usual mark.,glucose,3,new
+The glucose level is very high.,glucose,4,familiar
+The glucose level is far above normal.,glucose,4,familiar
+The glucose level is at the top of its usual range.,glucose,4,familiar
+The glucose level is much higher than usual.,glucose,4,familiar
+The glucose level is extremely high.,glucose,4,familiar
+The glucose concentration is very high.,glucose,4,familiar
+The glucose concentration is far above normal.,glucose,4,familiar
+The glucose concentration is at the top of its usual range.,glucose,4,familiar
+The glucose concentration is much higher than usual.,glucose,4,familiar
+The glucose concentration is extremely high.,glucose,4,familiar
+Glucose is very high.,glucose,4,familiar
+Glucose is far above normal.,glucose,4,familiar
+Glucose is at the top of its usual range.,glucose,4,familiar
+Glucose is much higher than usual.,glucose,4,familiar
+Glucose is extremely high.,glucose,4,familiar
+There is a huge amount of glucose.,glucose,4,familiar
+The cells have hardly touched the glucose.,glucose,4,familiar
+Glucose is sky high.,glucose,4,familiar
+The medium is very rich in glucose.,glucose,4,familiar
+The broth is loaded with sugar.,glucose,4,new
+The cells are swimming in sugar.,glucose,4,new
+Sugar is overflowing.,glucose,4,new
+The broth is as sweet as syrup.,glucose,4,new
+There is way too much sugar.,glucose,4,new
+The sugar reading is through the ceiling.,glucose,4,new
+The glutamine level is very low.,glutamine,1,familiar
+The glutamine level is far below normal.,glutamine,1,familiar
+The glutamine level is at the bottom of its usual range.,glutamine,1,familiar
+The glutamine level is much lower than usual.,glutamine,1,familiar
+The glutamine level is extremely low.,glutamine,1,familiar
+The glutamine concentration is very low.,glutamine,1,familiar
+The glutamine concentration is far below normal.,glutamine,1,familiar
+The glutamine concentration is at the bottom of its usual range.,glutamine,1,familiar
+The glutamine concentration is much lower than usual.,glutamine,1,familiar
+The glutamine concentration is extremely low.,glutamine,1,familiar
+Glutamine is very low.,glutamine,1,familiar
+Glutamine is far below normal.,glutamine,1,familiar
+Glutamine is at the bottom of its usual range.,glutamine,1,familiar
+Glutamine is much lower than usual.,glutamine,1,familiar
+Glutamine is extremely low.,glutamine,1,familiar
+There is hardly any glutamine left.,glutamine,1,familiar
+The cells have burned through the glutamine.,glutamine,1,familiar
+Glutamine has fallen close to zero.,glutamine,1,familiar
+The medium has run out of glutamine.,glutamine,1,familiar
+The cells have eaten nearly all of the glutamine.,glutamine,1,new
+We are nearly out of glutamine.,glutamine,1,new
+Glutamine has all but vanished.,glutamine,1,new
+The broth has next to no glutamine in it.,glutamine,1,new
+Gln: practically exhausted.,glutamine,1,new
+The glutamine stock is wiped out.,glutamine,1,new
+The glutamine level is a bit low.,glutamine,2,familiar
+The glutamine level is slightly below normal.,glutamine,2,familiar
+The glutamine level is in the lower part of its usual range.,glutamine,2,familiar
+The glutamine level is a little lower than usual.,glutamine,2,familiar
+The glutamine level is somewhat low.,glutamine,2,familiar
+The glutamine concentration is a bit low.,glutamine,2,familiar
+The glutamine concentration is slightly below normal.,glutamine,2,familiar
+The glutamine concentration is in the lower part of its usual range.,glutamine,2,familiar
+The glutamine concentration is a little lower than usual.,glutamine,2,familiar
+The glutamine concentration is somewhat low.,glutamine,2,familiar
+Glutamine is a bit low.,glutamine,2,familiar
+Glutamine is slightly below normal.,glutamine,2,familiar
+Glutamine is in the lower part of its usual range.,glutamine,2,familiar
+Glutamine is a little lower than usual.,glutamine,2,familiar
+Glutamine is somewhat low.,glutamine,2,familiar
+Some of the glutamine is gone.,glutamine,2,familiar
+The cells have used a good part of the glutamine.,glutamine,2,familiar
+Glutamine has come down a bit.,glutamine,2,familiar
+The medium could use more glutamine.,glutamine,2,familiar
+Glutamine is getting scarce.,glutamine,2,new
+The glutamine reserve is shrinking.,glutamine,2,new
+Glutamine is a tad short.,glutamine,2,new
+The broth is slightly poor in glutamine.,glutamine,2,new
+The glutamine stock has shrunk a little.,glutamine,2,new
+We have a bit less Gln than we should.,glutamine,2,new
+The glutamine level is a bit high.,glutamine,3,familiar
+The glutamine level is slightly above normal.,glutamine,3,familiar
+The glutamine level is in the upper part of its usual range.,glutamine,3,familiar
+The glutamine level is a little higher than usual.,glutamine,3,familiar
+The glutamine level is somewhat high.,glutamine,3,familiar
+The glutamine concentration is a bit high.,glutamine,3,familiar
+The glutamine concentration is slightly above normal.,glutamine,3,familiar
+The glutamine concentration is in the upper part of its usual range.,glutamine,3,familiar
+The glutamine concentration is a little higher than usual.,glutamine,3,familiar
+The glutamine concentration is somewhat high.,glutamine,3,familiar
+Glutamine is a bit high.,glutamine,3,familiar
+Glutamine is slightly above normal.,glutamine,3,familiar
+Glutamine is in the upper part of its usual range.,glutamine,3,familiar
+Glutamine is a little higher than usual.,glutamine,3,familiar
+Glutamine is somewhat high.,glutamine,3,familiar
+There is enough glutamine for now.,glutamine,3,familiar
+The cells still have a fair amount of glutamine.,glutamine,3,familiar
+Glutamine is holding up well.,glutamine,3,familiar
+The medium has a decent amount of glutamine.,glutamine,3,familiar
+There is a comfortable amount of glutamine.,glutamine,3,new
+The glutamine reserve looks healthy.,glutamine,3,new
+We have a bit more Gln than we should.,glutamine,3,new
+The broth is slightly rich in glutamine.,glutamine,3,new
+The glutamine stock is comfortable.,glutamine,3,new
+Glutamine sits a notch above the usual mark.,glutamine,3,new
+The glutamine level is very high.,glutamine,4,familiar
+The glutamine level is far above normal.,glutamine,4,familiar
+The glutamine level is at the top of its usual range.,glutamine,4,familiar
+The glutamine level is much higher than usual.,glutamine,4,familiar
+The glutamine level is extremely high.,glutamine,4,familiar
+The glutamine concentration is very high.,glutamine,4,familiar
+The glutamine concentration is far above normal.,glutamine,4,familiar
+The glutamine concentration is at the top of its usual range.,glutamine,4,familiar
+The glutamine concentration is much higher than usual.,glutamine,4,familiar
+The glutamine concentration is extremely high.,glutamine,4,familiar
+Glutamine is very high.,glutamine,4,familiar
+Glutamine is far above normal.,glutamine,4,familiar
+Glutamine is at the top of its usual range.,glutamine,4,familiar
+Glutamine is much higher than usual.,glutamine,4,familiar
+Glutamine is extremely high.,glutamine,4,familiar
+There is a huge amount of glutamine.,glutamine,4,familiar
+The cells have hardly touched the glutamine.,glutamine,4,familiar
+Glutamine is sky high.,glutamine,4,familiar
+The medium is very rich in glutamine.,glutamine,4,familiar
+Glutamine is abundant.,glutamine,4,new
+The cells are swimming in glutamine.,glutamine,4,new
+Glutamine is overflowing.,glutamine,4,new
+There is way too much glutamine.,glutamine,4,new
+The Gln reading is through the ceiling.,glutamine,4,new
+The broth is saturated with glutamine.,glutamine,4,new
+The lactate level is very low.,lactate,1,familiar
+The lactate level is far below normal.,lactate,1,familiar
+The lactate level is at the bottom of its usual range.,lactate,1,familiar
+The lactate level is much lower than usual.,lactate,1,familiar
+The lactate level is extremely low.,lactate,1,familiar
+The lactate concentration is very low.,lactate,1,familiar
+The lactate concentration is far below normal.,lactate,1,familiar
+The lactate concentration is at the bottom of its usual range.,lactate,1,familiar
+The lactate concentration is much lower than usual.,lactate,1,familiar
+The lactate concentration is extremely low.,lactate,1,familiar
+Lactate is very low.,lactate,1,familiar
+Lactate is far below normal.,lactate,1,familiar
+Lactate is at the bottom of its usual range.,lactate,1,familiar
+Lactate is much lower than usual.,lactate,1,familiar
+Lactate is extremely low.,lactate,1,familiar
+There is hardly any lactate.,lactate,1,familiar
+The cells have made almost no lactate.,lactate,1,familiar
+Lactate is close to zero.,lactate,1,familiar
+The medium is nearly free of lactate.,lactate,1,familiar
+Almost no lactic acid has built up.,lactate,1,new
+Lactic acid is barely detectable.,lactate,1,new
+The broth has next to no lactic acid in it.,lactate,1,new
+Hardly a trace of lactic acid.,lactate,1,new
+The cells are not souring the broth at all.,lactate,1,new
+Acid byproduct: practically none.,lactate,1,new
+The lactate level is a bit low.,lactate,2,familiar
+The lactate level is slightly below normal.,lactate,2,familiar
+The lactate level is in the lower part of its usual range.,lactate,2,familiar
+The lactate level is a little lower than usual.,lactate,2,familiar
+The lactate level is somewhat low.,lactate,2,familiar
+The lactate concentration is a bit low.,lactate,2,familiar
+The lactate concentration is slightly below normal.,lactate,2,familiar
+The lactate concentration is in the lower part of its usual range.,lactate,2,familiar
+The lactate concentration is a little lower than usual.,lactate,2,familiar
+The lactate concentration is somewhat low.,lactate,2,familiar
+Lactate is a bit low.,lactate,2,familiar
+Lactate is slightly below normal.,lactate,2,familiar
+Lactate is in the lower part of its usual range.,lactate,2,familiar
+Lactate is a little lower than usual.,lactate,2,familiar
+Lactate is somewhat low.,lactate,2,familiar
+There is only a little lactate.,lactate,2,familiar
+"The cells have made some lactate, but not much.",lactate,2,familiar
+Lactate is staying down.,lactate,2,familiar
+The medium has a small amount of lactate.,lactate,2,familiar
+Only a modest amount of lactic acid has formed.,lactate,2,new
+There is less lactic acid than we expected.,lactate,2,new
+Lactic acid is a tad under the usual mark.,lactate,2,new
+The broth is only faintly sour.,lactate,2,new
+A bit less lactic acid than we should see.,lactate,2,new
+Acid byproduct is slightly down.,lactate,2,new
+The lactate level is a bit high.,lactate,3,familiar
+The lactate level is slightly above normal.,lactate,3,familiar
+The lactate level is in the upper part of its usual range.,lactate,3,familiar
+The lactate level is a little higher than usual.,lactate,3,familiar
+The lactate level is somewhat high.,lactate,3,familiar
+The lactate concentration is a bit high.,lactate,3,familiar
+The lactate concentration is slightly above normal.,lactate,3,familiar
+The lactate concentration is in the upper part of its usual range.,lactate,3,familiar
+The lactate concentration is a little higher than usual.,lactate,3,familiar
+The lactate concentration is somewhat high.,lactate,3,familiar
+Lactate is a bit high.,lactate,3,familiar
+Lactate is slightly above normal.,lactate,3,familiar
+Lactate is in the upper part of its usual range.,lactate,3,familiar
+Lactate is a little higher than usual.,lactate,3,familiar
+Lactate is somewhat high.,lactate,3,familiar
+There is a fair amount of lactate.,lactate,3,familiar
+The cells have made quite a bit of lactate.,lactate,3,familiar
+Lactate is climbing.,lactate,3,familiar
+The medium is getting sour from lactate.,lactate,3,familiar
+Lactic acid is creeping up.,lactate,3,new
+There is more lactic acid than we expected.,lactate,3,new
+Lactic acid is a notch above the usual mark.,lactate,3,new
+The broth is turning slightly sour.,lactate,3,new
+A bit more lactic acid than we should see.,lactate,3,new
+Acid byproduct is slightly up.,lactate,3,new
+The lactate level is very high.,lactate,4,familiar
+The lactate level is far above normal.,lactate,4,familiar
+The lactate level is at the top of its usual range.,lactate,4,familiar
+The lactate level is much higher than usual.,lactate,4,familiar
+The lactate level is extremely high.,lactate,4,familiar
+The lactate concentration is very high.,lactate,4,familiar
+The lactate concentration is far above normal.,lactate,4,familiar
+The lactate concentration is at the top of its usual range.,lactate,4,familiar
+The lactate concentration is much higher than usual.,lactate,4,familiar
+The lactate concentration is extremely high.,lactate,4,familiar
+Lactate is very high.,lactate,4,familiar
+Lactate is far above normal.,lactate,4,familiar
+Lactate is at the top of its usual range.,lactate,4,familiar
+Lactate is much higher than usual.,lactate,4,familiar
+Lactate is extremely high.,lactate,4,familiar
+There is a huge amount of lactate.,lactate,4,familiar
+The cells are pouring out lactate.,lactate,4,familiar
+Lactate is sky high.,lactate,4,familiar
+The medium is full of lactate.,lactate,4,familiar
+Lactic acid is piling up fast.,lactate,4,new
+Lactic acid has shot up.,lactate,4,new
+The broth is swimming in lactic acid.,lactate,4,new
+There is way too much lactic acid.,lactate,4,new
+The broth has gone completely sour.,lactate,4,new
+The lactic acid reading is through the ceiling.,lactate,4,new
+The feed rate is very low.,feed rate,1,familiar
+The feed rate is far below normal.,feed rate,1,familiar
+The feed rate is at the bottom of its usual range.,feed rate,1,familiar
+The feed rate is much lower than usual.,feed rate,1,familiar
+The feed rate is extremely low.,feed rate,1,familiar
+The speed of the feed pump is very low.,feed rate,1,familiar
+The speed of the feed pump is far below normal.,feed rate,1,familiar
+The speed of the feed pump is at the bottom of its usual range.,feed rate,1,familiar
+The speed of the feed pump is much lower than usual.,feed rate,1,familiar
+The speed of the feed pump is extremely low.,feed rate,1,familiar
+The pump speed is very low.,feed rate,1,familiar
+The pump speed is far below normal.,feed rate,1,familiar
+The pump speed is at the bottom of its usual range.,feed rate,1,familiar
+The pump speed is much lower than usual.,feed rate,1,familiar
+The pump speed is extremely low.,feed rate,1,familiar
+The feed is almost off.,feed rate,1,familiar
+Very little feed goes in when the pump runs.,feed rate,1,familiar
+The pump is crawling.,feed rate,1,familiar
+We are feeding a tiny amount.,feed rate,1,familiar
+Feeding is just a trickle.,feed rate,1,new
+The pump barely drips.,feed rate,1,new
+The feed line is nearly shut.,feed rate,1,new
+Feed comes in drop by drop.,feed rate,1,new
+The pump is practically idling.,feed rate,1,new
+We are giving the reactor next to nothing.,feed rate,1,new
+The feed rate is a bit low.,feed rate,2,familiar
+The feed rate is slightly below normal.,feed rate,2,familiar
+The feed rate is in the lower part of its usual range.,feed rate,2,familiar
+The feed rate is a little lower than usual.,feed rate,2,familiar
+The feed rate is somewhat low.,feed rate,2,familiar
+The speed of the feed pump is a bit low.,feed rate,2,familiar
+The speed of the feed pump is slightly below normal.,feed rate,2,familiar
+The speed of the feed pump is in the lower part of its usual range.,feed rate,2,familiar
+The speed of the feed pump is a little lower than usual.,feed rate,2,familiar
+The speed of the feed pump is somewhat low.,feed rate,2,familiar
+The pump speed is a bit low.,feed rate,2,familiar
+The pump speed is slightly below normal.,feed rate,2,familiar
+The pump speed is in the lower part of its usual range.,feed rate,2,familiar
+The pump speed is a little lower than usual.,feed rate,2,familiar
+The pump speed is somewhat low.,feed rate,2,familiar
+The feed is on the slow side.,feed rate,2,familiar
+Not much feed goes in when the pump runs.,feed rate,2,familiar
+The pump is going slowly.,feed rate,2,familiar
+We are feeding a small amount.,feed rate,2,familiar
+Feeding is gentle.,feed rate,2,new
+The pump is turned down a little.,feed rate,2,new
+The feed line is open only partway.,feed rate,2,new
+Feed comes in a bit slowly.,feed rate,2,new
+The pump is running a notch below its usual speed.,feed rate,2,new
+We are giving the reactor slightly less than usual.,feed rate,2,new
+The feed rate is a bit high.,feed rate,3,familiar
+The feed rate is slightly above normal.,feed rate,3,familiar
+The feed rate is in the upper part of its usual range.,feed rate,3,familiar
+The feed rate is a little higher than usual.,feed rate,3,familiar
+The feed rate is somewhat high.,feed rate,3,familiar
+The speed of the feed pump is a bit high.,feed rate,3,familiar
+The speed of the feed pump is slightly above normal.,feed rate,3,familiar
+The speed of the feed pump is in the upper part of its usual range.,feed rate,3,familiar
+The speed of the feed pump is a little higher than usual.,feed rate,3,familiar
+The speed of the feed pump is somewhat high.,feed rate,3,familiar
+The pump speed is a bit high.,feed rate,3,familiar
+The pump speed is slightly above normal.,feed rate,3,familiar
+The pump speed is in the upper part of its usual range.,feed rate,3,familiar
+The pump speed is a little higher than usual.,feed rate,3,familiar
+The pump speed is somewhat high.,feed rate,3,familiar
+The feed is on the fast side.,feed rate,3,familiar
+A good amount of feed goes in when the pump runs.,feed rate,3,familiar
+The pump is going quickly.,feed rate,3,familiar
+We are feeding a large amount.,feed rate,3,familiar
+Feeding is generous.,feed rate,3,new
+The pump is turned up a little.,feed rate,3,new
+The feed line is open more than usual.,feed rate,3,new
+Feed comes in a bit quickly.,feed rate,3,new
+The pump is running a notch above its usual speed.,feed rate,3,new
+We are giving the reactor slightly more than usual.,feed rate,3,new
+The feed rate is very high.,feed rate,4,familiar
+The feed rate is far above normal.,feed rate,4,familiar
+The feed rate is at the top of its usual range.,feed rate,4,familiar
+The feed rate is much higher than usual.,feed rate,4,familiar
+The feed rate is extremely high.,feed rate,4,familiar
+The speed of the feed pump is very high.,feed rate,4,familiar
+The speed of the feed pump is far above normal.,feed rate,4,familiar
+The speed of the feed pump is at the top of its usual range.,feed rate,4,familiar
+The speed of the feed pump is much higher than usual.,feed rate,4,familiar
+The speed of the feed pump is extremely high.,feed rate,4,familiar
+The pump speed is very high.,feed rate,4,familiar
+The pump speed is far above normal.,feed rate,4,familiar
+The pump speed is at the top of its usual range.,feed rate,4,familiar
+The pump speed is much higher than usual.,feed rate,4,familiar
+The pump speed is extremely high.,feed rate,4,familiar
+The feed is as fast as it goes.,feed rate,4,familiar
+A flood of feed goes in when the pump runs.,feed rate,4,familiar
+The pump is racing.,feed rate,4,familiar
+We are feeding a huge amount.,feed rate,4,familiar
+Feeding is at full blast.,feed rate,4,new
+The pump is wide open.,feed rate,4,new
+The feed line is fully open.,feed rate,4,new
+Feed is gushing in.,feed rate,4,new
+The pump is running flat out.,feed rate,4,new
+We are pouring feed into the reactor.,feed rate,4,new
+The glucose set point that starts the feed is very low.,feed trigger,1,familiar
+The glucose set point that starts the feed is far below normal.,feed trigger,1,familiar
+The glucose set point that starts the feed is at the bottom of its usual range.,feed trigger,1,familiar
+The glucose set point that starts the feed is much lower than usual.,feed trigger,1,familiar
+The glucose set point that starts the feed is extremely low.,feed trigger,1,familiar
+The feed trigger is very low.,feed trigger,1,familiar
+The feed trigger is far below normal.,feed trigger,1,familiar
+The feed trigger is at the bottom of its usual range.,feed trigger,1,familiar
+The feed trigger is much lower than usual.,feed trigger,1,familiar
+The feed trigger is extremely low.,feed trigger,1,familiar
+The trigger of the feed pump is very low.,feed trigger,1,familiar
+The trigger of the feed pump is far below normal.,feed trigger,1,familiar
+The trigger of the feed pump is at the bottom of its usual range.,feed trigger,1,familiar
+The trigger of the feed pump is much lower than usual.,feed trigger,1,familiar
+The trigger of the feed pump is extremely low.,feed trigger,1,familiar
+The feed starts only when glucose is almost gone.,feed trigger,1,familiar
+We wait as long as possible before feeding.,feed trigger,1,familiar
+Feeding begins very late.,feed trigger,1,familiar
+The pump stays off until glucose hits bottom.,feed trigger,1,familiar
+"We only feed at the last minute, when the sugar is nearly gone.",feed trigger,1,new
+The pump waits until the cells are starving.,feed trigger,1,new
+We hold back the feed until the very last moment.,feed trigger,1,new
+The pump only switches on in an emergency.,feed trigger,1,new
+The feed is triggered far too late.,feed trigger,1,new
+The switch-on point is at rock bottom.,feed trigger,1,new
+The glucose set point that starts the feed is a bit low.,feed trigger,2,familiar
+The glucose set point that starts the feed is slightly below normal.,feed trigger,2,familiar
+The glucose set point that starts the feed is in the lower part of its usual range.,feed trigger,2,familiar
+The glucose set point that starts the feed is a little lower than usual.,feed trigger,2,familiar
+The glucose set point that starts the feed is somewhat low.,feed trigger,2,familiar
+The feed trigger is a bit low.,feed trigger,2,familiar
+The feed trigger is slightly below normal.,feed trigger,2,familiar
+The feed trigger is in the lower part of its usual range.,feed trigger,2,familiar
+The feed trigger is a little lower than usual.,feed trigger,2,familiar
+The feed trigger is somewhat low.,feed trigger,2,familiar
+The trigger of the feed pump is a bit low.,feed trigger,2,familiar
+The trigger of the feed pump is slightly below normal.,feed trigger,2,familiar
+The trigger of the feed pump is in the lower part of its usual range.,feed trigger,2,familiar
+The trigger of the feed pump is a little lower than usual.,feed trigger,2,familiar
+The trigger of the feed pump is somewhat low.,feed trigger,2,familiar
+The feed starts when glucose is fairly low.,feed trigger,2,familiar
+We wait a while before feeding.,feed trigger,2,familiar
+Feeding begins a bit late.,feed trigger,2,familiar
+The pump stays off until glucose is quite low.,feed trigger,2,familiar
+We let the sugar run down a little before we feed.,feed trigger,2,new
+The pump is in no hurry to start.,feed trigger,2,new
+We hold back the feed for a little while.,feed trigger,2,new
+The pump switches on slightly later than usual.,feed trigger,2,new
+The feed is triggered a touch late.,feed trigger,2,new
+The switch-on point is a notch below the usual mark.,feed trigger,2,new
+The glucose set point that starts the feed is a bit high.,feed trigger,3,familiar
+The glucose set point that starts the feed is slightly above normal.,feed trigger,3,familiar
+The glucose set point that starts the feed is in the upper part of its usual range.,feed trigger,3,familiar
+The glucose set point that starts the feed is a little higher than usual.,feed trigger,3,familiar
+The glucose set point that starts the feed is somewhat high.,feed trigger,3,familiar
+The feed trigger is a bit high.,feed trigger,3,familiar
+The feed trigger is slightly above normal.,feed trigger,3,familiar
+The feed trigger is in the upper part of its usual range.,feed trigger,3,familiar
+The feed trigger is a little higher than usual.,feed trigger,3,familiar
+The feed trigger is somewhat high.,feed trigger,3,familiar
+The trigger of the feed pump is a bit high.,feed trigger,3,familiar
+The trigger of the feed pump is slightly above normal.,feed trigger,3,familiar
+The trigger of the feed pump is in the upper part of its usual range.,feed trigger,3,familiar
+The trigger of the feed pump is a little higher than usual.,feed trigger,3,familiar
+The trigger of the feed pump is somewhat high.,feed trigger,3,familiar
+The feed starts before glucose is really low.,feed trigger,3,familiar
+We do not wait long before feeding.,feed trigger,3,familiar
+Feeding begins a bit early.,feed trigger,3,familiar
+The pump comes on while some glucose is left.,feed trigger,3,familiar
+We feed a little ahead of any shortage.,feed trigger,3,new
+The pump starts a little early.,feed trigger,3,new
+The pump switches on slightly sooner than usual.,feed trigger,3,new
+The feed is triggered a touch early.,feed trigger,3,new
+The switch-on point is a notch above the usual mark.,feed trigger,3,new
+We give the feed a small head start.,feed trigger,3,new
+The glucose set point that starts the feed is very high.,feed trigger,4,familiar
+The glucose set point that starts the feed is far above normal.,feed trigger,4,familiar
+The glucose set point that starts the feed is at the top of its usual range.,feed trigger,4,familiar
+The glucose set point that starts the feed is much higher than usual.,feed trigger,4,familiar
+The glucose set point that starts the feed is extremely high.,feed trigger,4,familiar
+The feed trigger is very high.,feed trigger,4,familiar
+The feed trigger is far above normal.,feed trigger,4,familiar
+The feed trigger is at the top of its usual range.,feed trigger,4,familiar
+The feed trigger is much higher than usual.,feed trigger,4,familiar
+The feed trigger is extremely high.,feed trigger,4,familiar
+The trigger of the feed pump is very high.,feed trigger,4,familiar
+The trigger of the feed pump is far above normal.,feed trigger,4,familiar
+The trigger of the feed pump is at the top of its usual range.,feed trigger,4,familiar
+The trigger of the feed pump is much higher than usual.,feed trigger,4,familiar
+The trigger of the feed pump is extremely high.,feed trigger,4,familiar
+The feed starts while there is still plenty of glucose.,feed trigger,4,familiar
+We do not wait at all before feeding.,feed trigger,4,familiar
+Feeding begins very early.,feed trigger,4,familiar
+The pump comes on as soon as glucose dips.,feed trigger,4,familiar
+We feed long before the sugar runs short.,feed trigger,4,new
+The pump starts at the first sign of falling sugar.,feed trigger,4,new
+The pump switches on way ahead of time.,feed trigger,4,new
+The feed is triggered far too early.,feed trigger,4,new
+The switch-on point is through the ceiling.,feed trigger,4,new
+We give the feed an enormous head start.,feed trigger,4,new

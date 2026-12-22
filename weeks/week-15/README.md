@@ -1,26 +1,33 @@
 # Week 15 — Graph neural networks and a calibrated decision model for bioreactor runs
 
-Week 15 covers graph neural networks. The L15a lecture builds the message-passing layer, in which
+Week 15 covers graph neural networks and a calibrated decision model. The L15a lecture builds the message-passing layer, in which
 each node of a graph updates its feature vector from the feature vectors of its neighbors. The
 lecture then compares three message-passing layers: the graph convolutional network (GCN),
 GraphSAGE, and the graph attention network (GAT). The L15a example applies untrained GCN layers to
 Zachary's Karate Club network. Two layers already separate the club's two factions, and a deep stack
 of layers makes the embeddings of all the nodes alike. The L15b lab trains a GraphSAGE-style network
-to classify the 188 molecules of the MUTAG dataset by their mutagenic effect. The L15c and L15d
-meetings on a calibrated decision model for bioreactor runs will be posted later in the term.
+to classify the 188 molecules of the MUTAG dataset by their mutagenic effect.
+
+The L15c lecture builds a decision model, which reads a text once and answers typed questions with
+probabilities. The model joins a pretrained language model, whose parameters stay fixed, to small
+heads that we train. The L15c example answers three questions about each entry of a bioreactor shift
+log, and tests the answers on entries with new wording. The L15d lab will be posted later in the term.
 
 The L15a example builds Zachary's Karate Club network with the `Graphs.jl` package. The L15b lab
 reads the MUTAG molecules of the [TUDataset collection](https://chrsmrrs.github.io/datasets/) from
 `L15b/data/mutag.jld2`, and loads the results of its hyperparameter sweep from
-`L15b/data/L15b_sweep_results.jld2`.
+`L15b/data/L15b_sweep_results.jld2`. The L15c example reads 600 shift-log entries, written for the
+course, from `L15c/data/log-entries.csv`. It reads the vectors that two language models gave for the
+entries from `L15c/data/log-vectors.jld2`.
 
 ## Learning objectives
 
 By the end of the week, students should be able to:
 
 1. represent a graph by its adjacency matrix and node features, and write one message-passing layer in the GCN, GraphSAGE, and GAT forms;
-2. build the symmetric-normalized propagation matrix of a graph, and explain why a deep stack of GCN layers oversmooths the node embeddings; and
-3. train a message-passing network to classify molecular graphs, and compare the mean and max pooling readouts of the network.
+2. build the symmetric-normalized propagation matrix of a graph, and explain why a deep stack of GCN layers oversmooths the node embeddings;
+3. train a message-passing network to classify molecular graphs, and compare the mean and max pooling readouts of the network; and
+4. train decision heads on a frozen language model with the log loss and the Brier score, and calibrate their probabilities with one inverse temperature per question.
 
 ## Class-meeting sequence
 
@@ -28,7 +35,7 @@ By the end of the week, students should be able to:
 |---|---|---|---|
 | L15a | Mon. May 3 | Graph neural networks | [Lecture](L15a/CHEME-5820-L15a-Lecture-GraphNeuralNetworks-Spring-2027.ipynb) · [Karate Club GCN example](L15a/CHEME-5820-L15a-Example-GraphNeuralNetworks-Spring-2027.ipynb) |
 | L15b | Tue. May 4 | Classifying the MUTAG molecules with a graph neural network | [Lab](L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetwork-Spring-2027.ipynb) · [Lab solution](L15b/CHEME-5820-L15b-Lab-MUTAGGraphNetworkSolution-Spring-2027.ipynb) |
-| L15c | Wed. May 5 | A calibrated decision model for bioreactor runs | Posted later in the term |
+| L15c | Wed. May 5 | A calibrated decision model for bioreactor runs | [Lecture](L15c/CHEME-5820-L15c-Lecture-DecisionModels-Spring-2027.ipynb) · [Shift log example](L15c/CHEME-5820-L15c-Example-ShiftLogDecisions-Spring-2027.ipynb) |
 | L15d | Thu. May 6 | Lab | Posted later in the term |
 
 ## Read first from CHEME 5800

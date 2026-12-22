@@ -1,0 +1,54 @@
+% L16a figure: planning with a world model. From the state now, the model imagines the outcome of many
+% plans (gray). The planner picks the plan that reaches the target (red), and carries out only its first
+% part (thick).
+%
+% The notebook SVG carries a dark palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{grayfill}{HTML}{EEF0F2}
+
+\tikzset{
+  box/.style={rounded corners=4pt, minimum height=1.05cm, align=center, inner sep=5pt, text=vnink, font=\small},
+  frozen/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt, dash pattern=on 4pt off 2.5pt},
+  learned/.style={box, draw=evred, fill=redfill, line width=1.3pt},
+  plain/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt},
+  flow/.style={draw=vnink, line width=0.9pt, -{Stealth[length=2.4mm, width=1.8mm]}},
+  sig/.style={text=vnink, font=\small},
+  graylab/.style={text=gdgray, font=\footnotesize},
+  redlab/.style={text=evred, font=\footnotesize},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+\draw[flow] (0, 0) -- (9.6, 0) node[sig, anchor=north east] {time};
+\draw[flow] (0, 0) -- (0, 4.3);
+\node[sig, rotate=90, anchor=south] at (-0.1, 2.1) {temperature};
+\draw[vnink, line width=0.9pt, dash pattern=on 2pt off 2.5pt] (0, 3.3) -- (9.0, 3.3) node[sig, anchor=west] {target};
+
+% the imagined outcomes of the rejected plans -
+\foreach \a/\b/\e in {0.9/0.5/0.35, 1.3/1.2/0.9, 1.5/1.7/1.6, 2.4/3.6/4.1, 1.9/2.2/2.2, 1.7/2.8/3.9, 2.2/2.6/2.7} {
+  \draw[gdgray, line width=0.7pt] (0.6, 1.0) .. controls (2.6, \a) and (4.6, \b) .. (8.6, \e);
+}
+
+% the best plan, and its first part -
+\draw[evred, line width=1.3pt, dash pattern=on 5pt off 3pt] (2.1, 1.98) .. controls (3.3, 2.75) and (4.4, 3.3) .. (8.6, 3.3);
+\draw[evred, line width=3pt] (0.6, 1.0) -- (2.1, 1.98);
+\fill[vnink] (0.6, 1.0) circle (0.12);
+\node[sig, anchor=north] at (0.75, 0.8) {now};
+\node[redlab, anchor=south east] at (1.75, 2.05) {carry out};
+\node[redlab, anchor=north] at (7.4, 3.2) {best plan};
+\node[graylab, anchor=west] at (8.7, 1.0) {rejected plans};
+
+\end{tikzpicture}
+\end{document}

@@ -8,6 +8,7 @@ include(joinpath(@__DIR__, "..", "..", "..", "Include.jl")) # the course package
 using Test
 using JLD2, DataFrames
 import JSON
+import Printf
 
 const WEEK15 = normpath(joinpath(@__DIR__, "..", "..", "..", "weeks", "week-15"))
 const CHECKIN = ["session_code = 0" => "session_code = 4821"]
@@ -20,6 +21,8 @@ const L15A_EXAMPLE = run_notebook_timed(joinpath(WEEK15, "L15a", "CHEME-5820-L15
 const L15B_STUDENT_PATH = joinpath(WEEK15, "L15b", "CHEME-5820-L15b-Lab-MUTAGGraphNetwork-Spring-2027.ipynb")
 const L15B_PATH = joinpath(WEEK15, "L15b", "CHEME-5820-L15b-Lab-MUTAGGraphNetworkSolution-Spring-2027.ipynb")
 const L15B = run_notebook_timed(L15B_PATH; substitutions = CHECKIN)
+const L15C_LECTURE_PATH = joinpath(WEEK15, "L15c", "CHEME-5820-L15c-Lecture-DecisionModels-Spring-2027.ipynb")
+const L15C_EXAMPLE = run_notebook_timed(joinpath(WEEK15, "L15c", "CHEME-5820-L15c-Example-ShiftLogDecisions-Spring-2027.ipynb"))
 
 @testset "L15a lecture has three objectives, three takeaways, and the CHEME 5800 graphs link" begin
     cells = JSON.parsefile(L15A_LECTURE_PATH)["cells"]
@@ -96,6 +99,47 @@ end
         @test s.last_code_cell == CHECKIN_CELL
         @test s.outputs == 0
     end
+end
+
+@testset "L15c lecture has three objectives, three takeaways, and its sections in order" begin
+    cells = JSON.parsefile(L15C_LECTURE_PATH)["cells"]
+    markdown = [join(c["source"]) for c ∈ cells if c["cell_type"] == "markdown"]
+    objectives = only(filter(s -> occursin("__Learning Objectives:__", s), markdown))
+    takeaways = only(filter(s -> occursin("__Key Takeaways:__", s), markdown))
+    @test count(l -> startswith(l, "> * "), split(objectives, "\n")) == 3
+    @test count(l -> startswith(l, "> * "), split(takeaways, "\n")) == 3
+    headings = [first(split(s, "\n")) for s ∈ markdown]
+    sections = ["## Example", "## Typed Questions", "## A Decision Model", "## Train for Honest Probabilities",
+        "## What Does the Reader Bring?", "## When Can We Trust the Probabilities?", "## Fast Decisions and Slow Decisions", "## Summary"]
+    positions = [findfirst(==(section), headings) for section ∈ sections]
+    @test all(!isnothing, positions)
+    @test issorted(positions)
+end
+
+@testset "the tables of the L15c lecture come from the L15c example" begin
+    lecture = join([join(c["source"]) for c ∈ JSON.parsefile(L15C_LECTURE_PATH)["cells"]], "\n")
+    results = L15C_EXAMPLE.results # rows 1 to 3 are NanoGPT, and rows 4 to 6 are the pretrained reader
+    questions = ["Noul: above normal?", "Choice: which of six topics?", "Score: which of four levels?"]
+    names = ["Noul", "Choice", "Score"]
+    calibration = L15C_EXAMPLE.calibration
+    for q ∈ 1:3
+        values = [results.accuracy_familiar[q], results.accuracy_new[q], results.accuracy_familiar[q + 3], results.accuracy_new[q + 3]]
+        cells = join(["$(round(Int, 100 * v))%" for v ∈ values], " | ")
+        @test occursin("| $(questions[q]) | $(cells) |", lecture)
+        losses = [calibration.loss_uncalibrated[q], calibration.loss_β_familiar[q], calibration.loss_β_new[q]]
+        cells = join([Printf.@sprintf("%.2f", v) for v ∈ losses], " | ")
+        @test occursin("| $(names[q]) | $(cells) |", lecture)
+    end
+    @test length(L15C_EXAMPLE.sets.train) == 336 # the number of labeled entries in the lecture
+    @test JLD2.load(joinpath(WEEK15, "L15c", "data", "log-vectors.jld2"), "nanogpt_parameters") == 120_064
+end
+
+@testset "no familiar entry uses the words of the L15c lecture's new entry" begin
+    entries = L15C_EXAMPLE.entries
+    familiar = entries.entry[entries.wording .== "familiar"]
+    @test length(familiar) == 456 && nrow(entries) == 600
+    @test !any(occursin("sugar", lowercase(entry)) for entry ∈ familiar)
+    @test isempty(intersect(familiar, entries.entry[entries.wording .== "new"]))
 end
 
 @testset "no week file is hidden from git" begin

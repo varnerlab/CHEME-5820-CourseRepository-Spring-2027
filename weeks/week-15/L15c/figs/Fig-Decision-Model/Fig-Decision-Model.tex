@@ -1,0 +1,56 @@
+% L15c figure: a decision model. A frozen reader (gray, dashed) turns a text into one vector, and three
+% small heads (red) answer three typed questions from the same vector. The bars are the probabilities.
+%
+% The notebook SVG carries a dark palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{grayfill}{HTML}{EEF0F2}
+
+\tikzset{
+  box/.style={rounded corners=4pt, minimum height=1.05cm, align=center, inner sep=5pt, text=vnink, font=\small},
+  frozen/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt, dash pattern=on 4pt off 2.5pt},
+  learned/.style={box, draw=evred, fill=redfill, line width=1.3pt},
+  plain/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt},
+  flow/.style={draw=vnink, line width=0.9pt, -{Stealth[length=2.4mm, width=1.8mm]}},
+  sig/.style={text=vnink, font=\small},
+  graylab/.style={text=gdgray, font=\footnotesize},
+  redlab/.style={text=evred, font=\footnotesize},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+\node[box, draw=vnink, line width=0.7pt, text width=2.7cm] (text) at (0, 0) {``The cells are\\swimming in sugar.''};
+\node[frozen, minimum width=2.0cm] (reader) at (3.75, 0) {reader\\(frozen)};
+\draw[flow] (text) -- (reader);
+\coordinate (split) at (5.95, 0);
+\draw[draw=vnink, line width=0.9pt] (reader) -- node[sig, above, pos=0.55] {$\mathbf{s}$} (split);
+
+% one row per question: the vertical position, the head, and the name of the question -
+\foreach \y/\name/\question in {
+    2.0/{Noul}/{above normal?},
+    0/{Choice}/{which topic?},
+    -2.0/{Score}/{level 1 to 4?}} {
+  \node[learned, minimum width=2.5cm] (head) at (8.0, \y) {\name\\{\footnotesize \question}};
+  \draw[flow] (split) |- (head.west);
+  \draw[flow] (head.east) -- ++(0.7, 0);
+  \draw[gdgray, line width=0.7pt] (10.2, \y-0.5) -- (12.4, \y-0.5);
+}
+
+% the probabilities, as bars; the tallest bar of each answer is red -
+\foreach \x/\h/\c in {10.35/0.92/evred, 10.70/0.08/gdgray} { \fill[\c] (\x, 1.5) rectangle ++(0.25, \h); }
+\foreach \x/\h/\c in {10.35/0.12/gdgray, 10.70/0.82/evred, 11.05/0.02/gdgray, 11.40/0.02/gdgray, 11.75/0.02/gdgray, 12.10/0.02/gdgray} { \fill[\c] (\x, -0.5) rectangle ++(0.25, \h); }
+\foreach \x/\h/\c in {10.35/0.06/gdgray, 10.70/0.02/gdgray, 11.05/0.07/gdgray, 11.40/0.85/evred} { \fill[\c] (\x, -2.5) rectangle ++(0.25, \h); }
+
+\end{tikzpicture}
+\end{document}

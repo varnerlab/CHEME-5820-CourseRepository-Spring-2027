@@ -1,0 +1,59 @@
+% L14a figure: the embeddings of three positive pairs on the unit circle, trained without and with negatives.
+%
+% Each color is one image, and its two dots are the embeddings of two altered copies. On the left, only
+% the positive pairs train the encoder, and all six dots land in one place. On the right, the negatives
+% push the pairs apart.
+%
+% The notebook SVG carries a dark palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{grayfill}{HTML}{EEF0F2}
+
+\tikzset{
+  box/.style={rounded corners=4pt, minimum height=1.05cm, align=center, inner sep=5pt, text=vnink, font=\small},
+  frozen/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt, dash pattern=on 4pt off 2.5pt},
+  learned/.style={box, draw=evred, fill=redfill, line width=1.3pt},
+  plain/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt},
+  flow/.style={draw=vnink, line width=0.9pt, -{Stealth[length=2.4mm, width=1.8mm]}},
+  sig/.style={text=vnink, font=\small},
+  graylab/.style={text=gdgray, font=\footnotesize},
+  redlab/.style={text=evred, font=\footnotesize},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+\foreach \x/\title/\note in {
+    0/{positive pairs only}/{every image gets the same embedding},
+    7.2/{positive pairs and negatives}/{each pair stays together, and the pairs spread out}} {
+  \draw[gdgray, line width=0.9pt] (\x, 0) circle (1.7);
+  \node[text=vnink, font=\small\bfseries] at (\x, 2.35) {\title};
+  \node[graylab] at (\x, -2.3) {\note};
+}
+
+% left: three pairs in one place -
+\foreach \a/\c in {48/gdblue, 52/gdblue, 56/evred, 60/evred, 64/vnink, 68/vnink} {
+  \fill[\c] (\a:1.7) circle (0.11);
+}
+
+% right: the same three pairs, spread around the circle -
+\foreach \a/\c in {54/gdblue, 172/evred, 290/vnink} {
+  \begin{scope}[shift={(7.2, 0)}]
+    \draw[\c, line width=1.4pt] (\a:1.7) arc[start angle=\a, end angle=\a+14, radius=1.7];
+    \fill[\c] (\a:1.7) circle (0.13);
+    \fill[\c] (\a+14:1.7) circle (0.13);
+  \end{scope}
+}
+
+\end{tikzpicture}
+\end{document}

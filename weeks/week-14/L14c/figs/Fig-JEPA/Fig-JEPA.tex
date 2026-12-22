@@ -1,0 +1,61 @@
+% L14c figure: the joint-embedding predictive architecture (JEPA) for a system with a control.
+%
+% The lower row encodes the readings now and predicts the next embedding. The upper row encodes the
+% readings after the step. The model compares the two embeddings (red), and never predicts the readings.
+%
+% The notebook SVG carries a dark palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{grayfill}{HTML}{EEF0F2}
+
+\tikzset{
+  box/.style={rounded corners=4pt, minimum height=1.05cm, align=center, inner sep=5pt, text=vnink, font=\small},
+  frozen/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt, dash pattern=on 4pt off 2.5pt},
+  learned/.style={box, draw=evred, fill=redfill, line width=1.3pt},
+  plain/.style={box, draw=gdgray, fill=grayfill, line width=0.9pt},
+  flow/.style={draw=vnink, line width=0.9pt, -{Stealth[length=2.4mm, width=1.8mm]}},
+  sig/.style={text=vnink, font=\small},
+  graylab/.style={text=gdgray, font=\footnotesize},
+  redlab/.style={text=evred, font=\footnotesize},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% the lower row: encode, then predict -
+\node[sig] (x) at (0, 0) {$\mathbf{x}_{t}$};
+\node[plain, minimum width=1.9cm] (enc) at (2.2, 0) {encoder};
+\node[plain, minimum width=2.1cm] (pred) at (6.0, 0) {predictor};
+\node[sig] (zhat) at (8.6, 0) {$\hat{\mathbf{z}}_{t+1}$};
+\node[sig] (u) at (6.0, -1.55) {$\mathbf{u}_{t}$};
+\draw[flow] (x) -- (enc);
+\draw[flow] (enc) -- node[sig, above] {$\mathbf{z}_{t}$} (pred);
+\draw[flow] (pred) -- (zhat);
+\draw[flow] (u) -- (pred);
+\node[graylab, anchor=east] at (-0.35, 0) {readings now};
+\node[graylab, anchor=west] at (6.25, -1.55) {control};
+
+% the upper row: encode the next readings -
+\node[sig] (xn) at (0, 2.5) {$\mathbf{x}_{t+1}$};
+\node[plain, minimum width=1.9cm] (encn) at (2.2, 2.5) {encoder};
+\node[sig] (zn) at (8.6, 2.5) {$\mathbf{z}_{t+1}$};
+\draw[flow] (xn) -- (encn);
+\draw[flow] (encn) -- (zn);
+\node[graylab, anchor=east] at (-0.45, 2.5) {next readings};
+
+% the comparison -
+\draw[evred, line width=1.6pt, {Stealth[length=2.6mm, width=2.0mm]}-{Stealth[length=2.6mm, width=2.0mm]}] (zhat) -- (zn);
+\node[text=evred, font=\small, anchor=west, align=left] at (8.8, 1.25) {compare\\embeddings};
+
+\end{tikzpicture}
+\end{document}
