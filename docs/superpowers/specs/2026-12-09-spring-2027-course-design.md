@@ -383,11 +383,14 @@ vectors. L15d ships the L14d checkpoint. Students can run both meetings offline.
 
 ### 6.5 L16a, L16b System Two: plan with a JEPA world model
 
-The predictor of the L14d JEPA rolls the embedding of a run forward under a candidate feed
-schedule. A head decodes the final titer from the embedding, and the planner searches for the
-schedule with the highest predicted titer. The lab checks each plan by running the simulator on
-it. The lecture frames planning with a world model as Kahneman's System 2 and as the Mode 2 of
-LeCun's JEPA paper, against the fast System One decisions of L15c.
+The lecture introduces planning with a learned world model as an example of System 2.
+In L16b, the L14d predictor advances the same 40-minute context under each candidate feed
+schedule. The readout estimates new polymer mass and peak absolute temperature deviation.
+
+The planner maximizes mean cumulative monomer consumption at eight 20-minute endpoints, subject
+to a predicted peak of at most 0.6 K after heat-up. The lab checks the selected schedule and
+the published recipe on the same simulated batch. The selected plan consumes monomer earlier
+but violates the tolerance after the final feed pulse.
 
 ## 7. Repository and release setup
 
@@ -470,13 +473,10 @@ access. Both the example and the lab use local data.
 
 **Calls made in this document**
 
-* **The L16b decision variable is an hourly feed schedule, not the three numbers of the feed
-  policy.** The JEPA predictor of L14d takes the feed record between two windows as an input, as
-  the S4 emulator of L13d does. A candidate feed schedule supplies that input directly. With a
-  three-number policy, the feed record depends on the state through the glucose thresholds, so
-  the planner could not supply it. The simulator therefore gains a mode that follows a prescribed
-  feed schedule, and the training runs of L14d include runs under random feed schedules, so that
-  the planner's candidates resemble the training data.
+* **L16b chooses when to run the pump.** Every plan keeps the first 40 minutes of the recipe.
+  Running the pump in nine of the remaining sixteen ten-minute blocks fixes the total monomer
+  charge at 36.288 kg. All 11,440 patterns supply the minute rates required by the simulator
+  and the block rates required by the predictor.
 * **The late-chain labs carry code and reference checkpoints forward, not each student's own
   models** (Section 6.1). Each model trains in under about five minutes, and each lab's training
   stays under about fifteen minutes in all.

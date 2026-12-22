@@ -5,7 +5,7 @@ to find structure in data, make calibrated decisions, generate new samples, and 
 the behavior of engineered systems. Using Julia, we work through clustering, classification, kernel methods,
 energy-based and generative models, word embeddings, recurrent networks, transformers, state space
 models, self-supervised learning, and graph neural networks. The course ends by planning a feed
-schedule for a fed-batch bioreactor with a learned world model.
+schedule for the Chylla-Haase polymerization reactor with a learned world model.
 
 ## Getting the course material
 

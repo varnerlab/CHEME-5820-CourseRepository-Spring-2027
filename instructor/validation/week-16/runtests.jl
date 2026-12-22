@@ -74,3 +74,63 @@ end
 @testset "no week file is hidden from git" begin
     @test isempty(hidden_week_files(WEEK16))
 end
+
+# Check the L16b handout and run the solution in a fresh module -
+const L16B_STUDENT = joinpath(WEEK16, "L16b", "CHEME-5820-L16b-Lab-FeedPlanning-Spring-2027.ipynb")
+const L16B_SOLUTION = joinpath(WEEK16, "L16b", "CHEME-5820-L16b-Lab-FeedPlanningSolution-Spring-2027.ipynb")
+const L16B = run_notebook_timed(L16B_SOLUTION; substitutions = ["session_code = 0" => "session_code = 10^3"])
+
+const L16B_STUBS = Module(:Student)
+Base.include(L16B_STUBS, joinpath(WEEK16, "L16b", "src", "Compute.jl"))
+
+@testset "L16b notebooks and check-in" begin
+
+    # Both notebooks carry the three activities and finish with the standard cell -
+    for path ∈ (L16B_STUDENT, L16B_SOLUTION)
+
+        # Check the distributed file before any cell runs -
+        structure = lab_structure(path)
+        @test structure.activities == 3
+        @test structure.last_code_cell == CHECKIN_CELL
+        @test structure.outputs == 0
+    end
+
+    # Each unfinished function must stop at its own TODO -
+    student = L16B_STUBS
+    @test_throws ArgumentError L16B.checkin_number(0)
+    @test_throws ErrorException student.L16bPlanning.schedule(zeros(40), zeros(16), 0.006)
+    @test_throws ErrorException student.L16bPlanning.early_mass(ones(8), zeros(200))
+    @test_throws ErrorException student.L16bPlanning.select_plan([1], [0.5], 0.6)
+    @test isfinite(L16B.checkin_number(10^3))
+end
+
+@testset "L16b fixed charge and independent temperature check" begin
+
+    # Confirm the checkpoint and the last measurement available to the search -
+    checkpoint = joinpath(WEEK16, "..", "week-14", "L14d", "data", "reactor-jepa.jld2")
+    @test read(checkpoint) == read(joinpath(WEEK16, "L16b", "data", "reactor-jepa.jld2"))
+    @test length(L16B.record.T) == 241 # time zero plus six observations per minute
+    @test L16B.record.minutes[end] ≈ 40
+
+    # Check uniqueness, pump capacity and the total charge of every candidate -
+    planner = L16B.L16bPlanning
+    @test allunique(L16B.patterns)
+    @test all(f -> all(x -> x == 0 || x == L16B.rate, f), L16B.schedules)
+    @test all(f -> sum(f) ≈ sum(L16B.recipe), L16B.schedules)
+    @test_throws ArgumentError planner.schedule(L16B.prefix, ones(16), L16B.rate)
+    @test_throws ArgumentError planner.schedule(L16B.prefix, vcat(9, zeros(15)), L16B.rate)
+    @test planner.select_plan([10, 5, 5], [0.61, 0.6, 0.6], 0.6) == 2
+    @test planner.early_mass(fill(40.0, 8), zeros(200)) == 0
+    @test planner.early_mass(ones(8), L16B.recipe) > planner.early_mass([zeros(7); 1], L16B.recipe)
+
+    # The schedule must win in the model and fail in the simulator -
+    best = L16B.best
+    @test L16B.scores[best] == maximum(L16B.scores[L16B.peaks .<= L16B.tolerance])
+    @test findall(==(1), L16B.patterns[best]) == [1:8; 13] # the last pulse begins at minute 160
+    recipe, selected = L16B.checks
+    @test selected.score > recipe.score
+    @test recipe.peak <= L16B.tolerance
+    @test L16B.peaks[best] <= L16B.tolerance < selected.peak
+    @test selected.deviation < -L16B.tolerance && 170 < selected.minute <= 180
+    @test selected.peak ≈ maximum(selected.intervals)
+end

@@ -1,6 +1,6 @@
 schema_version = 2
 week = 16
-version = "1.0"
+version = "1.1"
 status = "ready"
 title = "Planning with a learned world model"
 cadence = "meeting"
@@ -8,14 +8,17 @@ cadence = "meeting"
 languages = ["Julia"]
 entry_notebooks = [
   "L16a/CHEME-5820-L16a-Lecture-PlanningWithWorldModels-Spring-2027.ipynb",
+  "L16b/CHEME-5820-L16b-Lab-FeedPlanning-Spring-2027.ipynb",
 ]
 supporting_notebooks = [
   "L16a/CHEME-5820-L16a-Example-PlanTankTemperature-Spring-2027.ipynb",
+  "L16b/CHEME-5820-L16b-Lab-FeedPlanningSolution-Spring-2027.ipynb",
 ]
 datasets = [
   "L16a/data/tank-world-model.jld2",
+  "L16b/data/reactor-jepa.jld2",
 ]
-student_paths = ["README.md", "release.toml", "L16a"]
+student_paths = ["README.md", "release.toml", "L16a", "L16b"]
 instructor_only_paths = [
   "../../instructor/validation/week-16",
 ]
