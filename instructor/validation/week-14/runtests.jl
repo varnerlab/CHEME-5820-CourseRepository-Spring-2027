@@ -173,3 +173,61 @@ end
     @test L14B.scores.fouling[2] > L14B.scores.fouling[1]
     @test L14B.scores.fouling[2] > 0.4
 end
+
+# Check the L14d handout and run the solution in a fresh module -
+const L14D_STUDENT = joinpath(WEEK14, "L14d", "CHEME-5820-L14d-Lab-ReactorJEPA-Spring-2027.ipynb")
+const L14D_SOLUTION = joinpath(WEEK14, "L14d", "CHEME-5820-L14d-Lab-ReactorJEPASolution-Spring-2027.ipynb")
+const L14D = run_notebook_timed(L14D_SOLUTION; substitutions = ["session_code = 0" => "session_code = 10^3"])
+
+const L14D_STUBS = Module(:Student)
+Base.include(L14D_STUBS, joinpath(WEEK14, "L14d", "src", "Compute.jl"))
+
+@testset "L14d notebooks and check-in" begin
+
+    # Both notebooks carry the three activities and finish with the standard cell -
+    for path ∈ (L14D_STUDENT, L14D_SOLUTION)
+
+        # Check the distributed file before any cell runs -
+        structure = lab_structure(path)
+        @test structure.activities == 3
+        @test structure.last_code_cell == CHECKIN_CELL
+        @test structure.outputs == 0
+    end
+
+    # Each unfinished function must stop at its own TODO -
+    student = L14D_STUBS
+    @test_throws ArgumentError L14D.checkin_number(0)
+
+    C = zeros(2, 2)
+    @test_throws ErrorException student.L14dLoss.prediction_loss(C, C)
+    @test_throws ErrorException student.L14dLoss.variance_penalty(C)
+    @test_throws ErrorException student.L14dLoss.covariance_penalty(C)
+
+    # Compare the check-in with a direct simulator reading -
+    plant = L14D.ChyllaHaaseReactor
+    k = L14D.checkin_case(10^3, 960)
+    run = plant.simulate(plant.build_parameters(); Δt_save = 1/6)
+    @test L14D.checkin_number(10^3) == round(run.reaction_heat[241 + k]; digits = 3)
+end
+
+@testset "L14d loss, rollout and transferable checkpoint" begin
+
+    # Separate a missing coordinate from duplicate coordinates -
+    @test L14D.penalties.variance ≈ [0.99, 0]
+    @test L14D.penalties.covariance ≈ [0, 1]
+    @test L14D.L14dLoss.covariance_penalty([4 2; 2 9]) == 4
+    @test L14D.roll_error < L14D.hold_error
+    @test all(isfinite, L14D.errors)
+
+    # Hide every future window from the checkpoint. The rollout must be unchanged -
+    path = joinpath(WEEK14, "L14d", "data", "reactor-jepa.jld2")
+    saved = L14D.ReactorJEPA.load_model(path)
+    blind = (; X = L14D.testing.X[:, :, 1:1, :], U = L14D.testing.U)
+    Z = L14D.forecast_states(saved, blind)
+    @test size(Z) == (8, 8, 100)
+    @test Z ≈ L14D.forecast_states(saved, L14D.testing)
+    targets = reshape(L14D.ReactorJEPA.encode(saved.encoder, reshape(L14D.testing.X, 5, 40, :)), 8, 9, :)
+    baseline = L14D.mean(abs2, targets[:, 1:1, :] .- targets[:, 2:end, :])
+    @test L14D.mean(abs2, Z .- targets[:, 2:end, :]) < baseline
+    @test L14D.mean(abs.(L14D.ReactorJEPA.decode(saved, Z)[3, :, :] .- L14D.truth[3, :, :])) < 8
+end

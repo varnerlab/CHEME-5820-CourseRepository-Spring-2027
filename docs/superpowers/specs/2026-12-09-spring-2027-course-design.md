@@ -325,16 +325,15 @@ regression.
 
 ### 6.3 L14a to L14d contrastive learning and JEPA
 
-* **L14a, L14b contrastive learning.** The InfoNCE objective, built from the negative sampling
-  of L9c, and collapse, where an encoder maps every input to the same embedding. The lab learns
-  embeddings of polymerization reactor windows: two independently noised copies of the same window form a
-  positive pair, and windows from other runs give the negatives.
-* **L14c, L14d JEPA.** A context encoder reads an early window of a run, and a target encoder reads
-  a later window. A predictor maps the context embedding, together with the controls in between,
-  to the target embedding. The encoder uses the deep S4 design of L13d, so the chain contains no
-  transformer. The lecture covers the two ways to prevent collapse: a target encoder updated as
-  an exponential moving average of the context encoder with a stopped gradient, and a variance
-  and covariance penalty on the embeddings.
+* **L14a, L14b contrastive learning.** Two noisy copies of the same 30-minute window form a
+  positive pair. The InfoNCE loss compares the matching copy with windows from other batches.
+  Linear probes estimate fouling and impurity from the embedding and from five time averages.
+* **L14c, L14d joint embedding prediction.** A shared deep S4 encoder reads 40-minute windows.
+  The predictor starts at minute 40 and advances the embedding in eight 20-minute steps under
+  the planned feed. The variance and covariance penalties discourage collapse.
+
+After training, a separate readout estimates reaction heat, conversion, new polymer mass and
+peak temperature deviation. The checkpoint includes the encoder, predictor and readout.
 
 ### 6.4 L15c, L15d System One: let's build our own JEV
 

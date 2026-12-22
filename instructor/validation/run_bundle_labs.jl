@@ -22,6 +22,7 @@ const BUNDLE_STOPS_AT_TODO = [
     "CHEME-5820-L12d-Lab-LSTMBioreactor-Spring-2027.ipynb",
     "CHEME-5820-L13d-Lab-ReactorForecasts-Spring-2027.ipynb",
     "CHEME-5820-L14b-Lab-ContrastiveReactor-Spring-2027.ipynb",
+    "CHEME-5820-L14d-Lab-ReactorJEPA-Spring-2027.ipynb",
 ]
 
 """

@@ -12,7 +12,10 @@ Chylla–Haase reactor. Students compare an embedding with five time averages as
 The L14c lecture trains an encoder to predict its own next embedding. This design is a joint-embedding
 predictive architecture (JEPA). The lecture prevents collapse without negatives, and uses the trained
 predictor to forecast how a system responds to controls. The L14c example learns the state of a
-simulated heated tank from twenty sensors, twelve of which are broken. The L14d lab will be posted later in the term.
+simulated heated tank from twenty sensors, twelve of which are broken.
+
+The L14d lab forecasts the last 160 minutes of a polymerization batch from the first 40 minutes and
+the planned feed. The lab trains its own model. The reference weights are in `L14d/data/reactor-jepa.jld2`.
 
 The L14a example reads 1,000 images of each handwritten digit from `data/mnist-digits-1000.jld2`. The
 L14c example simulates its own data.
@@ -33,13 +36,14 @@ By the end of the week, students should be able to:
 | L14a | Mon. Apr. 26 | Contrastive learning | [Lecture](L14a/CHEME-5820-L14a-Lecture-ContrastiveLearning-Spring-2027.ipynb) · [Digits without labels example](L14a/CHEME-5820-L14a-Example-DigitsWithoutLabels-Spring-2027.ipynb) |
 | L14b | Tue. Apr. 27 | Contrastive Learning from Reactor Measurements | [Lab](L14b/CHEME-5820-L14b-Lab-ContrastiveReactor-Spring-2027.ipynb) · [Lab solution](L14b/CHEME-5820-L14b-Lab-ContrastiveReactorSolution-Spring-2027.ipynb) |
 | L14c | Wed. Apr. 28 | Joint-embedding predictive architectures (JEPA) | [Lecture](L14c/CHEME-5820-L14c-Lecture-JointEmbeddingPrediction-Spring-2027.ipynb) · [Heated tank example](L14c/CHEME-5820-L14c-Example-HeatedTankJEPA-Spring-2027.ipynb) |
-| L14d | Thu. Apr. 29 | Lab | Posted later in the term |
+| L14d | Thu. Apr. 29 | Predicting a Batch from Its First Forty Minutes | [Lab](L14d/CHEME-5820-L14d-Lab-ReactorJEPA-Spring-2027.ipynb) · [Lab solution](L14d/CHEME-5820-L14d-Lab-ReactorJEPASolution-Spring-2027.ipynb) |
 
 ## In-class work
 
 | Meeting | What you do in the lab | What the lab check-in asks |
 |---|---|---|
 | L14b | Learn an embedding from pairs of noisy windows and test how well it records fouling | The three discussion activities, your partner's name, and the check-in number |
+| L14d | Train a predictive embedding and forecast the next eight intervals under a planned feed | The three discussion activities, your partner's name, and the check-in number |
 
 ## Preparation and validation
 

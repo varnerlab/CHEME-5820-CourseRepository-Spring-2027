@@ -1,6 +1,6 @@
 schema_version = 2
 week = 14
-version = "1.2"
+version = "1.3"
 status = "ready"
 title = "Contrastive learning and joint-embedding predictive architectures (JEPA)"
 cadence = "meeting"
@@ -10,16 +10,19 @@ entry_notebooks = [
   "L14a/CHEME-5820-L14a-Lecture-ContrastiveLearning-Spring-2027.ipynb",
   "L14b/CHEME-5820-L14b-Lab-ContrastiveReactor-Spring-2027.ipynb",
   "L14c/CHEME-5820-L14c-Lecture-JointEmbeddingPrediction-Spring-2027.ipynb",
+  "L14d/CHEME-5820-L14d-Lab-ReactorJEPA-Spring-2027.ipynb",
 ]
 supporting_notebooks = [
   "L14a/CHEME-5820-L14a-Example-DigitsWithoutLabels-Spring-2027.ipynb",
   "L14b/CHEME-5820-L14b-Lab-ContrastiveReactorSolution-Spring-2027.ipynb",
   "L14c/CHEME-5820-L14c-Example-HeatedTankJEPA-Spring-2027.ipynb",
+  "L14d/CHEME-5820-L14d-Lab-ReactorJEPASolution-Spring-2027.ipynb",
 ]
 datasets = [
+  "L14d/data/reactor-jepa.jld2",
   "data/mnist-digits-1000.jld2",
 ]
-student_paths = ["README.md", "release.toml", "data", "L14a", "L14b", "L14c"]
+student_paths = ["README.md", "release.toml", "data", "L14a", "L14b", "L14c", "L14d"]
 instructor_only_paths = [
   "../../instructor/validation/week-14",
 ]
