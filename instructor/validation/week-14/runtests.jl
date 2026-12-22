@@ -119,3 +119,57 @@ end
 @testset "no week file is hidden from git" begin
     @test isempty(hidden_week_files(WEEK14))
 end
+
+# Check the L14b handout and run the solution in a fresh module -
+const L14B_STUDENT = joinpath(WEEK14, "L14b", "CHEME-5820-L14b-Lab-ContrastiveReactor-Spring-2027.ipynb")
+const L14B_SOLUTION = joinpath(WEEK14, "L14b", "CHEME-5820-L14b-Lab-ContrastiveReactorSolution-Spring-2027.ipynb")
+const L14B = run_notebook_timed(L14B_SOLUTION; substitutions = ["session_code = 0" => "session_code = 10^3"])
+
+const L14B_STUBS = Module(:Student)
+Base.include(L14B_STUBS, joinpath(WEEK14, "L14b", "src", "Compute.jl"))
+
+@testset "L14b notebooks and check-in" begin
+
+    # Both notebooks carry the three activities and finish with the standard cell -
+    for path ∈ (L14B_STUDENT, L14B_SOLUTION)
+
+        # Check the distributed file before any cell runs -
+        structure = lab_structure(path)
+        @test structure.activities == 3
+        @test structure.last_code_cell == CHECKIN_CELL
+        @test structure.outputs == 0
+    end
+
+    # Each unfinished function must stop at its own TODO -
+    student = L14B_STUBS
+    @test_throws ArgumentError L14B.checkin_number(0)
+
+    Z = ones(1, 3)
+    @test_throws ErrorException student.L14bContrast.infonce_loss(Z, Z, 0.1)
+    @test_throws ErrorException student.L14bContrast.mean_similarity(Z)
+    @test_throws ErrorException student.L14bContrast.linear_probe(Z, ones(3), Z)
+
+    # Reproduce the selected reading independently -
+    k = L14B.checkin_case(10^3, 360)
+    plant = L14B.ChyllaHaaseReactor
+    run = plant.simulate(plant.build_parameters(); Δt_save = 1/6)
+    @test L14B.checkin_number(10^3) == round(run.T[180 + k]; digits = 3)
+end
+
+@testset "L14b paired views and held-out probes" begin
+
+    # An orthogonal distractor has score zero at every temperature -
+    C = L14B.L14bContrast
+    X = [1.0 0; 0 1]
+    @test C.infonce_loss(X, X, 0.5) ≈ log1p(exp(-2))
+    @test C.infonce_loss(X, reverse(X; dims = 2), 0.5) ≈ log1p(exp(2))
+    @test C.mean_similarity([1.0 -1]) ≈ -1
+
+    # Test on distinct batches and compare the two representations -
+    @test isempty(intersect(L14B.training, L14B.held_out))
+    @test size(L14B.X) == (900, 400)
+    @test last(L14B.losses) < first(L14B.losses)
+    @test L14B.similarity < 0.5
+    @test L14B.scores.fouling[2] > L14B.scores.fouling[1]
+    @test L14B.scores.fouling[2] > 0.4
+end
