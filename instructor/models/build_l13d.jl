@@ -35,8 +35,9 @@ if mode == "all"
     fixed = fit_fixed_linear(data)
     baseline = score([forecast(fixed, data, i) for i ∈ data.test], data)
     report = Dict{String, Any}("fixed_linear" => Dict("seconds" => 0.0, "iterations" => 0, "parameters" => length(fixed.C),
-        "whole_run_error" => baseline.whole_run_error, "final_titer_error" => baseline.final_titer_error))
-    @printf("%-16s whole-run error %.4f  final-titer error %.3f\n", "fixed_linear", baseline.whole_run_error, baseline.final_titer_error)
+        "whole_run_error" => baseline.whole_run_error, "temperature_error" => baseline.temperature_error,
+        "peak_deviation_error" => baseline.peak_deviation_error))
+    @printf("%-16s whole-run error %.4f  temperature error %.2f K  peak error %.3f\n", "fixed_linear", baseline.whole_run_error, baseline.temperature_error, baseline.peak_deviation_error)
 
     # each trained model, in the order of the two-by-two comparison -
     for name ∈ ("fixed_nonlinear", "learned_linear", "deep_s4")
@@ -53,12 +54,12 @@ if mode == "all"
         losses = train!(model, data; iterations = iterations, η = η)
         seconds = time() - start
         result = score([forecast(model, data, i) for i ∈ data.test], data)
-        @printf("%-16s %5d iterations in %6.1f s  whole-run error %.4f  final-titer error %.3f\n",
-            name, iterations, seconds, result.whole_run_error, result.final_titer_error)
+        @printf("%-16s %5d iterations in %6.1f s  whole-run error %.4f  temperature error %.2f K  peak error %.3f\n",
+            name, iterations, seconds, result.whole_run_error, result.temperature_error, result.peak_deviation_error)
         flush(stdout)
         report[name] = Dict("seconds" => round(seconds; digits = 1), "iterations" => iterations, "learning_rate" => η,
             "parameters" => parameter_count(model), "whole_run_error" => result.whole_run_error,
-            "final_titer_error" => result.final_titer_error)
+            "temperature_error" => result.temperature_error, "peak_deviation_error" => result.peak_deviation_error)
         if !trial
             save_model(joinpath(L13D, "data", "l13d_$(name).jld2"), model; seconds = seconds, losses = losses)
         end

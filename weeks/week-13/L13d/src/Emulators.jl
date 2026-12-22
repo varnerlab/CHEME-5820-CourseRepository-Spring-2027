@@ -1,17 +1,19 @@
-# L13d: the four emulators of the bioreactor, and how each one trains and forecasts.
+# L13d: the four emulators of the reactor, and how each one trains and forecasts.
 #
 # This file is supplied: you do not change it. The four emulators form a two-by-two comparison:
 #
 #                          linear output                     nonlinear output
-#   fixed LegS memory      the CHEME 5800 L15d model         a feedforward network reads the LegS state
+#   fixed LegS memory      a ridge readout of a LegS memory  a feedforward network reads the LegS state
 #   learned memory         a learned diagonal S4 model       deep S4: stacked layers with a GELU between them
 #
-# Every emulator reads the five control inputs of a run (the feed policy and the pump record) and
-# forecasts all seven scaled states for hours 1 to 336. The file Runs.jl supplies the runs.
+# Every emulator reads the five inputs of the batch record (the monomer feed rate, the temperature
+# the operator asked for, the temperature of the room, the fouling of the wall, and the impurity of
+# the monomer) and forecasts the three scaled temperatures the plant records for steps 1 to 1200.
+# The file Runs.jl supplies the batches.
 module L13dEmulators
 
 using VLDataScienceMachineLearningPackage # the course package: the LegS model and the S4 models
-using ..L13dRuns # the runs, their inputs and targets, and the score (Runs.jl, included first)
+using ..L13dRuns # the batches, their inputs and targets, and the score (Runs.jl, included first)
 using LinearAlgebra # the ridge regression of the readouts
 using Statistics # mean
 using Random # AbstractRNG
@@ -27,12 +29,12 @@ export train!, save_model, load_model!, parameter_count;
 """
     fit_fixed_linear(data::NamedTuple; h::Int = 8, δ::Float64 = 1e-4) -> MyMimoLegSHippoModel
 
-Fit the CHEME 5800 L15d model to the training runs: a LegS memory of order `h` for each of the five
+Fit the fixed-memory model to the training batches: a LegS memory of order `h` for each of the five
 inputs, whose matrices stay fixed, and a linear readout `C` fit by ridge regression from the memory
-states to the measured targets of every hour.
+states to the measured targets of every step.
 
 ### Arguments
-- `data::NamedTuple`: the runs, from the `load_runs(...)` function.
+- `data::NamedTuple`: the batches, from the `load_runs(...)` function.
 - `h::Int`: the LegS order of each input, the number of memory states it keeps.
 - `δ::Float64`: the ridge regularization parameter.
 
@@ -41,14 +43,14 @@ The fitted `MyMimoLegSHippoModel`, with `5 ⋅ h` memory states.
 """
 function fit_fixed_linear(data::NamedTuple; h::Int = 8, δ::Float64 = 1e-4)::MyMimoLegSHippoModel
 
-    # the LegS memory, with the bilinear discretization at a step of one hour -
-    model = build(MyMimoLegSHippoModel, (h = h, d_in = 5, d_out = 7, Δt = 1.0, discretization = :bilinear));
+    # the LegS memory, with the bilinear discretization at a step of ten seconds -
+    model = build(MyMimoLegSHippoModel, (h = h, d_in = NUMBER_OF_INPUTS, d_out = NUMBER_OF_SIGNALS, Δt = 1.0, discretization = :bilinear));
 
-    # the memory states and the measured targets of every training run, stacked by rows -
-    X = zeros(0, 5 * h); # the memory states, one row per hour
-    Y = zeros(0, 7); # the scaled measurements, one row per hour
-    for i ∈ data.train # each training run
-        U = Matrix(transpose(controls(data, i))); # one row per hour, as rollout(...) expects
+    # the memory states and the measured targets of every training batch, stacked by rows -
+    X = zeros(0, NUMBER_OF_INPUTS * h); # the memory states, one row per step
+    Y = zeros(0, NUMBER_OF_SIGNALS); # the scaled measurements, one row per step
+    for i ∈ data.train # each training batch
+        U = Matrix(transpose(controls(data, i))); # one row per step, as rollout(...) expects
         X = vcat(X, rollout(model, U));
         Y = vcat(Y, Matrix(transpose(measured_targets(data, i))));
     end
@@ -63,50 +65,50 @@ end
 """
     forecast(model::MyMimoLegSHippoModel, data::NamedTuple, i::Int) -> Matrix{Float64}
 
-Forecast run `i` with the fixed LegS memory and its linear readout, from the controls alone.
+Forecast batch `i` with the fixed LegS memory and its linear readout, from the plan alone.
 
 ### Arguments
 - `model::MyMimoLegSHippoModel`: the model, from the `fit_fixed_linear(...)` function.
-- `data::NamedTuple`: the runs.
-- `i::Int`: the run number.
+- `data::NamedTuple`: the batches.
+- `i::Int`: the batch number.
 
 ### Returns
-The scaled forecast, 7 rows × 336 columns.
+The scaled forecast, 3 rows × 1200 columns.
 """
 function forecast(model::MyMimoLegSHippoModel, data::NamedTuple, i::Int)::Matrix{Float64}
-    X = rollout(model, Matrix(transpose(controls(data, i)))); # the memory states, one row per hour
-    return Matrix(transpose(X * transpose(model.C))); # one column per hour
+    X = rollout(model, Matrix(transpose(controls(data, i)))); # the memory states, one row per step
+    return Matrix(transpose(X * transpose(model.C))); # one column per step
 end
 
 # -- THE FIXED LEGS MEMORY WITH A NONLINEAR OUTPUT ------------------------------------------------- #
 """
     MyFixedMemoryNonlinearModel
 
-The fixed LegS memory of the CHEME 5800 L15d model, read by a linear map plus a feedforward
+The fixed LegS memory, read by a linear map plus a feedforward
 network. The readout of a memory state `x` is `C x + W3 gelu(W2 gelu(W1 x + b1) + b2)`. The
 memory matrices `Ā` and `B̄` never change; training changes only the readout.
 
 ### Fields
 - `Ā::Matrix{Float32}`, `B̄::Matrix{Float32}`: the fixed LegS memory, from the `fit_fixed_linear(...)` model.
-- `C::Matrix{Float32}`: the linear part of the readout, 7 × the number of memory states.
+- `C::Matrix{Float32}`: the linear part of the readout, 3 × the number of memory states.
 - `W1`, `b1`, `W2`, `b2`, `W3`: the feedforward network, with two hidden layers of `width` units.
 """
 struct MyFixedMemoryNonlinearModel
     Ā::Matrix{Float32} # the fixed state matrix of the memory
     B̄::Matrix{Float32} # the fixed input matrix of the memory
-    C::Matrix{Float32} # the linear readout (7 × states)
+    C::Matrix{Float32} # the linear readout (3 × states)
     W1::Matrix{Float32} # the first hidden layer (width × states)
     b1::Vector{Float32}
     W2::Matrix{Float32} # the second hidden layer (width × width)
     b2::Vector{Float32}
-    W3::Matrix{Float32} # the output layer of the network (7 × width)
+    W3::Matrix{Float32} # the output layer of the network (3 × width)
 end
 Flux.@layer MyFixedMemoryNonlinearModel trainable = (C, W1, b1, W2, b2, W3)
 
 """
     build_fixed_nonlinear(fixed::MyMimoLegSHippoModel; width::Int = 64, rng::AbstractRNG) -> MyFixedMemoryNonlinearModel
 
-Start the fixed-memory model with a nonlinear output from the fitted CHEME 5800 model. The linear
+Start the fixed-memory model with a nonlinear output from the fitted linear model. The linear
 readout `C` is a copy of the ridge fit, the hidden layers start with Glorot uniform weights, and
 the output layer `W3` starts at zero, so the new model starts with the forecasts of the linear
 one, up to the rounding of the copy to Float32.
@@ -163,7 +165,7 @@ The forecasts from the memory states: `C x + W3 gelu(W2 gelu(W1 x + b1) + b2)` a
 - `X::AbstractArray{Float32,3}`: the memory states, size `(states, L, batch)`.
 
 ### Returns
-The scaled forecasts, size `(7, L, batch)`.
+The scaled forecasts, size `(3, L, batch)`.
 """
 function readout(model::MyFixedMemoryNonlinearModel, X::AbstractArray{Float32,3})::Array{Float32,3}
     (states, L, batch) = size(X);
@@ -177,16 +179,16 @@ end
 """
     MyLearnedLinearModel
 
-A learned diagonal state space memory with a linear output: the CHEME 5800 model with `A`, `B`,
+A learned diagonal state space memory with a linear output: the fixed-memory model with `A`, `B`,
 and the step `Δ` learned. Each of the five inputs drives its own diagonal memory of `modes`
-complex modes. The output at each hour is `W [Re x; Im x] + D u + b`, a linear map of every
+complex modes. The output at each step is `W [Re x; Im x] + D u + b`, a linear map of every
 memory state and of the input.
 
 ### Fields
 - `memory::MyDiagonalStateSpaceLayer{Float32}`: the memory, with 5 channels; its `Cr`, `Ci`, and `D` fields are not used.
-- `W::Matrix{Float32}`: the readout of the memory states, 7 × `2 ⋅ modes ⋅ 5`.
-- `D::Matrix{Float32}`: the readout of the inputs, 7 × 5.
-- `b::Vector{Float32}`: the bias, 7 entries.
+- `W::Matrix{Float32}`: the readout of the memory states, 3 × `2 ⋅ modes ⋅ 5`.
+- `D::Matrix{Float32}`: the readout of the inputs, 3 × 5.
+- `b::Vector{Float32}`: the bias, 3 entries.
 """
 struct MyLearnedLinearModel
     memory::MyDiagonalStateSpaceLayer{Float32} # one diagonal memory per input
@@ -239,12 +241,12 @@ end
     build_learned_linear(data::NamedTuple; modes::Int = 4, rng::AbstractRNG) -> MyLearnedLinearModel
 
 Start the learned-memory model with a linear output. The memory starts at the normal part of the
-LegS matrix, with steps between `0.01` and `1` hour. The readout starts at the ridge regression
+LegS matrix, with steps between `0.01` and `1` step. The readout starts at the ridge regression
 fit (`δ = 1e-4`) of the measured targets on the starting memory states and the inputs of the
-training runs, so that training starts from the best linear readout of the starting memory.
+training batches, so that training starts from the best linear readout of the starting memory.
 
 ### Arguments
-- `data::NamedTuple`: the runs.
+- `data::NamedTuple`: the batches.
 - `modes::Int`: the number of complex modes of each input.
 - `rng::AbstractRNG`: the random number generator, for example `Xoshiro(1)`.
 
@@ -254,15 +256,16 @@ A `MyLearnedLinearModel`.
 function build_learned_linear(data::NamedTuple; modes::Int = 4, rng::AbstractRNG)::MyLearnedLinearModel
 
     # the memory, and a readout of zeros for now -
-    memory = build(MyDiagonalStateSpaceLayer, (channels = 5, modes = modes, Δ_min = 0.01, Δ_max = 1.0, rng = rng, precision = Float32));
-    model = MyLearnedLinearModel(memory, zeros(Float32, 7, 2 * modes * 5), zeros(Float32, 7, 5), zeros(Float32, 7));
+    memory = build(MyDiagonalStateSpaceLayer, (channels = NUMBER_OF_INPUTS, modes = modes, Δ_min = 0.01, Δ_max = 1.0, rng = rng, precision = Float32));
+    model = MyLearnedLinearModel(memory, zeros(Float32, NUMBER_OF_SIGNALS, 2 * modes * NUMBER_OF_INPUTS),
+        zeros(Float32, NUMBER_OF_SIGNALS, NUMBER_OF_INPUTS), zeros(Float32, NUMBER_OF_SIGNALS));
 
-    # the starting memory states and the inputs of the training runs, one row per hour -
+    # the starting memory states and the inputs of the training batches, one row per step -
     (U, Y) = training_arrays(data);
     (inputs, L, batch) = size(U);
     features = learned_memory_features(model, repeat_inputs(U, modes)); # (2 ⋅ modes ⋅ 5, L ⋅ batch)
     Z = Float64.(hcat(transpose(features), transpose(reshape(U, inputs, L * batch)), ones(L * batch)));
-    targets = Float64.(transpose(reshape(Y, 7, L * batch)));
+    targets = Float64.(transpose(reshape(Y, NUMBER_OF_SIGNALS, L * batch)));
 
     # the ridge regression of W, D, and b together -
     Θ = (transpose(Z) * Z + 1e-4 * I) \ (transpose(Z) * targets);
@@ -281,7 +284,7 @@ end
 
 Start the deep S4 model of the lab: `layers` diagonal state space layers of `width` channels, each
 with `modes` complex modes, stacked with a GELU between them. The steps start between `0.01` and
-`1` hour. The model reads the 5 inputs and forecasts the 7 states.
+one step. The model reads the five inputs and forecasts the three temperatures.
 
 ### Arguments
 - `width::Int`: the number of channels of each layer.
@@ -293,7 +296,7 @@ with `modes` complex modes, stacked with a GELU between them. The steps start be
 A `MyDeepStateSpaceModel{Float32}`.
 """
 function build_deep(; width::Int = 32, modes::Int = 8, layers::Int = 2, rng::AbstractRNG)::MyDeepStateSpaceModel{Float32}
-    return build(MyDeepStateSpaceModel, (inputs = 5, outputs = 7, width = width, modes = modes, layers = layers,
+    return build(MyDeepStateSpaceModel, (inputs = NUMBER_OF_INPUTS, outputs = NUMBER_OF_SIGNALS, width = width, modes = modes, layers = layers,
         Δ_min = 0.01, Δ_max = 1.0, rng = rng, precision = Float32));
 end
 
@@ -301,28 +304,28 @@ end
 """
     forecast(model, data::NamedTuple, i::Int) -> Matrix{Float32}
 
-Forecast run `i` from its controls alone, with one of the three trained emulators.
+Forecast batch `i` from its plan alone, with one of the three trained emulators.
 
 ### Arguments
 - `model`: a `MyFixedMemoryNonlinearModel`, a `MyLearnedLinearModel`, or a `MyDeepStateSpaceModel{Float32}`.
-- `data::NamedTuple`: the runs.
-- `i::Int`: the run number.
+- `data::NamedTuple`: the batches.
+- `i::Int`: the batch number.
 
 ### Returns
-The scaled forecast, 7 rows × 336 columns.
+The scaled forecast, 3 rows × 1200 columns.
 """
 function forecast(model::MyFixedMemoryNonlinearModel, data::NamedTuple, i::Int)::Matrix{Float32}
-    U = reshape(Float32.(controls(data, i)), 5, :, 1); # one sequence
+    U = reshape(Float32.(controls(data, i)), NUMBER_OF_INPUTS, :, 1); # one sequence
     return readout(model, memory_states(model, U))[:, :, 1];
 end
 
 function forecast(model::MyLearnedLinearModel, data::NamedTuple, i::Int)::Matrix{Float32}
-    U = reshape(Float32.(controls(data, i)), 5, :, 1); # one sequence
+    U = reshape(Float32.(controls(data, i)), NUMBER_OF_INPUTS, :, 1); # one sequence
     return predict(model, (repeat_inputs(U, size(model.memory.a, 1)), U))[:, :, 1];
 end
 
 function forecast(model::MyDeepStateSpaceModel{Float32}, data::NamedTuple, i::Int)::Matrix{Float32}
-    U = reshape(Float32.(controls(data, i)), 5, :, 1); # one sequence
+    U = reshape(Float32.(controls(data, i)), NUMBER_OF_INPUTS, :, 1); # one sequence
     return model(U)[:, :, 1];
 end
 
@@ -330,21 +333,21 @@ end
 """
     training_arrays(data::NamedTuple) -> Tuple{Array{Float32,3}, Array{Float32,3}}
 
-The controls and the measured targets of the 40 training runs, as Float32 batches.
+The inputs and the measured targets of the 48 training batches, as Float32 arrays.
 
 ### Arguments
-- `data::NamedTuple`: the runs.
+- `data::NamedTuple`: the batches.
 
 ### Returns
-The tuple `(U, Y)`: the inputs, size `(5, 336, 40)`, and the scaled measurements, size `(7, 336, 40)`.
+The tuple `(U, Y)`: the inputs, size `(5, 1200, 48)`, and the scaled measurements, size `(3, 1200, 48)`.
 """
 function training_arrays(data::NamedTuple)::Tuple{Array{Float32,3}, Array{Float32,3}}
-    batch = length(data.train); # one sequence per training run
-    U = zeros(Float32, 5, length(data.pumps[1]), batch); # the inputs, filled below
-    Y = zeros(Float32, 7, length(data.pumps[1]), batch); # the targets, filled below
-    for (b, i) ∈ enumerate(data.train) # each training run
+    batch = length(data.train); # one sequence per training batch
+    U = zeros(Float32, NUMBER_OF_INPUTS, RUN_STEPS, batch); # the inputs, filled below
+    Y = zeros(Float32, NUMBER_OF_SIGNALS, RUN_STEPS, batch); # the targets, filled below
+    for (b, i) ∈ enumerate(data.train) # each training batch
         U[:, :, b] = Float32.(controls(data, i)); # its five inputs
-        Y[:, :, b] = Float32.(measured_targets(data, i)); # its seven scaled measurements
+        Y[:, :, b] = Float32.(measured_targets(data, i)); # its three scaled measurements
     end
     return (U, Y);
 end
@@ -358,7 +361,7 @@ inputs themselves for the deep S4 model.
 
 ### Arguments
 - `model`: the emulator.
-- `U::Array{Float32,3}`: the inputs of the training runs, size `(5, 336, 40)`.
+- `U::Array{Float32,3}`: the inputs of the training batches, size `(3, 200, 48)`.
 
 ### Returns
 The inputs that the `predict(...)` function of that emulator reads.
@@ -385,7 +388,7 @@ The scaled forecasts of an emulator from the inputs that the `training_inputs(..
 - `inputs`: the inputs from the `training_inputs(...)` function.
 
 ### Returns
-The scaled forecasts, size `(7, L, batch)`.
+The scaled forecasts, size `(3, L, batch)`.
 """
 function predict(model::MyFixedMemoryNonlinearModel, inputs)
     return readout(model, inputs); # the inputs are the fixed memory states
@@ -406,12 +409,12 @@ end
     emulator_loss(model, inputs, Y::Array{Float32,3}) -> Float32
 
 The mean squared error between the forecasts of an emulator and the scaled measurements, over
-every state, hour, and training run.
+every signal, minute, and training batch.
 
 ### Arguments
 - `model`: the emulator.
 - `inputs`: the inputs from the `training_inputs(...)` function.
-- `Y::Array{Float32,3}`: the scaled measurements of the training runs, size `(7, 336, 40)`.
+- `Y::Array{Float32,3}`: the scaled measurements of the training batches, size `(3, 1200, 48)`.
 
 ### Returns
 The loss.
@@ -423,13 +426,13 @@ end
 """
     train!(model, data::NamedTuple; iterations::Int, η::Float64) -> Vector{Float32}
 
-Train an emulator with full-batch Adam on the 40 training runs. Each iteration computes the loss
-on every training run and changes every trainable parameter once. The function converts the data
+Train an emulator with full-batch Adam on the 48 training batches. Each iteration computes the loss
+on every training batch and changes every trainable parameter once. The function converts the data
 to Float32 once, before the first iteration.
 
 ### Arguments
 - `model`: a `MyFixedMemoryNonlinearModel`, a `MyLearnedLinearModel`, or a `MyDeepStateSpaceModel{Float32}`; the function changes its parameters.
-- `data::NamedTuple`: the runs.
+- `data::NamedTuple`: the batches.
 - `iterations::Int`: the number of Adam steps.
 - `η::Float64`: the learning rate of Adam.
 

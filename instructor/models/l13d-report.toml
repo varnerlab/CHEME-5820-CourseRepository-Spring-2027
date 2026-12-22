@@ -1,33 +1,37 @@
 [deep_s4]
-final_titer_error = 0.01862719998048776
 iterations = 1000
 learning_rate = 0.002
-parameters = 5735
-seconds = 68.2
-whole_run_error = 0.01963565779725015
+parameters = 5603
+peak_deviation_error = 0.9499998422728027
+seconds = 213.8
+temperature_error = 0.42687088521260286
+whole_run_error = 0.021501852560849476
 
 [fixed_linear]
-final_titer_error = 0.5922053192056763
 iterations = 0
-parameters = 280
+parameters = 120
+peak_deviation_error = 1.068839454729968
 seconds = 0.0
-whole_run_error = 0.2264728197617479
+temperature_error = 0.29277161302996396
+whole_run_error = 0.049646246025774554
 
 [fixed_nonlinear]
-final_titer_error = 0.5321821523287594
 iterations = 1500
 learning_rate = 0.001
-parameters = 7512
-seconds = 43.8
-whole_run_error = 0.17947689867097646
+parameters = 7096
+peak_deviation_error = 0.7265485639228993
+seconds = 57.7
+temperature_error = 0.27229526165065826
+whole_run_error = 0.0517208644826998
 
 [learned_linear]
-final_titer_error = 0.13578336978141387
 iterations = 1500
 learning_rate = 0.002
-parameters = 407
-seconds = 35.4
-whole_run_error = 0.049727757182235176
+parameters = 223
+peak_deviation_error = 0.9399131938254849
+seconds = 151.8
+temperature_error = 0.2619969315873673
+whole_run_error = 0.03527670572277874
 
 [settings]
 blas_threads = 4
