@@ -1,0 +1,90 @@
+% L2a figure: why spectral clustering uses the normalized Laplacian.
+%
+% Two groups of three points are joined by an edge of weight 0.3, and a lone point is joined to one
+% group by an edge of weight 0.1. The edges inside the groups have weight 0.9. With L, spectral
+% clustering for K = 2 puts the lone point in a cluster by itself. In the normalized Laplacian, each
+% weight is divided by the square roots of the two degrees. The edge between the groups is then the
+% weakest edge, and the two clusters follow the groups. Line widths show the weights.
+%
+% The palette and build follow the CHEME 5800 LegS model figure. The notebook SVG carries a dark
+% palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{bluefill}{HTML}{D9EEFF}
+
+\tikzset{
+  title/.style={text=vnink, font=\normalsize\bfseries, anchor=base},
+  sig/.style={text=vnink, font=\normalsize, anchor=base},
+  weight/.style={text=vnink, font=\normalsize},
+}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{scope}[shift={(0, 0)}]
+  \filldraw[gdblue, line width=1.12cm, line cap=round, line join=round] (0, 0.95) -- (0, -0.95) -- (1.45, 0) -- cycle;
+  \draw[gdblue, line width=1.12cm, line cap=round, line join=round] (1.45, 0) -- (3.25, 0);
+  \filldraw[gdblue, line width=1.12cm, line cap=round, line join=round] (3.25, 0) -- (4.7, 0.95) -- (4.7, -0.95) -- cycle;
+  \filldraw[bluefill, line width=1.02cm, line cap=round, line join=round] (0, 0.95) -- (0, -0.95) -- (1.45, 0) -- cycle;
+  \draw[bluefill, line width=1.02cm, line cap=round, line join=round] (1.45, 0) -- (3.25, 0);
+  \filldraw[bluefill, line width=1.02cm, line cap=round, line join=round] (3.25, 0) -- (4.7, 0.95) -- (4.7, -0.95) -- cycle;
+  \fill[evred] (6.6, -0.95) circle (0.56);
+  \fill[redfill] (6.6, -0.95) circle (0.51);
+  \draw[vnink, line width=3.20pt] (0, 0.95) -- (0, -0.95);
+  \draw[vnink, line width=3.20pt] (0, 0.95) -- (1.45, 0);
+  \draw[vnink, line width=3.20pt] (0, -0.95) -- (1.45, 0);
+  \draw[vnink, line width=3.20pt] (3.25, 0) -- (4.7, 0.95);
+  \draw[vnink, line width=3.20pt] (3.25, 0) -- (4.7, -0.95);
+  \draw[vnink, line width=3.20pt] (4.7, 0.95) -- (4.7, -0.95);
+  \draw[vnink, line width=1.53pt] (1.45, 0) -- (3.25, 0);
+  \draw[vnink, line width=0.78pt] (4.7, -0.95) -- (6.6, -0.95);
+  \fill[vnink] (0, 0.95) circle (0.15);
+  \fill[vnink] (0, -0.95) circle (0.15);
+  \fill[vnink] (1.45, 0) circle (0.15);
+  \fill[vnink] (3.25, 0) circle (0.15);
+  \fill[vnink] (4.7, 0.95) circle (0.15);
+  \fill[vnink] (4.7, -0.95) circle (0.15);
+  \fill[vnink] (6.6, -0.95) circle (0.15);
+  \node[weight] at (2.35, 0.27) {$0.3$};
+  \node[weight] at (5.72, -0.68) {$0.1$};
+  \node[title] at (3.3, 2.4) {clusters from $\mathbf{L}$};
+  \node[sig] at (3.3, 1.92) {edge weights};
+\end{scope}
+\begin{scope}[shift={(8.6, 0)}]
+  \filldraw[gdblue, line width=1.12cm, line cap=round, line join=round] (0, 0.95) -- (0, -0.95) -- (1.45, 0) -- cycle;
+  \filldraw[bluefill, line width=1.02cm, line cap=round, line join=round] (0, 0.95) -- (0, -0.95) -- (1.45, 0) -- cycle;
+  \filldraw[evred, line width=1.12cm, line cap=round, line join=round] (3.25, 0) -- (4.7, 0.95) -- (4.7, -0.95) -- cycle;
+  \draw[evred, line width=1.12cm, line cap=round, line join=round] (4.7, -0.95) -- (6.6, -0.95);
+  \filldraw[redfill, line width=1.02cm, line cap=round, line join=round] (3.25, 0) -- (4.7, 0.95) -- (4.7, -0.95) -- cycle;
+  \draw[redfill, line width=1.02cm, line cap=round, line join=round] (4.7, -0.95) -- (6.6, -0.95);
+  \draw[vnink, line width=3.20pt] (0, 0.95) -- (0, -0.95);
+  \draw[vnink, line width=3.55pt] (0, 0.95) -- (1.45, 0);
+  \draw[vnink, line width=3.55pt] (0, -0.95) -- (1.45, 0);
+  \draw[vnink, line width=3.55pt] (3.25, 0) -- (4.7, 0.95);
+  \draw[vnink, line width=3.46pt] (3.25, 0) -- (4.7, -0.95);
+  \draw[vnink, line width=3.71pt] (4.7, 0.95) -- (4.7, -0.95);
+  \draw[vnink, line width=1.37pt] (1.45, 0) -- (3.25, 0);
+  \draw[vnink, line width=1.96pt] (4.7, -0.95) -- (6.6, -0.95);
+  \fill[vnink] (0, 0.95) circle (0.15);
+  \fill[vnink] (0, -0.95) circle (0.15);
+  \fill[vnink] (1.45, 0) circle (0.15);
+  \fill[vnink] (3.25, 0) circle (0.15);
+  \fill[vnink] (4.7, 0.95) circle (0.15);
+  \fill[vnink] (4.7, -0.95) circle (0.15);
+  \fill[vnink] (6.6, -0.95) circle (0.15);
+  \node[weight] at (2.35, 0.27) {$0.14$};
+  \node[weight] at (5.72, -0.68) {$0.23$};
+  \node[title] at (3.3, 2.4) {clusters from $\mathbf{L}_{\text{sym}}$};
+  \node[sig] at (3.3, 1.92) {scaled edge weights};
+\end{scope}
+\end{tikzpicture}
+\end{document}

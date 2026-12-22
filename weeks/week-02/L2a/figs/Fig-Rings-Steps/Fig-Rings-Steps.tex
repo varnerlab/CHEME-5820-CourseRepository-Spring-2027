@@ -1,0 +1,336 @@
+% L2a figure: from data points, to a graph of neighbors, to the spectral embedding.
+%
+% The points and the embedding are computed: the graph joins each point to its 4 nearest neighbors,
+% no edge joins the rings, and the rows of the scaled eigenvectors are (1, 0) for every point of the
+% inner ring and (0, 1) for every point of the outer ring.
+%
+% The palette and build follow the CHEME 5800 LegS model figure. The notebook SVG carries a dark
+% palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{bluefill}{HTML}{D9EEFF}
+
+\tikzset{
+  title/.style={text=vnink, font=\normalsize\bfseries, anchor=base},
+  sig/.style={text=vnink, font=\normalsize},
+  axis/.style={draw=gdgray, line width=1.0pt, -{Stealth[length=2.4mm, width=2.0mm]}},
+  step arrow/.style={draw=vnink, line width=1.8pt, -{Stealth[length=3.4mm, width=3.0mm]}},
+}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{scope}[shift={(0, 0)}]
+  \fill[gdgray] (0.716, -0.019) circle (0.075);
+  \fill[gdgray] (0.584, 0.144) circle (0.075);
+  \fill[gdgray] (0.561, 0.321) circle (0.075);
+  \fill[gdgray] (0.454, 0.504) circle (0.075);
+  \fill[gdgray] (0.287, 0.570) circle (0.075);
+  \fill[gdgray] (0.099, 0.536) circle (0.075);
+  \fill[gdgray] (-0.079, 0.760) circle (0.075);
+  \fill[gdgray] (-0.247, 0.577) circle (0.075);
+  \fill[gdgray] (-0.432, 0.550) circle (0.075);
+  \fill[gdgray] (-0.603, 0.371) circle (0.075);
+  \fill[gdgray] (-0.581, 0.189) circle (0.075);
+  \fill[gdgray] (-0.700, 0.042) circle (0.075);
+  \fill[gdgray] (-0.579, -0.210) circle (0.075);
+  \fill[gdgray] (-0.506, -0.372) circle (0.075);
+  \fill[gdgray] (-0.401, -0.480) circle (0.075);
+  \fill[gdgray] (-0.214, -0.584) circle (0.075);
+  \fill[gdgray] (-0.068, -0.835) circle (0.075);
+  \fill[gdgray] (0.050, -0.712) circle (0.075);
+  \fill[gdgray] (0.237, -0.614) circle (0.075);
+  \fill[gdgray] (0.449, -0.425) circle (0.075);
+  \fill[gdgray] (0.539, -0.373) circle (0.075);
+  \fill[gdgray] (0.574, -0.168) circle (0.075);
+  \fill[gdgray] (2.050, 0.043) circle (0.075);
+  \fill[gdgray] (2.054, 0.285) circle (0.075);
+  \fill[gdgray] (2.026, 0.529) circle (0.075);
+  \fill[gdgray] (1.771, 0.756) circle (0.075);
+  \fill[gdgray] (1.711, 0.940) circle (0.075);
+  \fill[gdgray] (1.686, 1.190) circle (0.075);
+  \fill[gdgray] (1.434, 1.411) circle (0.075);
+  \fill[gdgray] (1.204, 1.628) circle (0.075);
+  \fill[gdgray] (1.030, 1.647) circle (0.075);
+  \fill[gdgray] (0.710, 1.910) circle (0.075);
+  \fill[gdgray] (0.563, 1.801) circle (0.075);
+  \fill[gdgray] (0.307, 1.999) circle (0.075);
+  \fill[gdgray] (0.033, 1.988) circle (0.075);
+  \fill[gdgray] (-0.236, 1.969) circle (0.075);
+  \fill[gdgray] (-0.459, 1.853) circle (0.075);
+  \fill[gdgray] (-0.745, 1.812) circle (0.075);
+  \fill[gdgray] (-1.078, 1.744) circle (0.075);
+  \fill[gdgray] (-1.286, 1.483) circle (0.075);
+  \fill[gdgray] (-1.373, 1.423) circle (0.075);
+  \fill[gdgray] (-1.600, 1.197) circle (0.075);
+  \fill[gdgray] (-1.723, 1.049) circle (0.075);
+  \fill[gdgray] (-1.841, 0.811) circle (0.075);
+  \fill[gdgray] (-1.889, 0.565) circle (0.075);
+  \fill[gdgray] (-1.941, 0.208) circle (0.075);
+  \fill[gdgray] (-1.944, 0.033) circle (0.075);
+  \fill[gdgray] (-2.089, -0.192) circle (0.075);
+  \fill[gdgray] (-1.887, -0.509) circle (0.075);
+  \fill[gdgray] (-1.822, -0.725) circle (0.075);
+  \fill[gdgray] (-1.699, -1.033) circle (0.075);
+  \fill[gdgray] (-1.506, -1.247) circle (0.075);
+  \fill[gdgray] (-1.452, -1.414) circle (0.075);
+  \fill[gdgray] (-1.194, -1.545) circle (0.075);
+  \fill[gdgray] (-1.003, -1.724) circle (0.075);
+  \fill[gdgray] (-0.684, -1.821) circle (0.075);
+  \fill[gdgray] (-0.539, -2.021) circle (0.075);
+  \fill[gdgray] (-0.203, -1.875) circle (0.075);
+  \fill[gdgray] (0.041, -1.932) circle (0.075);
+  \fill[gdgray] (0.259, -1.975) circle (0.075);
+  \fill[gdgray] (0.451, -1.976) circle (0.075);
+  \fill[gdgray] (0.808, -1.802) circle (0.075);
+  \fill[gdgray] (1.125, -1.675) circle (0.075);
+  \fill[gdgray] (1.197, -1.619) circle (0.075);
+  \fill[gdgray] (1.390, -1.491) circle (0.075);
+  \fill[gdgray] (1.635, -1.126) circle (0.075);
+  \fill[gdgray] (1.732, -0.960) circle (0.075);
+  \fill[gdgray] (1.927, -0.715) circle (0.075);
+  \fill[gdgray] (1.881, -0.482) circle (0.075);
+  \fill[gdgray] (1.909, -0.233) circle (0.075);
+  \node[title] at (0, 3.1) {data points};
+  \node[sig] at (0, 2.62) {two rings};
+\end{scope}
+\draw[step arrow] (2.35, 0) -- (3.25, 0);
+\begin{scope}[shift={(5.6, 0)}]
+  \draw[gdblue, line width=0.8pt] (0.716, -0.019) -- (0.584, 0.144);
+  \draw[gdblue, line width=0.8pt] (0.716, -0.019) -- (0.561, 0.321);
+  \draw[gdblue, line width=0.8pt] (0.716, -0.019) -- (0.449, -0.425);
+  \draw[gdblue, line width=0.8pt] (0.716, -0.019) -- (0.539, -0.373);
+  \draw[gdblue, line width=0.8pt] (0.716, -0.019) -- (0.574, -0.168);
+  \draw[gdblue, line width=0.8pt] (0.584, 0.144) -- (0.561, 0.321);
+  \draw[gdblue, line width=0.8pt] (0.584, 0.144) -- (0.454, 0.504);
+  \draw[gdblue, line width=0.8pt] (0.584, 0.144) -- (0.574, -0.168);
+  \draw[gdblue, line width=0.8pt] (0.561, 0.321) -- (0.454, 0.504);
+  \draw[gdblue, line width=0.8pt] (0.561, 0.321) -- (0.287, 0.570);
+  \draw[gdblue, line width=0.8pt] (0.454, 0.504) -- (0.287, 0.570);
+  \draw[gdblue, line width=0.8pt] (0.454, 0.504) -- (0.099, 0.536);
+  \draw[gdblue, line width=0.8pt] (0.287, 0.570) -- (0.099, 0.536);
+  \draw[gdblue, line width=0.8pt] (0.287, 0.570) -- (-0.079, 0.760);
+  \draw[gdblue, line width=0.8pt] (0.099, 0.536) -- (-0.079, 0.760);
+  \draw[gdblue, line width=0.8pt] (0.099, 0.536) -- (-0.247, 0.577);
+  \draw[gdblue, line width=0.8pt] (-0.079, 0.760) -- (-0.247, 0.577);
+  \draw[gdblue, line width=0.8pt] (-0.079, 0.760) -- (-0.432, 0.550);
+  \draw[gdblue, line width=0.8pt] (-0.247, 0.577) -- (-0.432, 0.550);
+  \draw[gdblue, line width=0.8pt] (-0.247, 0.577) -- (-0.603, 0.371);
+  \draw[gdblue, line width=0.8pt] (-0.432, 0.550) -- (-0.603, 0.371);
+  \draw[gdblue, line width=0.8pt] (-0.432, 0.550) -- (-0.581, 0.189);
+  \draw[gdblue, line width=0.8pt] (-0.603, 0.371) -- (-0.581, 0.189);
+  \draw[gdblue, line width=0.8pt] (-0.603, 0.371) -- (-0.700, 0.042);
+  \draw[gdblue, line width=0.8pt] (-0.581, 0.189) -- (-0.700, 0.042);
+  \draw[gdblue, line width=0.8pt] (-0.581, 0.189) -- (-0.579, -0.210);
+  \draw[gdblue, line width=0.8pt] (-0.700, 0.042) -- (-0.579, -0.210);
+  \draw[gdblue, line width=0.8pt] (-0.700, 0.042) -- (-0.506, -0.372);
+  \draw[gdblue, line width=0.8pt] (-0.579, -0.210) -- (-0.506, -0.372);
+  \draw[gdblue, line width=0.8pt] (-0.579, -0.210) -- (-0.401, -0.480);
+  \draw[gdblue, line width=0.8pt] (-0.506, -0.372) -- (-0.401, -0.480);
+  \draw[gdblue, line width=0.8pt] (-0.506, -0.372) -- (-0.214, -0.584);
+  \draw[gdblue, line width=0.8pt] (-0.401, -0.480) -- (-0.214, -0.584);
+  \draw[gdblue, line width=0.8pt] (-0.401, -0.480) -- (-0.068, -0.835);
+  \draw[gdblue, line width=0.8pt] (-0.214, -0.584) -- (-0.068, -0.835);
+  \draw[gdblue, line width=0.8pt] (-0.214, -0.584) -- (0.050, -0.712);
+  \draw[gdblue, line width=0.8pt] (-0.068, -0.835) -- (0.050, -0.712);
+  \draw[gdblue, line width=0.8pt] (-0.068, -0.835) -- (0.237, -0.614);
+  \draw[gdblue, line width=0.8pt] (0.050, -0.712) -- (0.237, -0.614);
+  \draw[gdblue, line width=0.8pt] (0.050, -0.712) -- (0.449, -0.425);
+  \draw[gdblue, line width=0.8pt] (0.237, -0.614) -- (0.449, -0.425);
+  \draw[gdblue, line width=0.8pt] (0.237, -0.614) -- (0.539, -0.373);
+  \draw[gdblue, line width=0.8pt] (0.449, -0.425) -- (0.539, -0.373);
+  \draw[gdblue, line width=0.8pt] (0.449, -0.425) -- (0.574, -0.168);
+  \draw[gdblue, line width=0.8pt] (0.539, -0.373) -- (0.574, -0.168);
+  \draw[evred, line width=0.8pt] (2.050, 0.043) -- (2.054, 0.285);
+  \draw[evred, line width=0.8pt] (2.050, 0.043) -- (2.026, 0.529);
+  \draw[evred, line width=0.8pt] (2.050, 0.043) -- (1.881, -0.482);
+  \draw[evred, line width=0.8pt] (2.050, 0.043) -- (1.909, -0.233);
+  \draw[evred, line width=0.8pt] (2.054, 0.285) -- (2.026, 0.529);
+  \draw[evred, line width=0.8pt] (2.054, 0.285) -- (1.771, 0.756);
+  \draw[evred, line width=0.8pt] (2.054, 0.285) -- (1.909, -0.233);
+  \draw[evred, line width=0.8pt] (2.026, 0.529) -- (1.771, 0.756);
+  \draw[evred, line width=0.8pt] (2.026, 0.529) -- (1.711, 0.940);
+  \draw[evred, line width=0.8pt] (1.771, 0.756) -- (1.711, 0.940);
+  \draw[evred, line width=0.8pt] (1.771, 0.756) -- (1.686, 1.190);
+  \draw[evred, line width=0.8pt] (1.711, 0.940) -- (1.686, 1.190);
+  \draw[evred, line width=0.8pt] (1.711, 0.940) -- (1.434, 1.411);
+  \draw[evred, line width=0.8pt] (1.686, 1.190) -- (1.434, 1.411);
+  \draw[evred, line width=0.8pt] (1.686, 1.190) -- (1.204, 1.628);
+  \draw[evred, line width=0.8pt] (1.434, 1.411) -- (1.204, 1.628);
+  \draw[evred, line width=0.8pt] (1.434, 1.411) -- (1.030, 1.647);
+  \draw[evred, line width=0.8pt] (1.204, 1.628) -- (1.030, 1.647);
+  \draw[evred, line width=0.8pt] (1.204, 1.628) -- (0.710, 1.910);
+  \draw[evred, line width=0.8pt] (1.030, 1.647) -- (0.710, 1.910);
+  \draw[evred, line width=0.8pt] (1.030, 1.647) -- (0.563, 1.801);
+  \draw[evred, line width=0.8pt] (0.710, 1.910) -- (0.563, 1.801);
+  \draw[evred, line width=0.8pt] (0.710, 1.910) -- (0.307, 1.999);
+  \draw[evred, line width=0.8pt] (0.563, 1.801) -- (0.307, 1.999);
+  \draw[evred, line width=0.8pt] (0.563, 1.801) -- (0.033, 1.988);
+  \draw[evred, line width=0.8pt] (0.307, 1.999) -- (0.033, 1.988);
+  \draw[evred, line width=0.8pt] (0.307, 1.999) -- (-0.236, 1.969);
+  \draw[evred, line width=0.8pt] (0.033, 1.988) -- (-0.236, 1.969);
+  \draw[evred, line width=0.8pt] (0.033, 1.988) -- (-0.459, 1.853);
+  \draw[evred, line width=0.8pt] (-0.236, 1.969) -- (-0.459, 1.853);
+  \draw[evred, line width=0.8pt] (-0.236, 1.969) -- (-0.745, 1.812);
+  \draw[evred, line width=0.8pt] (-0.459, 1.853) -- (-0.745, 1.812);
+  \draw[evred, line width=0.8pt] (-0.459, 1.853) -- (-1.078, 1.744);
+  \draw[evred, line width=0.8pt] (-0.745, 1.812) -- (-1.078, 1.744);
+  \draw[evred, line width=0.8pt] (-0.745, 1.812) -- (-1.286, 1.483);
+  \draw[evred, line width=0.8pt] (-1.078, 1.744) -- (-1.286, 1.483);
+  \draw[evred, line width=0.8pt] (-1.078, 1.744) -- (-1.373, 1.423);
+  \draw[evred, line width=0.8pt] (-1.286, 1.483) -- (-1.373, 1.423);
+  \draw[evred, line width=0.8pt] (-1.286, 1.483) -- (-1.600, 1.197);
+  \draw[evred, line width=0.8pt] (-1.286, 1.483) -- (-1.723, 1.049);
+  \draw[evred, line width=0.8pt] (-1.373, 1.423) -- (-1.600, 1.197);
+  \draw[evred, line width=0.8pt] (-1.373, 1.423) -- (-1.723, 1.049);
+  \draw[evred, line width=0.8pt] (-1.600, 1.197) -- (-1.723, 1.049);
+  \draw[evred, line width=0.8pt] (-1.600, 1.197) -- (-1.841, 0.811);
+  \draw[evred, line width=0.8pt] (-1.723, 1.049) -- (-1.841, 0.811);
+  \draw[evred, line width=0.8pt] (-1.723, 1.049) -- (-1.889, 0.565);
+  \draw[evred, line width=0.8pt] (-1.841, 0.811) -- (-1.889, 0.565);
+  \draw[evred, line width=0.8pt] (-1.841, 0.811) -- (-1.941, 0.208);
+  \draw[evred, line width=0.8pt] (-1.889, 0.565) -- (-1.941, 0.208);
+  \draw[evred, line width=0.8pt] (-1.889, 0.565) -- (-1.944, 0.033);
+  \draw[evred, line width=0.8pt] (-1.941, 0.208) -- (-1.944, 0.033);
+  \draw[evred, line width=0.8pt] (-1.941, 0.208) -- (-2.089, -0.192);
+  \draw[evred, line width=0.8pt] (-1.944, 0.033) -- (-2.089, -0.192);
+  \draw[evred, line width=0.8pt] (-1.944, 0.033) -- (-1.887, -0.509);
+  \draw[evred, line width=0.8pt] (-2.089, -0.192) -- (-1.887, -0.509);
+  \draw[evred, line width=0.8pt] (-2.089, -0.192) -- (-1.822, -0.725);
+  \draw[evred, line width=0.8pt] (-1.887, -0.509) -- (-1.822, -0.725);
+  \draw[evred, line width=0.8pt] (-1.887, -0.509) -- (-1.699, -1.033);
+  \draw[evred, line width=0.8pt] (-1.822, -0.725) -- (-1.699, -1.033);
+  \draw[evred, line width=0.8pt] (-1.822, -0.725) -- (-1.506, -1.247);
+  \draw[evred, line width=0.8pt] (-1.699, -1.033) -- (-1.506, -1.247);
+  \draw[evred, line width=0.8pt] (-1.699, -1.033) -- (-1.452, -1.414);
+  \draw[evred, line width=0.8pt] (-1.506, -1.247) -- (-1.452, -1.414);
+  \draw[evred, line width=0.8pt] (-1.506, -1.247) -- (-1.194, -1.545);
+  \draw[evred, line width=0.8pt] (-1.452, -1.414) -- (-1.194, -1.545);
+  \draw[evred, line width=0.8pt] (-1.452, -1.414) -- (-1.003, -1.724);
+  \draw[evred, line width=0.8pt] (-1.194, -1.545) -- (-1.003, -1.724);
+  \draw[evred, line width=0.8pt] (-1.194, -1.545) -- (-0.684, -1.821);
+  \draw[evred, line width=0.8pt] (-1.003, -1.724) -- (-0.684, -1.821);
+  \draw[evred, line width=0.8pt] (-1.003, -1.724) -- (-0.539, -2.021);
+  \draw[evred, line width=0.8pt] (-0.684, -1.821) -- (-0.539, -2.021);
+  \draw[evred, line width=0.8pt] (-0.684, -1.821) -- (-0.203, -1.875);
+  \draw[evred, line width=0.8pt] (-0.539, -2.021) -- (-0.203, -1.875);
+  \draw[evred, line width=0.8pt] (-0.539, -2.021) -- (0.041, -1.932);
+  \draw[evred, line width=0.8pt] (-0.203, -1.875) -- (0.041, -1.932);
+  \draw[evred, line width=0.8pt] (-0.203, -1.875) -- (0.259, -1.975);
+  \draw[evred, line width=0.8pt] (-0.203, -1.875) -- (0.451, -1.976);
+  \draw[evred, line width=0.8pt] (0.041, -1.932) -- (0.259, -1.975);
+  \draw[evred, line width=0.8pt] (0.041, -1.932) -- (0.451, -1.976);
+  \draw[evred, line width=0.8pt] (0.259, -1.975) -- (0.451, -1.976);
+  \draw[evred, line width=0.8pt] (0.259, -1.975) -- (0.808, -1.802);
+  \draw[evred, line width=0.8pt] (0.451, -1.976) -- (0.808, -1.802);
+  \draw[evred, line width=0.8pt] (0.451, -1.976) -- (1.125, -1.675);
+  \draw[evred, line width=0.8pt] (0.808, -1.802) -- (1.125, -1.675);
+  \draw[evred, line width=0.8pt] (0.808, -1.802) -- (1.197, -1.619);
+  \draw[evred, line width=0.8pt] (1.125, -1.675) -- (1.197, -1.619);
+  \draw[evred, line width=0.8pt] (1.125, -1.675) -- (1.390, -1.491);
+  \draw[evred, line width=0.8pt] (1.197, -1.619) -- (1.390, -1.491);
+  \draw[evred, line width=0.8pt] (1.197, -1.619) -- (1.635, -1.126);
+  \draw[evred, line width=0.8pt] (1.390, -1.491) -- (1.635, -1.126);
+  \draw[evred, line width=0.8pt] (1.390, -1.491) -- (1.732, -0.960);
+  \draw[evred, line width=0.8pt] (1.635, -1.126) -- (1.732, -0.960);
+  \draw[evred, line width=0.8pt] (1.635, -1.126) -- (1.927, -0.715);
+  \draw[evred, line width=0.8pt] (1.732, -0.960) -- (1.927, -0.715);
+  \draw[evred, line width=0.8pt] (1.732, -0.960) -- (1.881, -0.482);
+  \draw[evred, line width=0.8pt] (1.927, -0.715) -- (1.881, -0.482);
+  \draw[evred, line width=0.8pt] (1.927, -0.715) -- (1.909, -0.233);
+  \draw[evred, line width=0.8pt] (1.881, -0.482) -- (1.909, -0.233);
+  \fill[gdblue] (0.716, -0.019) circle (0.075);
+  \fill[gdblue] (0.584, 0.144) circle (0.075);
+  \fill[gdblue] (0.561, 0.321) circle (0.075);
+  \fill[gdblue] (0.454, 0.504) circle (0.075);
+  \fill[gdblue] (0.287, 0.570) circle (0.075);
+  \fill[gdblue] (0.099, 0.536) circle (0.075);
+  \fill[gdblue] (-0.079, 0.760) circle (0.075);
+  \fill[gdblue] (-0.247, 0.577) circle (0.075);
+  \fill[gdblue] (-0.432, 0.550) circle (0.075);
+  \fill[gdblue] (-0.603, 0.371) circle (0.075);
+  \fill[gdblue] (-0.581, 0.189) circle (0.075);
+  \fill[gdblue] (-0.700, 0.042) circle (0.075);
+  \fill[gdblue] (-0.579, -0.210) circle (0.075);
+  \fill[gdblue] (-0.506, -0.372) circle (0.075);
+  \fill[gdblue] (-0.401, -0.480) circle (0.075);
+  \fill[gdblue] (-0.214, -0.584) circle (0.075);
+  \fill[gdblue] (-0.068, -0.835) circle (0.075);
+  \fill[gdblue] (0.050, -0.712) circle (0.075);
+  \fill[gdblue] (0.237, -0.614) circle (0.075);
+  \fill[gdblue] (0.449, -0.425) circle (0.075);
+  \fill[gdblue] (0.539, -0.373) circle (0.075);
+  \fill[gdblue] (0.574, -0.168) circle (0.075);
+  \fill[evred] (2.050, 0.043) circle (0.075);
+  \fill[evred] (2.054, 0.285) circle (0.075);
+  \fill[evred] (2.026, 0.529) circle (0.075);
+  \fill[evred] (1.771, 0.756) circle (0.075);
+  \fill[evred] (1.711, 0.940) circle (0.075);
+  \fill[evred] (1.686, 1.190) circle (0.075);
+  \fill[evred] (1.434, 1.411) circle (0.075);
+  \fill[evred] (1.204, 1.628) circle (0.075);
+  \fill[evred] (1.030, 1.647) circle (0.075);
+  \fill[evred] (0.710, 1.910) circle (0.075);
+  \fill[evred] (0.563, 1.801) circle (0.075);
+  \fill[evred] (0.307, 1.999) circle (0.075);
+  \fill[evred] (0.033, 1.988) circle (0.075);
+  \fill[evred] (-0.236, 1.969) circle (0.075);
+  \fill[evred] (-0.459, 1.853) circle (0.075);
+  \fill[evred] (-0.745, 1.812) circle (0.075);
+  \fill[evred] (-1.078, 1.744) circle (0.075);
+  \fill[evred] (-1.286, 1.483) circle (0.075);
+  \fill[evred] (-1.373, 1.423) circle (0.075);
+  \fill[evred] (-1.600, 1.197) circle (0.075);
+  \fill[evred] (-1.723, 1.049) circle (0.075);
+  \fill[evred] (-1.841, 0.811) circle (0.075);
+  \fill[evred] (-1.889, 0.565) circle (0.075);
+  \fill[evred] (-1.941, 0.208) circle (0.075);
+  \fill[evred] (-1.944, 0.033) circle (0.075);
+  \fill[evred] (-2.089, -0.192) circle (0.075);
+  \fill[evred] (-1.887, -0.509) circle (0.075);
+  \fill[evred] (-1.822, -0.725) circle (0.075);
+  \fill[evred] (-1.699, -1.033) circle (0.075);
+  \fill[evred] (-1.506, -1.247) circle (0.075);
+  \fill[evred] (-1.452, -1.414) circle (0.075);
+  \fill[evred] (-1.194, -1.545) circle (0.075);
+  \fill[evred] (-1.003, -1.724) circle (0.075);
+  \fill[evred] (-0.684, -1.821) circle (0.075);
+  \fill[evred] (-0.539, -2.021) circle (0.075);
+  \fill[evred] (-0.203, -1.875) circle (0.075);
+  \fill[evred] (0.041, -1.932) circle (0.075);
+  \fill[evred] (0.259, -1.975) circle (0.075);
+  \fill[evred] (0.451, -1.976) circle (0.075);
+  \fill[evred] (0.808, -1.802) circle (0.075);
+  \fill[evred] (1.125, -1.675) circle (0.075);
+  \fill[evred] (1.197, -1.619) circle (0.075);
+  \fill[evred] (1.390, -1.491) circle (0.075);
+  \fill[evred] (1.635, -1.126) circle (0.075);
+  \fill[evred] (1.732, -0.960) circle (0.075);
+  \fill[evred] (1.927, -0.715) circle (0.075);
+  \fill[evred] (1.881, -0.482) circle (0.075);
+  \fill[evred] (1.909, -0.233) circle (0.075);
+  \node[title] at (0, 3.1) {graph of neighbors};
+  \node[sig] at (0, 2.62) {two connected components};
+\end{scope}
+\draw[step arrow] (7.95, 0) -- (8.85, 0);
+\begin{scope}[shift={(11.4, 0)}]
+  \draw[axis] (-1.6, -1.6) -- (1.9, -1.6) node[sig, anchor=north, yshift=-2pt] {$u_{1}$};
+  \draw[axis] (-1.6, -1.6) -- (-1.6, 1.9) node[sig, anchor=east, xshift=-2pt] {$u_{2}$};
+  \fill[gdblue] (1.1, -1.6) circle (0.19);
+  \fill[evred] (-1.6, 1.1) circle (0.19);
+  \node[sig, anchor=south, align=center, text=gdblue] at (1.1, -1.32) {inner ring\\(22 points)};
+  \node[sig, anchor=west, align=left, text=evred] at (-1.3, 1.1) {outer ring\\(48 points)};
+  \node[title] at (0.1, 3.1) {new coordinates};
+  \node[sig] at (0.1, 2.62) {each ring is a single point};
+\end{scope}
+\end{tikzpicture}
+\end{document}

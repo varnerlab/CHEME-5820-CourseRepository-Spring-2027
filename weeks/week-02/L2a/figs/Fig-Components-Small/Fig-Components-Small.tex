@@ -1,0 +1,69 @@
+% L2a figure: connected components of the four-vertex graph.
+%
+% On the left, a path of edges joins every pair of vertices, so the graph has one connected
+% component. On the right, the edge between vertices 1 and 3 is gone, and the graph has two.
+%
+% The palette and build follow the CHEME 5800 LegS model figure. The notebook SVG carries a dark
+% palette added by theme_svg.py; keep new colors in that script's mapping.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta, positioning, calc}
+
+\definecolor{vnink}{HTML}{202124}
+\definecolor{gdblue}{HTML}{0091FF}
+\definecolor{evred}{HTML}{D93025}
+\definecolor{gdgray}{HTML}{6D7278}
+\definecolor{redfill}{HTML}{FBE0E0}
+\definecolor{bluefill}{HTML}{D9EEFF}
+\definecolor{grayfill}{HTML}{EEF0F2}
+
+\tikzset{
+  vertex/.style={circle, draw=vnink, fill=white, line width=1.1pt, minimum size=0.80cm, text=vnink, font=\normalsize},
+  title/.style={text=vnink, font=\normalsize\bfseries, anchor=base},
+  sig/.style={text=vnink, font=\normalsize, anchor=base},
+}
+
+\begin{document}
+\begin{tikzpicture}
+\begin{scope}[shift={(0, 0)}]
+  \coordinate (c1) at (0, 0);
+  \coordinate (c2) at (-0.75, 1.75);
+  \coordinate (c3) at (2.45, 0.95);
+  \coordinate (c4) at (2.45, -1.05);
+  \draw[gdgray, line width=1.42cm, line cap=round] (c1) -- (c2);
+  \draw[gdgray, line width=1.42cm, line cap=round] (c1) -- (c3);
+  \draw[gdgray, line width=1.42cm, line cap=round] (c3) -- (c4);
+  \draw[grayfill, line width=1.32cm, line cap=round] (c1) -- (c2);
+  \draw[grayfill, line width=1.32cm, line cap=round] (c1) -- (c3);
+  \draw[grayfill, line width=1.32cm, line cap=round] (c3) -- (c4);
+  \draw[vnink, line width=3.2pt] (c1) -- (c2);
+  \draw[vnink, line width=1.8pt] (c1) -- (c3);
+  \draw[vnink, line width=2.7pt] (c3) -- (c4);
+  \node[vertex] at (c1) {1};
+  \node[vertex] at (c2) {2};
+  \node[vertex] at (c3) {3};
+  \node[vertex] at (c4) {4};
+  \node[title] at (0.85, 3.0) {one connected component};
+\end{scope}
+\begin{scope}[shift={(7.2, 0)}]
+  \coordinate (c1) at (0, 0);
+  \coordinate (c2) at (-0.75, 1.75);
+  \coordinate (c3) at (2.45, 0.95);
+  \coordinate (c4) at (2.45, -1.05);
+  \draw[gdblue, line width=1.42cm, line cap=round] (c1) -- (c2);
+  \draw[bluefill, line width=1.32cm, line cap=round] (c1) -- (c2);
+  \draw[evred, line width=1.42cm, line cap=round] (c3) -- (c4);
+  \draw[redfill, line width=1.32cm, line cap=round] (c3) -- (c4);
+  \draw[vnink, line width=3.2pt] (c1) -- (c2);
+  \draw[vnink, line width=2.7pt] (c3) -- (c4);
+  \node[vertex] at (c1) {1};
+  \node[vertex] at (c2) {2};
+  \node[vertex] at (c3) {3};
+  \node[vertex] at (c4) {4};
+  \node[title] at (0.85, 3.0) {two connected components};
+\end{scope}
+\end{tikzpicture}
+\end{document}
