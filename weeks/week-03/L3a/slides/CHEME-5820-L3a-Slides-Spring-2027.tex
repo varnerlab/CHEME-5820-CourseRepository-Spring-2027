@@ -1,0 +1,411 @@
+% L3a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figures come from ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the augmented feature vector x-hat, the class label
+% y in {1,...,K}, the parameter vectors w_j (rows of W), the scores z_j, the inverse
+% temperature beta, the probabilities p_ij, the one-hot vectors e_{y_i}, the average
+% cross-entropy loss J, the penalty R, the regularization parameter lambda, the
+% learning rate alpha, the minibatch B of size s, and the number of passes T.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L3a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-03}
+\newcommand{\lecturelink}{\repolink/L3a/CHEME-5820-L3a-Lecture-SoftmaxRegression-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L3a/CHEME-5820-L3a-Example-SoftmaxDigits-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L3a lecture: Softmax Regression.}\par
+  #1\par[/Sources]}}
+\newcommand{\xh}{\hat{\mathbf x}}
+\newcommand{\w}{\mathbf w}
+\newcommand{\W}{\mathbf W}
+\newcommand{\R}{\mathbb R}
+
+\title{\texorpdfstring{{\vnheavy L3a}: Softmax Regression}{L3a: Softmax Regression}}
+\subtitle{\texorpdfstring{One model that gives every class a probability\\[3pt]CHEME 5820 Cornell University}{One model that gives every class a probability; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can one model give a probability to each of several classes?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Softmax regression}: give each class a linear score, and turn the
+      scores into probabilities that add up to one.
+    \item \hilite{Maximum likelihood}: choose the parameters that make the training
+      labels most likely, by minimizing the cross-entropy loss.
+    \item \hilite{Minibatch stochastic gradient descent}: update the parameters with
+      small random subsets of the training examples.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Softmax Regression}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Softmax Regression}
+
+  Logistic regression gives the probability that an example belongs to one of two
+  classes. Today, we'll extend logistic regression to $K$ classes with one model,
+  and learn the parameters from data.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Softmax regression on images of handwritten digits}
+
+  We'll train a softmax regression model on 6,000 images of handwritten digits.
+  Then we'll measure the fraction of 2,000 test images that the model reads correctly.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Several Classes}
+  How do we classify an example that has $K$ possible classes, such as a digit?
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{One-versus-rest}: train $K$ separate binary classifiers, one for
+      each class. For an example, the $K$ class probabilities need not add up to one.
+    \item \hilite{Softmax regression}: train one model for all $K$ classes at once.
+      For each example, the $K$ class probabilities add up to one.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Softmax regression is also called multinomial logistic regression.
+  \lecturesource{Several Classes: one-versus-rest and softmax regression.}
+\end{frame}
+
+\begin{frame}{A Linear Score for Each Class}
+  The augmented feature vector $\xh^{\top}=(x_{1},\dots,x_{m},1)$ holds the $m$
+  features of an example and a $1$ for the bias. The \hilite{score} (logit) of class
+  $j$ is:
+  \[
+    z_{j}=\w_{j}^{\top}\xh,\qquad \w_{j}\in\R^{m+1}
+  \]
+  The parameter vector $\w_{j}$ holds the weights and the bias of class $j$. Row $j$ of the
+  parameter matrix $\W$ is $\w_{j}^{\top}$:
+  \[
+    \mathbf z=\W\xh\in\R^{K},\qquad \W\in\R^{K\times(m+1)}
+  \]
+  \lecturesource{Several Classes: the notation list.}
+\end{frame}
+
+\begin{frame}{From Scores to Probabilities}
+  \centering
+  \includegraphics[width=\textwidth,height=0.60\paperheight,keepaspectratio]{assets/Fig-Softmax-Schematic.pdf}
+
+  \vspace{0.5em}
+  \raggedright
+  The exponential of a score is always positive, even when the score is negative.
+  Dividing each exponential by the sum of all three gives probabilities that add up to one.
+  \lecturesource{Several Classes: the figure and its caption.
+    Figure: ../figs/Fig-Softmax-Schematic/Fig-Softmax-Schematic.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Class Labels as States}
+  View the class labels $y\in\{1,\dots,K\}$ as states in a \hilite{Boltzmann distribution},
+  in which lower-energy states are more probable:
+  \[
+    P(y\mid\xh)=\frac{\exp\bigl(-\beta E(y,\xh)\bigr)}
+      {\underbrace{\sum_{k=1}^{K}\exp\bigl(-\beta E(k,\xh)\bigr)}_{\text{partition function }Z(\xh)}}
+  \]
+  Here $E(y,\xh)$ is the energy of the label $y$, and $\beta>0$ is the inverse of
+  the temperature. The partition function makes the $K$ probabilities add up to
+  one.
+  \lecturesource{Derivation: the Boltzmann distribution over the class labels.}
+\end{frame}
+
+\begin{frame}{The Softmax Function}
+  Use the negative of the score as the energy, $E(j,\xh)=-\w_{j}^{\top}\xh=-z_{j}$.
+  A class with a large score then has a low energy, and is more probable:
+  \[
+    \boxed{\;P_{\W}(y=j\mid\xh)=\frac{\exp(\beta z_{j})}
+      {\sum_{k=1}^{K}\exp(\beta z_{k})}\;}
+  \]
+  The \hilite{softmax function} maps the $K$ scores to these $K$ probabilities.
+
+  \vspace{0.4em}
+  To classify an example, we choose the class with the largest probability. This is
+  also the class with the largest score.
+  \lecturesource{Derivation: the energy, the softmax probability, and the classification rule.}
+\end{frame}
+
+\begin{frame}{The Inverse Temperature}
+  The inverse temperature $\beta$ controls how sharply the probabilities follow the
+  scores:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Large $\beta$}: the probability concentrates on the highest-scoring class, or
+      classes.
+    \item \hilite{Small $\beta$}: the probabilities flatten. As $\beta\to0$, the
+      probability of every class approaches $1/K$.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Changing $\beta$ never changes which class has the largest probability. The probabilities
+  depend only on the product $\beta\W$, and we set $\beta=1$ while we learn $\W$.
+  \lecturesource{Inverse Temperature: the two bullets and the choice beta = 1.}
+\end{frame}
+
+\begin{frame}{Computing the Softmax}
+  The exponential of a large score overflows. In 64-bit numbers, $\exp(z)$ is infinite
+  for every $z\ge710$.
+
+  \vspace{0.4em}
+  Subtract the largest score $z_{\max}$ from every score first:
+  \[
+    \frac{\exp(z_{j}-z_{\max})}{\sum_{k=1}^{K}\exp(z_{k}-z_{\max})}
+      =\frac{\exp(-z_{\max})\exp(z_{j})}{\exp(-z_{\max})\sum_{k=1}^{K}\exp(z_{k})}
+      =P_{\W}(y=j\mid\xh)
+  \]
+  The factor $\exp(-z_{\max})$ cancels, and the probabilities do not change. The
+  largest exponential is now $\exp(0)=1$.
+  \lecturesource{Computing the Softmax, with the cancellation written out.}
+\end{frame}
+
+\begin{frame}{Maximum Likelihood}
+  The training dataset has $n$ examples
+  $\mathcal D=\{(\xh_{i},y_{i})\mid i=1,\dots,n\}$. Let $p_{ij}$ be the probability
+  that the model gives class $j$ for example $i$.
+
+  \vspace{0.4em}
+  We treat the labels as independent, given the features. The likelihood of the training
+  labels is then the product of the probabilities of the true classes:
+  \[
+    \mathcal L(\W)=\prod_{i=1}^{n}P_{\W}(y=y_{i}\mid\xh_{i})=\prod_{i=1}^{n}p_{i,y_{i}}
+  \]
+  A product of many probabilities is hard to optimize. The logarithm turns the product
+  into a sum, and does not change the maximizer.
+  \lecturesource{Maximum Likelihood and the Cross-Entropy Loss: the data, the likelihood, and the logarithm.}
+\end{frame}
+
+\begin{frame}{The Cross-Entropy Loss}
+  We minimize the negative log-likelihood divided by $n$, the \hilite{average
+  cross-entropy loss}:
+  \[
+    \boxed{\;J(\W)=-\frac1n\log\mathcal L(\W)=-\frac1n\sum_{i=1}^{n}\sum_{j=1}^{K}e_{ij}\log p_{ij}\;}
+  \]
+  The one-hot entry $e_{ij}$ is $1$ for the true class $j=y_{i}$ and $0$ for every other
+  class.
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item The loss of one example, $-\log p_{i,y_{i}}$, is zero when $p_{i,y_{i}}=1$, and
+      grows without bound as $p_{i,y_{i}}\to0$.
+    \item The loss $J(\W)$ is convex. Every local minimum is a global minimum.
+  \end{itemize}
+  \lecturesource{Maximum Likelihood and the Cross-Entropy Loss: the boxed loss, the loss of one example, and convexity.}
+\end{frame}
+
+\begin{frame}{The Gradient with Respect to the Scores}
+  The loss of example $i$ depends on the parameters only through the scores
+  $z_{ik}=\w_{k}^{\top}\xh_{i}$:
+  \begin{align*}
+    -\log p_{i,y_{i}} &= -z_{i,y_{i}}+\log\sum_{l=1}^{K}\exp(z_{il})
+      && \text{negative log of the softmax}\\
+    \frac{\partial}{\partial z_{ik}}\bigl(-\log p_{i,y_{i}}\bigr)
+      &= -e_{ik}+\frac{\exp(z_{ik})}{\sum_{l}\exp(z_{il})}
+      && \text{derivative of each term}\\
+      &= \boxed{\,p_{ik}-e_{ik}\,}
+      && \text{the fraction is }p_{ik}
+  \end{align*}
+  The derivative is the error in the probability of class $k$.
+  \lecturesource{The Gradient of the Cross-Entropy Loss: the derivative with respect to the scores.}
+\end{frame}
+
+\begin{frame}{The Gradient of the Loss}
+  By the chain rule, multiply each error by $\xh_{i}$, the derivative of the score
+  $z_{ik}$ with respect to $\w_{k}$. Stacking the $K$ gradients as rows gives:
+  \[
+    \boxed{\;\nabla_{\W}J=\frac1n\sum_{i=1}^{n}
+      \underbrace{\bigl(\mathbf p_{i}-\mathbf e_{y_{i}}\bigr)}_{\text{error}}\,
+      \underbrace{\xh_{i}^{\top}}_{\text{features}}\;}
+  \]
+  where $\mathbf p_{i}$ holds the $K$ probabilities of example $i$, and
+  $\mathbf e_{y_{i}}$ is its one-hot vector.
+
+  \vspace{0.4em}
+  The error is almost zero when the true class of an example already has a probability near one.
+  \lecturesource{The Gradient of the Cross-Entropy Loss: the chain rule, the boxed gradient, and its interpretation.}
+\end{frame}
+
+\begin{frame}{The Parameters Are Not Unique}
+  Add the same vector $\mathbf c\in\R^{m+1}$ to every parameter vector:
+  \[
+    \frac{\exp\bigl((\w_{j}+\mathbf c)^{\top}\xh\bigr)}
+      {\sum_{k=1}^{K}\exp\bigl((\w_{k}+\mathbf c)^{\top}\xh\bigr)}
+    =\frac{\exp(\mathbf c^{\top}\xh)\exp(z_{j})}
+      {\exp(\mathbf c^{\top}\xh)\sum_{k=1}^{K}\exp(z_{k})}
+    =P_{\W}(y=j\mid\xh)
+  \]
+  The factor $\exp(\mathbf c^{\top}\xh)$ cancels, and every probability is unchanged.
+
+  \vspace{0.4em}
+  The probabilities depend only on the differences between the parameter vectors. The
+  loss $J(\W)$ has the same value at every shifted parameter matrix.
+  \lecturesource{Fixing the Weights of One Class at Zero: the shift of the parameter vectors.}
+\end{frame}
+
+\begin{frame}{Two Ways to Remove the Shift}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \hilite{Fix one class at zero}: the choice $\mathbf c=-\w_{K}$ sets the
+      parameter vector of class $K$ to zero. A model with $K-1$ free parameter vectors
+      can reproduce every set of probabilities of the full model.
+    \item \hilite{Keep all $K$ classes and start from zero}: the entries of each error
+      vector $\mathbf p_{i}-\mathbf e_{y_{i}}$ add up to zero. Gradient descent from
+      $\W=\mathbf 0$ keeps the sum of the $K$ parameter vectors at zero.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The course package uses the second way. Its \texttt{build(...)} function sets
+  $\W=\mathbf 0$.
+  \lecturesource{Fixing the Weights of One Class at Zero: the two bullets and the learn function.}
+\end{frame}
+
+\begin{frame}{Regularization}
+  A model that minimizes the loss may fit noise in the training data.
+  \hilite{Regularization} adds a penalty on large weights, with a regularization parameter
+  $\lambda\ge0$:
+  \[
+    \boxed{\;J_{\text{reg}}(\W)=J(\W)+\lambda\,R(\W)\;}
+  \]
+  The penalty $R(\W)$ sums over the weight $w_{jl}$ of every class $j$ and feature $l$:
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{L2 (ridge)}: $R(\W)=\frac12\sum_{j,l}w_{jl}^{2}$ encourages smaller
+      weights across the board.
+    \item \hilite{L1 (lasso)}: $R(\W)=\sum_{j,l}|w_{jl}|$ can drive some weights exactly
+      to zero.
+  \end{itemize}
+
+  \vspace{0.3em}
+  The penalty leaves out the biases, the last column of $\W$.
+  \lecturesource{Regularization: the penalties, the regularized loss, and the biases.}
+\end{frame}
+
+\begin{frame}{Regularization in Practice}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Separable classes}: suppose linear boundaries separate the training
+      classes perfectly. Scaling up all the parameters then keeps decreasing the loss, and
+      the loss has no minimizer without a penalty.
+    \item \hilite{Scale the features}: put the features on comparable scales first, so
+      that the penalty applies fairly across the weights.
+    \item \hilite{Choose $\lambda$}: a small $\lambda$ gives more weight to the training
+      loss, and a large $\lambda$ keeps the weights smaller. We choose
+      $\lambda$ on a validation set that is held out of training.
+  \end{itemize}
+  \lecturesource{Regularization: the practical box and the paragraph on perfectly separated classes.}
+\end{frame}
+
+\begin{frame}{Minibatch Stochastic Gradient Descent}
+  The gradient of the loss is an average over all $n$ training examples. Each gradient
+  descent step costs a pass through the whole training set.
+
+  \vspace{0.5em}
+  \hilite{Stochastic gradient descent} (SGD) estimates the gradient from a small random
+  subset of the training examples, called a \hilite{minibatch} $\mathcal B$:
+  \[
+    \frac1n\sum_{i=1}^{n}\bigl(\mathbf p_{i}-\mathbf e_{y_{i}}\bigr)\xh_{i}^{\top}
+    \quad\longrightarrow\quad
+    \frac{1}{|\mathcal B|}\sum_{i\in\mathcal B}\bigl(\mathbf p_{i}-\mathbf e_{y_{i}}\bigr)\xh_{i}^{\top}
+  \]
+  One pass through the training set, called an epoch, then takes many steps.
+  \lecturesource{Minibatch Stochastic Gradient Descent: the opening two paragraphs.}
+\end{frame}
+
+\begin{frame}{Algorithm: Minibatch SGD}
+  \textbf{\ink{Initialize:}} Given the data $\mathcal D$, a learning rate $\alpha>0$, a
+  regularization parameter $\lambda\ge0$, a minibatch size $s$, and $T$ passes, set
+  $\W\gets\mathbf 0$.
+
+  \vspace{0.4em}
+  \textbf{\ink{For}} each pass $t=1,2,\dots,T$ \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \textbf{\ink{Shuffle:}} put the example indices in a random order, and split
+      the order into minibatches of $s$ indices. The last minibatch can be smaller.
+    \item \textbf{\ink{Update:}} for each minibatch $\mathcal B$, compute the gradient
+      $\mathbf G$ and take one step. Leave the L2 term $\lambda\W$ off the bias column.
+      \[
+        \mathbf G=\frac{1}{|\mathcal B|}\sum_{i\in\mathcal B}
+          \bigl(\mathbf p_{i}-\mathbf e_{y_{i}}\bigr)\xh_{i}^{\top}+\lambda\W,
+        \qquad \W\gets\W-\alpha\,\mathbf G
+      \]
+  \end{enumerate}
+
+  \vspace{0.2em}
+  \textbf{\ink{Output:}} Return $\W$.
+  \lecturesource{Minibatch Stochastic Gradient Descent: the algorithm.}
+\end{frame}
+
+\begin{frame}{A Closer Look at the Algorithm}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Unbiased estimate}: at fixed parameters, the average of the minibatch
+      gradient over all random orders equals the full gradient. A single step can still
+      point uphill.
+    \item \hilite{Minibatch size}: a larger minibatch gives a less noisy gradient at a
+      higher cost per step. A minibatch of all $n$ examples gives gradient descent.
+    \item \hilite{Learning rate}: with a fixed $\alpha$, the noise in the gradient can keep the
+      parameters moving near the minimizer. A smaller $\alpha$ shrinks this motion.
+  \end{itemize}
+  \lecturesource{Minibatch Stochastic Gradient Descent: the three bullets after the algorithm.}
+\end{frame}
+
+\begin{frame}{Two Classes: Logistic Regression}
+  With $K=2$ classes, fix the parameter vector of class 2 at zero, so that $z_{2}=0$.
+  The softmax probability of class 1 becomes:
+  \[
+    P_{\W}(y=1\mid\xh)=\frac{\exp(z_{1})}{\exp(z_{1})+\exp(0)}
+      =\frac{1}{1+\exp(-\w_{1}^{\top}\xh)}
+      =\boxed{\,\sigma\bigl(\w_{1}^{\top}\xh\bigr)\,}
+  \]
+  where $\sigma(z)=1/(1+\exp(-z))$ is the logistic function.
+
+  \vspace{0.4em}
+  Softmax regression with two classes is logistic regression.
+  \lecturesource{Two Classes: Logistic Regression: the first paragraph and equation.}
+\end{frame}
+
+\begin{frame}{Example: Reading Handwritten Digits}
+  The model has ten classes. Each class has one weight for each of the 784 pixels:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Turn each image into one row of a feature matrix.
+    \item Train the model one pass at a time, and record the training loss.
+    \item Measure the test accuracy, and display the weights of each digit as an image.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  The average loss falls from 2.303 to 0.509 in one pass, and to 0.253 after twenty passes.
+  The model reads 90.6\% of the test images correctly.
+  \slidenote{Example:}{\href{\examplelink}{Softmax regression on images of handwritten digits}}
+  \lecturesource{The Example section. Companion example: Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{Summary}
+  Softmax regression extends logistic regression to several classes with one model.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Softmax.}} The softmax function turns linear class scores into
+      positive probabilities that add up to one.
+    \item \textbf{\ink{Gradient.}} The gradient of the loss is the average, over the training
+      examples, of the error in the probabilities times the features.
+    \item \textbf{\ink{Training.}} Minibatch stochastic gradient descent takes many
+      inexpensive steps in each pass through the training set.
+  \end{itemize}
+
+  \vspace{0.4em}
+  A model can give its predicted class a probability of 0.9 on every example, and still
+  classify only 70\% of the examples correctly.
+  \lecturesource{Summary: the three key takeaways and the closing paragraph.}
+\end{frame}
+
+\end{document}

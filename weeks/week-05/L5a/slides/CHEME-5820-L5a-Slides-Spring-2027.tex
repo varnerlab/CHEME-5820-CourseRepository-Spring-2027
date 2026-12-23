@@ -1,0 +1,310 @@
+% L5a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figures come from ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the reference dataset D with n examples (x_i, y_i), the
+% new point x*, the number of neighbors K, the distance d, the neighbor set N_K(x*), the
+% index i_j of the j-th nearest neighbor, the indicator function 1(.), the predicted
+% label y-hat*, the kernel k with gamma > 0, the kernel values s_i, and the smallest and
+% largest distances d_min and d_max.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L5a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-05}
+\newcommand{\lecturelink}{\repolink/L5a/CHEME-5820-L5a-Lecture-KNNClassification-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L5a/CHEME-5820-L5a-Example-KernelizedKNN-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L5a lecture: K-Nearest Neighbors Approach for Classification.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\xs}{\mathbf x^{*}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\NK}{\mathcal N_{K}(\xs)}
+\newcommand{\argmax}{\operatorname*{arg\,max}}
+
+\title{\texorpdfstring{{\vnheavy L5a}: K-Nearest Neighbors\\for Classification}{L5a: K-Nearest Neighbors Approach for Classification}}
+\subtitle{\texorpdfstring{Classify a new point by the votes of its neighbors\\[3pt]CHEME 5820 Cornell University}{Classify a new point by the votes of its neighbors; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  Can we classify a new point without training a model first?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{K-nearest neighbors (KNN)}: find the $K$ stored points closest to a new point,
+      and give the new point the label with the most votes.
+    \item \hilite{Distances and kernels}: a small distance and a large kernel value both mean that
+      two points are similar.
+    \item \hilite{Kernelized KNN}: rank the neighbors by a kernel value, and count their votes equally or
+      weight each vote by the kernel value.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{K-Nearest Neighbors Approach for Classification}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{K-Nearest Neighbors Approach for Classification}
+
+  KNN is a memory-based method. It stores the labeled data and compares each new point with the
+  stored points.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Kernelized K-nearest neighbors classification of synthetic data}
+
+  We'll classify points from two overlapping circular clouds with a kernelized KNN classifier. Then
+  we'll look at the neighbors that decide the label of one point.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{Similar Inputs Have Similar Labels}
+  KNN rests on one assumption: \hilite{similar inputs have similar labels}.
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{The data}: the reference dataset
+      $\mathcal D=\{(\x_{i},y_{i})\mid i=1,\dots,n\}$ holds $n$ examples. Each example has a vector
+      $\x_{i}\in\R^{m}$ of $m$ features and a label $y_{i}\in\{-1,1\}$.
+    \item \hilite{The rule}: a new point $\xs$ gets the most common label among its $K$ nearest
+      neighbors in $\mathcal D$, where $1\le K<n$.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The critical question is how we define and measure similarity.
+  \lecturesource{K-Nearest Neighbor Classification: the background, the key assumption, and the initialization step.}
+\end{frame}
+
+\begin{frame}{The Vote Depends on $K$}
+  \centering
+  \includegraphics[width=\textwidth,height=0.60\paperheight,keepaspectratio]{assets/Fig-KNN-Vote.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The three nearest neighbors predict class $+1$, with two votes to one. The seven nearest neighbors
+  predict class $-1$, with four votes to three.
+  \lecturesource{K-Nearest Neighbor Classification: the figure and its caption.
+    Figure: ../figs/Fig-KNN-Vote/Fig-KNN-Vote.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Algorithm: KNN Classification}
+  \textbf{\ink{Initialize:}} Given the reference dataset $\mathcal D$, choose the number of neighbors
+  $K$ and a distance $d(\cdot,\cdot)$, typically the Euclidean distance.
+
+  \vspace{0.4em}
+  \textbf{\ink{For}} each new point $\xs$ \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \textbf{\ink{Distances:}} compute $d_{i}\gets d(\x_{i},\xs)$ for $i=1,\dots,n$.
+    \item \textbf{\ink{Neighbors:}} find the set $\NK=\{\x_{i_{1}},\dots,\x_{i_{K}}\}$, where $i_{j}$ is the
+      index of the $j$th nearest reference point.
+    \item \textbf{\ink{Vote:}} assign the most common label. The indicator $\mathbf 1(\cdot)$ is one when its
+      condition is true, and zero otherwise:
+      \[
+        \hat y^{*}=\argmax_{c\in\{-1,1\}}\sum_{j=1}^{K}\mathbf 1\bigl(y_{i_{j}}=c\bigr)
+      \]
+  \end{enumerate}
+
+  \vspace{0.1em}
+  \textbf{\ink{Output:}} Return the predicted label $\hat y^{*}$.
+  \lecturesource{K-Nearest Neighbor Classification: the pseudocode.}
+\end{frame}
+
+\begin{frame}{How $K$ Changes the Classifier}
+  The same vote works for $C$ classes: count the votes for each class $c_{1},\dots,c_{C}$, and choose the
+  class with the most votes.
+
+  \vspace{0.6em}
+  The number of neighbors $K$ controls the bias-variance tradeoff:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Small $K$}: the decision boundary is flexible and follows the training points closely. The
+      bias is typically low, and the variance is typically high.
+    \item \hilite{Large $K$}: the vote averages over more points, and the decision boundary is smoother. The bias
+      is typically high, and the variance is typically low.
+  \end{itemize}
+  \lecturesource{Implementation Considerations: the multiclass adaptation and the choice of K.}
+\end{frame}
+
+\begin{frame}{Choosing $K$}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Cross-validation}: split the training data into training and validation parts several
+      times. Select the $K$ with the smallest validation error.
+    \item \hilite{Starting point}: try an integer near $\sqrt n$ first, where $n$ is the number of training
+      examples. Then search near this value.
+    \item \hilite{Ties}: with two classes and equal votes, an odd $K$ avoids ties. With three classes,
+      $K=7$ votes can still split 3, 3, 1.
+  \end{itemize}
+
+  \vspace{0.7em}
+  To break a tie, use the class of the closest neighbor from the tied classes.
+  \lecturesource{Implementation Considerations: Approaches for choosing K.}
+\end{frame}
+
+\begin{frame}{Choosing a Distance}
+  The choice of distance changes which points are neighbors:
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.7}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}l@{\hspace{1.6em}}l@{}}
+      \textbf{\ink{Distance}} & $d(\x,\xs)$ & \textbf{\ink{Property}}\\
+      \hline
+      Euclidean & $\|\x-\xs\|_{2}$ & the usual geometric distance\\
+      Manhattan & $\|\x-\xs\|_{1}$ & less affected by outliers than Euclidean\\
+      Cosine & $1-\dfrac{\x\cdot\xs}{\|\x\|_{2}\,\|\xs\|_{2}}$ & compares direction, not length
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  In practice, we often rank by the squared Euclidean distance. The square root does not change the
+  order of the neighbors.
+  \lecturesource{Implementation Considerations: Distance metric options.}
+\end{frame}
+
+\begin{frame}{Two Challenges for KNN}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \hilite{Computational cost}: for $n$ reference points with $m$ features, one new point takes
+      $O(nm+n\log K)$ operations. Computing the distances takes $O(nm)$ of these.
+    \item \hilite{Distance concentration}: suppose every feature of every point is an independent draw from one
+      distribution with a finite, positive variance. As $m$ grows with $n$ fixed, the smallest and largest Euclidean
+      distances satisfy
+      \[
+        \frac{d_{\max}-d_{\min}}{d_{\min}}\to0\quad\text{in probability.}
+      \]
+  \end{itemize}
+
+  \vspace{0.5em}
+  The nearest points are then hard to tell from the farthest points.
+  \lecturesource{Implementation Considerations: Challenges with Classical KNN. Companion advanced notebook: Concentration of Distances in High Dimensions.}
+\end{frame}
+
+\begin{frame}{From Distance to Similarity}
+  Distances and kernels both measure similarity, but in opposite directions:
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{\hspace{2em}}l@{}}
+      & \textbf{\ink{Distance $d(\x,\xs)$}} & \textbf{\ink{Kernel $k(\x,\xs)$}}\\
+      \hline
+      Similar points & small value & large value\\
+      The $K$ neighbors & smallest distances & largest kernel values
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  A valid kernel is the inner product $k(\x,\xs)=\langle\phi(\x),\phi(\xs)\rangle$ for some feature map $\phi$. A
+  common choice is the \hilite{radial basis function (RBF) kernel}:
+  \[
+    k(\x,\xs)=\exp\bigl(-\gamma\,\|\x-\xs\|_{2}^{2}\bigr),\qquad\gamma>0
+  \]
+  A larger $\gamma$ makes the kernel fall faster as the distance grows.
+  \lecturesource{Kernelized KNN: From Distance to Similarity: the introduction and the kernel box.}
+\end{frame}
+
+\begin{frame}{Algorithm: Kernelized KNN}
+  \textbf{\ink{Initialize:}} Given the reference dataset $\mathcal D$, choose the number of neighbors $K$ and
+  a valid kernel $k(\cdot,\cdot)$.
+
+  \vspace{0.5em}
+  \textbf{\ink{For}} each new point $\xs$ \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item \textbf{\ink{Similarities:}} compute $s_{i}\gets k(\x_{i},\xs)$ for $i=1,\dots,n$.
+    \item \textbf{\ink{Neighbors:}} find the set $\NK$ of the $K$ points with the largest kernel values.
+      Now $i_{j}$ is the index of the $j$th largest value.
+    \item \textbf{\ink{Vote:}} assign the label $\hat y^{*}$ with an unweighted or a kernel-weighted vote.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  \textbf{\ink{Output:}} Return the predicted label $\hat y^{*}$.
+  \lecturesource{Kernelized KNN: From Distance to Similarity: the pseudocode.}
+\end{frame}
+
+\begin{frame}{Two Ways to Vote}
+  The \hilite{unweighted vote} counts every neighbor equally:
+  \[
+    \hat y^{*}=\argmax_{c\in\{-1,1\}}\sum_{j=1}^{K}\mathbf 1\bigl(y_{i_{j}}=c\bigr)
+  \]
+  The \hilite{kernel-weighted vote} multiplies each vote by the similarity of the neighbor:
+  \[
+    \boxed{\;\hat y^{*}=\argmax_{c\in\{-1,1\}}\sum_{j=1}^{K}k(\x_{i_{j}},\xs)\,
+      \mathbf 1\bigl(y_{i_{j}}=c\bigr)\;}
+  \]
+  The most similar neighbors have more influence on the kernel-weighted vote. Use a kernel that is never negative,
+  such as the RBF kernel, for the weights.
+  \lecturesource{Kernelized KNN: From Distance to Similarity: step 3 of the pseudocode.}
+\end{frame}
+
+\begin{frame}{A Kernel-Weighted Vote with $K=7$}
+  \centering
+  \includegraphics[width=\textwidth,height=0.58\paperheight,keepaspectratio]{assets/Fig-Kernel-Vote.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The unweighted vote predicts class $-1$, with four votes to three. With RBF weights and $\gamma=1$, class $+1$ wins
+  by $1.48$ to $0.68$.
+  \lecturesource{Kernelized KNN: From Distance to Similarity: the figure and its caption.
+    Figure: ../figs/Fig-Kernel-Vote/Fig-Kernel-Vote.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{What the RBF Kernel Changes}
+  The RBF kernel falls as the Euclidean distance grows:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{The neighbors stay the same}: the $K$ points with the largest kernel values are the $K$ nearest
+      points. The unweighted vote gives the same label as Euclidean KNN.
+    \item \hilite{The votes can change}: a kernel-weighted vote can give a different label, as the vote with
+      $K=7$ shows.
+    \item \hilite{Many features}: the RBF kernel depends on the Euclidean distance, and can still suffer
+      from distance concentration.
+  \end{itemize}
+  \lecturesource{Kernelized KNN: From Distance to Similarity: the kernel box and the caption of the figure. The first bullet is not in the lecture; see README.md.}
+\end{frame}
+
+\begin{frame}{Example: Two Overlapping Clouds}
+  Points of class $+1$ fill a disk, and points of class $-1$ fill a ring that overlaps the disk:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Compute the RBF kernel for every pair of test points. Check that the matrix has nonnegative eigenvalues, up
+      to rounding error.
+    \item Classify 800 test points by the unweighted vote of $K=101$ neighbors.
+    \item Draw the neighbors of one test point.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  No straight line separates the two classes, and the two clouds overlap. The classifier labels 81\% of the test
+  points correctly.
+  \slidenote{Example:}{\href{\examplelink}{Kernelized K-nearest neighbors classification of synthetic data}}
+  \lecturesource{The example box. Companion example: Tasks 1--2.}
+\end{frame}
+
+\begin{frame}{Summary}
+  KNN classifies a new point by the votes of its $K$ nearest neighbors.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Stored data.}} KNN keeps the whole reference dataset. Memory use and prediction time
+      grow with the dataset.
+    \item \textbf{\ink{Similarity.}} The kernel decides which points are neighbors, and can also weight each
+      vote.
+    \item \textbf{\ink{Several classes.}} The class with the most votes wins. With three or more classes, an odd $K$
+      can still give a tie.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Kernels also connect KNN to other kernel methods, such as support vector machines.
+  \lecturesource{Summary: the three key takeaways and the closing paragraph.}
+\end{frame}
+
+\end{document}

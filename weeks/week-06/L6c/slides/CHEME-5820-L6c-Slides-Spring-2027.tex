@@ -1,0 +1,397 @@
+% L6c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is converted from the lecture's SVG in ../figs by `make figures`.
+%
+% Notation follows the lecture: the machine B with nodes V, edges, weights W, biases
+% b, and state s; the input h_i to node i; the states s_{not i} of the other nodes;
+% the inverse temperature beta; the turn t = 1,...,T; the energy E(s); the partition
+% function Z(S, beta) over the set S of all configurations; and, for the convergence
+% check, the energy E_t, the window size W (plain), the threshold epsilon, and the
+% stable-window counter M. The deck writes the input h_i with the current states of
+% the other nodes, because one turn updates the nodes one at a time.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L6c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-06}
+\newcommand{\lecturelink}{\repolink/L6c/CHEME-5820-L6c-Lecture-BoltzmannMachines-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L6c/CHEME-5820-L6c-Example-SmallBoltzmannMachine-Spring-2027.ipynb}
+\newcommand{\traininglink}{\repolink/L6c/CHEME-5820-L6c-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L6d/CHEME-5820-L6d-Lab-SmallBoltzmannMachine-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L6c lecture: Introduction to Boltzmann Machines.}\par
+  #1\par[/Sources]}}
+\newcommand{\s}{\mathbf s}
+\newcommand{\V}{\mathcal V}
+\newcommand{\noti}{\s_{\lnot i}}
+
+\title{\texorpdfstring{{\vnheavy L6c}: Introduction to\\Boltzmann Machines}{L6c: Introduction to Boltzmann Machines}}
+\subtitle{\texorpdfstring{A network whose random updates sample a probability distribution\\[3pt]CHEME 5820 Cornell University}{A network whose random updates sample a probability distribution; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network of binary nodes represent a probability distribution?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Full Boltzmann machine}: connect every pair of binary nodes with a
+      symmetric weight, and update each node at random.
+    \item \hilite{Gibbs sampling}: draw states of the machine by updating one node
+      at a time from its conditional probability.
+    \item \hilite{Stationary distribution}: see how often the machine visits each
+      state in the long run, and check for convergence.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Introduction to Boltzmann Machines}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Introduction to Boltzmann Machines}
+
+  Previously, each node of a Hopfield network followed a deterministic update rule.
+  Today, each node of the network will update at random, with a probability that
+  depends on the other nodes.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Understanding a small Boltzmann machine}
+
+  We'll sample a machine with three nodes. Then we'll compare how often each state occurs
+  with its exact probability, which we can compute for a machine this small.
+  \lecturesource{Introduction, the Examples section, and the comparison with Hopfield networks in Dynamics.}
+\end{frame}
+
+\begin{frame}{Why Are We Looking at This?}
+  Geoffrey Hinton popularized the Boltzmann machine in the mid-1980s. Hinton and John
+  Hopfield shared the
+  \href{https://www.nobelprize.org/prizes/physics/2024/summary/}{2024 Nobel Prize in
+  Physics}.
+
+  \vspace{0.6em}
+  Boltzmann machines come in two forms:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Full Boltzmann machine}: every pair of nodes is connected. The full
+      machine has little practical use, for a reason that we'll see today.
+    \item \hilite{Restricted Boltzmann machine}: some of the connections are removed, which makes
+      the machine easier to train. This form has many practical applications.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Today, we'll study the full machine.
+  \lecturesource{Introduction: the two forms and the ``Why are we looking at this?'' paragraph.}
+\end{frame}
+
+\begin{frame}{A Boltzmann Machine with Five Nodes}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Boltzmann-Machine-Schematic.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The visible nodes hold the data. The hidden nodes are latent variables, which
+  capture structure in the data.
+  \lecturesource{The figure before Boltzmann Machines, and the visible and hidden nodes bullet.
+    Figure: ../figs/Fig-Boltzmann-Machine-Schematic.svg.}
+\end{frame}
+
+\begin{frame}{Boltzmann Machines: Nodes and Edges}
+  A full Boltzmann machine $\mathcal B=(\V,\mathcal E,\mathbf W,\mathbf b,\s)$ is a fully
+  connected, undirected graph with weighted edges:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Nodes}: each of the $|\V|$ nodes $v_{i}\in\V$ has a bias $b_{i}\in\mathbb R$ and a
+      state $s_{i}$. The vectors $\mathbf b$ and $\s$ hold the biases and the states.
+    \item \hilite{Edges}: the edge in $\mathcal E$ between nodes $v_{i}$ and $v_{j}$ has a weight
+      $w_{ij}\in\mathbb R$, which sets the strength of the connection.
+    \item \hilite{Weight matrix}: the matrix $\mathbf W$ is symmetric,
+      $w_{ij}=w_{ji}$, and no node connects to itself, $w_{ii}=0$.
+  \end{itemize}
+  \lecturesource{Boltzmann Machines: the tuple, and the Units and Edges bullets.}
+\end{frame}
+
+\begin{frame}{The State of the Machine}
+  Each node is either on or off. The state of the whole machine is a vector
+  $\s\in\{-1,1\}^{|\V|}$:
+  \[
+    s_{i}=\begin{cases}
+      \phantom{-}1 & \text{node $v_{i}$ is on}\\
+      -1 & \text{node $v_{i}$ is off}
+    \end{cases}
+  \]
+
+  \vspace{0.2em}
+  One choice of on or off for every node is a \hilite{configuration}. The set of all
+  configurations is $\mathcal S$, and $\mathcal S$ has $2^{|\V|}$ members. For two
+  nodes:
+  \[
+    \mathcal S=\{(-1,-1),\,(-1,1),\,(1,-1),\,(1,1)\}
+  \]
+  Each new node doubles the number of configurations.
+  \lecturesource{Boltzmann Machines: the States bullet and the quick example.}
+\end{frame}
+
+\begin{frame}{Dynamics: The Input to a Node}
+  The machine runs for turns $t=1,2,\dots,T$, and every node updates its state in each
+  turn. Before node $v_{i}$ updates, the node adds up its input from the other nodes:
+  \[
+    h_{i}=\underbrace{\sum_{j\in\V}w_{ij}s_{j}}_{\text{weighted states}}
+      +\underbrace{b_{i}}_{\text{bias}}
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item A positive input favors the on state, and a negative input favors the off
+      state.
+    \item In a classical Hopfield network, the input decides the new state. Here, the input only
+      sets a probability.
+  \end{itemize}
+  \slidenote{Symbols:}{$h_{i}$ is the input to node $v_{i}$. In the figure, $h_{1}$ and
+    $h_{2}$ are the names of the hidden nodes.}
+  \lecturesource{Dynamics: the total input and the comparison with classical Hopfield networks. The sum uses the current states of the other nodes.}
+\end{frame}
+
+\begin{frame}{Dynamics: Two Energies for Each Node}
+  Let $\noti$ denote the states of all nodes except node $v_{i}$. With $\noti$ held fixed, the
+  part of the energy that depends on node $v_{i}$ is:
+  \[
+    E(s_{i}\mid\noti)=-s_{i}h_{i}
+  \]
+  Node $v_{i}$ has the energy $-h_{i}$ when on, and $+h_{i}$ when off. The probability of
+  each state is proportional to $e^{-\beta E}$:
+  \[
+    P(s_{i}=1\mid\noti)=\frac{e^{\beta h_{i}}}{e^{\beta h_{i}}+e^{-\beta h_{i}}}
+  \]
+  The parameter $\beta>0$ is the \hilite{inverse temperature}. The state with the
+  lower energy is the more likely state.
+  \lecturesource{Dynamics: the conditional probability in terms of the two energies, and the energy substitution.}
+\end{frame}
+
+\begin{frame}{Dynamics: A Logistic Update}
+  Divide the numerator and the denominator by $e^{\beta h_{i}}$. The probability that
+  node $v_{i}$ is on after the update is a logistic function of the input:
+  \[
+    \boxed{\;P(s_{i}=1\mid\noti)=\frac{1}{1+\exp(-2\beta h_{i})}\;}
+  \]
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Off.}} The probability that node $v_{i}$ is off is one minus this value.
+    \item \textbf{\ink{Factor of 2.}} The off energy minus the on energy is $h_{i}-(-h_{i})=2h_{i}$.
+    \item \textbf{\ink{Zero input.}} When $h_{i}=0$, both states have
+      probability $\tfrac12$.
+  \end{itemize}
+  \lecturesource{Dynamics: the boxed logistic function and the off probability. The factor of 2: the L6d lab's sampling algorithm. Zero input is read from the formula.}
+\end{frame}
+
+\begin{frame}{Inverse Temperature Sets the Randomness}
+  Suppose the input to a node is $h_{i}=1$. The value of $\beta$ sets the probability that
+  the node is on after the update:
+
+  \vspace{0.7em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}l@{\hspace{2em}}c@{\hspace{2em}}l@{}}
+      \textbf{\ink{Inverse temperature}} & \textbf{\ink{$P(s_{i}=1\mid\noti)$}} & \textbf{\ink{Update}}\\
+      \hline
+      $\beta\to0$ & $0.50$ & a fair coin flip\\
+      $\beta=0.1$ & $0.55$ & almost a coin flip\\
+      $\beta=1$ & $0.88$ & usually on\\
+      $\beta\to\infty$ & $1.00$ & deterministic
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  A small $\beta$ gives nearly random updates. A large $\beta$ gives nearly deterministic
+  updates, unless the input is zero.
+  \lecturesource{Dynamics: the ``What is beta?'' bullet, with the boxed probability evaluated at an input of 1.}
+\end{frame}
+
+\begin{frame}{Gibbs Sampling}
+  \textbf{\ink{Initialize:}} Given the weights $\mathbf W$, the biases $\mathbf b$, an
+  inverse temperature $\beta>0$, and the number of turns $T$, choose an initial state
+  $\s^{(0)}$, and set $\s=\s^{(0)}$.
+
+  \vspace{0.5em}
+  \textbf{\ink{For}} $t=1,2,\dots,T$:
+  \begin{enumerate}\setlength{\itemsep}{0.35em}
+    \item \textbf{\ink{For}} each node $v_{i}\in\V$, one at a time:
+      \begin{itemize}\setlength{\itemsep}{0.25em}
+        \item Compute the input $h_{i}=\sum_{j\in\V}w_{ij}s_{j}+b_{i}$ from the current
+          state $\s$.
+        \item Compute the probability $p=\left(1+\exp(-2\beta h_{i})\right)^{-1}$.
+        \item Set $s_{i}=1$ with probability $p$, and $s_{i}=-1$ otherwise.
+      \end{itemize}
+    \item Store the state $\s^{(t)}=\s$.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  \textbf{\ink{Output:}} The sampled states $\s^{(1)},\s^{(2)},\dots,\s^{(T)}$.
+  \lecturesource{Sampling a Boltzmann Machine (Gibbs Sampling). The nodes update one at a time from the current state, as in the course package's sample(...) function.}
+\end{frame}
+
+\begin{frame}{Stationary Distribution}
+  Suppose all of the nodes are visible. As the number of turns grows, the distribution of the
+  state approaches a \hilite{stationary distribution}, which stays the same in later turns:
+  \[
+    \boxed{\;P(\s)=\frac{1}{Z(\mathcal S,\beta)}\exp\bigl(-\beta E(\s)\bigr)\;}
+  \]
+
+  \vspace{0.3em}
+  This distribution is the \hilite{Boltzmann distribution}, and it gives the
+  machine its name. A configuration with a lower energy $E(\s)$ has a higher
+  probability.
+
+  \vspace{0.5em}
+  The \hilite{partition function} $Z(\mathcal S,\beta)$ makes the probabilities sum
+  to one.
+  \lecturesource{Stationary Distribution: the Boltzmann distribution and the role of the partition function.}
+\end{frame}
+
+\begin{frame}{The Energy of a Configuration}
+  The weights and the biases set the energy of each configuration $\s\in\mathcal S$:
+  \[
+    E(\s)=-\underbrace{\sum_{i\in\V}b_{i}s_{i}}_{\text{biases}}
+      -\underbrace{\frac12\sum_{i,j\in\V}w_{ij}s_{i}s_{j}}_{\text{connections}}
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Biases.}} A positive bias $b_{i}$ lowers the energy when
+      node $v_{i}$ is on.
+    \item \textbf{\ink{Connections.}} A positive weight $w_{ij}$ lowers the energy
+      when nodes $v_{i}$ and $v_{j}$ have the same state.
+    \item \textbf{\ink{One half.}} The double sum counts each edge twice, and the
+      factor $\tfrac12$ corrects for the double counting.
+  \end{itemize}
+  \lecturesource{Stationary Distribution: the energy of a configuration. The three bullets read the signs and the factor of one half from the formula.}
+\end{frame}
+
+\begin{frame}{The Partition Function Is the Problem}
+  The partition function adds one term for every configuration:
+  \[
+    Z(\mathcal S,\beta)=\sum_{\s'\in\mathcal S}\exp\bigl(-\beta E(\s')\bigr)
+  \]
+
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{}l@{\hspace{2.2em}}r@{\hspace{2.2em}}l@{}}
+      \textbf{\ink{Machine}} & \textbf{\ink{Nodes}} & \textbf{\ink{Terms in the sum}}\\
+      \hline
+      Today's example & $3$ & $2^{3}=8$\\
+      One $28\times28$ image & $784$ & $2^{784}\approx10^{236}$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  We cannot add up $10^{236}$ terms. Gibbs sampling never uses the partition function, and
+  the distribution of the state still approaches the Boltzmann distribution as $T\to\infty$.
+  \lecturesource{Stationary Distribution: the partition function, the 28 by 28 image, and the closing paragraph on Gibbs sampling. Three nodes: the companion example.}
+\end{frame}
+
+\begin{frame}{How Many Turns Are Enough?}
+  The first sampled states can depend on the initial state $\s^{(0)}$. We need a way to
+  decide when the machine is close to its stationary distribution.
+
+  \vspace{0.6em}
+  We'll monitor the energy $E_{t}=E(\s^{(t)})$ of the sampled states:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item Take the last $W$ energies, where the \hilite{window size} $W$ is even.
+    \item Split the window into two halves, and average each half:
+  \end{itemize}
+  \[
+    a_{1}=\frac2W\sum_{k=t-W+1}^{t-W/2}E_{k},\qquad
+    a_{2}=\frac2W\sum_{k=t-W/2+1}^{t}E_{k}
+  \]
+  At the stationary distribution, the average energy does not drift. For a large
+  window, we then expect $a_{1}\approx a_{2}$.
+  \lecturesource{Check: Convergence to Stationary Distribution: the opening paragraph, the energy, and the two window averages.}
+\end{frame}
+
+\begin{frame}{Checking for Convergence}
+  \textbf{\ink{Initialize:}} Choose a window size $W$, a threshold $\epsilon>0$, and the
+  number of stable windows $M_{\min}$ that we require. Set the counter $M=0$.
+
+  \vspace{0.5em}
+  \textbf{\ink{For}} each turn $t\geq W$:
+  \begin{enumerate}\setlength{\itemsep}{0.35em}
+    \item Collect the last $W$ energies, $E_{t-W+1},\dots,E_{t}$.
+    \item Compute the averages $a_{1}$ and $a_{2}$ of the two halves of the window.
+    \item If $|a_{1}-a_{2}|<\epsilon$, then set $M\gets M+1$.
+    \item If $M\geq M_{\min}$, then stop. Otherwise, continue sampling.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  \textbf{\ink{Output:}} When the check stops, we treat the machine as approximately
+  stationary. A stable energy is evidence of convergence, not a proof.
+  \lecturesource{Check: Convergence to Stationary Distribution: the algorithm. The last sentence states the word ``approximately'' in step 4.}
+\end{frame}
+
+\begin{frame}{Example: A Machine with Three Nodes}
+  A machine with three nodes has only eight configurations, and we can compute the
+  exact Boltzmann distribution:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Run Gibbs sampling at $\beta=0.1$, and record 10,000 states. Count how often
+      each configuration occurs.
+    \item Compute the energies of all eight configurations, the partition function, and
+      the exact probabilities.
+    \item Compare the sampled fractions with the exact probabilities.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  The sampled fractions approach the exact probabilities as the number of turns
+  grows.
+  \slidenote{Example:}{\href{\examplelink}{Understanding a small Boltzmann machine}}
+  \lecturesource{The example box. Companion example: the constants, and Tasks 1 and 2.}
+\end{frame}
+
+\begin{frame}{Lab: Training a Small Boltzmann Machine}
+  Today, we took the weights $\mathbf W$ and the biases $\mathbf b$ as given. In the
+  lab, we'll learn $\mathbf W$ and $\mathbf b$ from data:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Sample a machine with three nodes, and compare how often each configuration
+      occurs with its exact probability.
+    \item Train a machine on two patterns, and see how training changes the
+      probability of each configuration.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  Hinton developed a training algorithm called \hilite{contrastive divergence}, which
+  needs only a few sampling steps for each training pattern.
+  \slidenote{Lab:}{\href{\lablink}{Understanding a small Boltzmann machine}
+    \quad\textbf{\ink{Training:}} \href{\traininglink}{Training the Boltzmann machine}}
+  \lecturesource{Lab section. The two steps: the L6d lab's tasks. A few sampling steps: Contrastive Divergence (CD) in the training notebook.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A full Boltzmann machine is a network of binary nodes that defines a probability
+  distribution over its configurations.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Structure.}} The machine is a fully connected, undirected graph.
+      The weights and the biases set the energy of each configuration.
+    \item \textbf{\ink{Gibbs sampling.}} Each node updates at random, with a logistic
+      probability. Sampling never needs the partition function.
+    \item \textbf{\ink{Convergence.}} With more turns, the distribution of the state approaches the
+      Boltzmann distribution. We monitor the energy to check for convergence.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Next, we'll learn the weights and the biases from data.
+  \lecturesource{Summary: the three key takeaways. Closing sentence: the Lab section.}
+\end{frame}
+
+\end{document}

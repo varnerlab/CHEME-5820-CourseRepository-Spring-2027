@@ -1,0 +1,429 @@
+% L7c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is copied from ../figs by `make figures`.
+%
+% Notation follows the lecture: the state s in R^N, the energy E(s), the inverse
+% temperature beta, the distribution P_beta with the partition function Z(beta), the
+% memory matrix X with one stored memory per column, the retrieval map T(s), the step
+% size eta, the standard Gaussian noise xi (bold), the classifier input x, the logit
+% z_y(x), the class weights w_y and bias b_y, and the weight lambda of the confining
+% term. The deck collects the terms of the modern Hopfield energy that do not depend
+% on s in the constant c.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L7c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-07}
+\newcommand{\lecturelink}{\repolink/L7c/CHEME-5820-L7c-Lecture-EnergyMethods-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L7c/CHEME-5820-L7c-Example-StochasticAttentionDigits-Spring-2027.ipynb}
+\newcommand{\classifierlink}{\repolink/L7c/CHEME-5820-L7c-Example-JointEnergyModelDigits-Spring-2027.ipynb}
+\newcommand{\convergencelink}{\repolink/L7c/CHEME-5820-L7c-Advanced-LangevinConvergence-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L7d/CHEME-5820-L7d-Lab-StochasticAttention-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L7c lecture: Energy Methods in Generative AI.}\par
+  #1\par[/Sources]}}
+% unicode-math prints \boldsymbol{\xi} without the bold weight; \symbfit is bold.
+\newcommand{\s}{\mathbf s}
+\newcommand{\x}{\mathbf x}
+\newcommand{\X}{\mathbf X}
+\newcommand{\T}{\mathbf T}
+\newcommand{\bxi}{\symbfit{\xi}}
+\newcommand{\softmax}{\operatorname{softmax}}
+
+\title{\texorpdfstring{{\vnheavy L7c}: Energy Methods in\\Generative AI}{L7c: Energy Methods in Generative AI}}
+\subtitle{\texorpdfstring{Add noise to memory retrieval, and generate new samples\\[3pt]CHEME 5820 Cornell University}{Add noise to memory retrieval, and generate new samples; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network that retrieves stored memories also generate new samples?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Energy-based models}: see Hopfield networks and Boltzmann machines
+      as examples of one framework.
+    \item \hilite{Langevin dynamics}: add noise to gradient descent on an energy, and
+      sample the distribution that the energy defines.
+    \item \hilite{Inverse temperature}: move between retrieval and generation with one number,
+      and sample from the energy of a classifier.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Energy Methods in Generative AI}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Examples}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Energy Methods in Generative AI}
+
+  Previously, Hopfield networks minimized an energy, and Boltzmann machines sampled from
+  one. Today, we'll do both with a single update rule.
+
+  \vspace{1.1em}
+  \textbf{\ink{Example 1:}}
+  \href{\examplelink}{A small stochastic attention model}
+
+  We'll store images of a handwritten digit, and then retrieve and generate images.
+
+  \vspace{1.1em}
+  \textbf{\ink{Example 2:}}
+  \href{\classifierlink}{Sampling digits from a softmax classifier}
+
+  We'll draw one image of each digit from the energy of a trained classifier.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{Review: Three Models with an Energy}
+  Each of these models defines an energy $E(\s)$ over its states $\s$:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{}}
+      \textbf{\ink{Model}} & \textbf{\ink{States}} & \textbf{\ink{Energy}} & \textbf{\ink{Use of the energy}}\\
+      \hline
+      Classical Hopfield & binary & quadratic & minimize, to retrieve\\
+      Modern Hopfield & continuous & log-sum-exp & minimize, to retrieve\\
+      Boltzmann machine & binary & quadratic & sample, to generate
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  A classical Hopfield network and a Boltzmann machine use the same quadratic energy. One model
+  descends the energy, and the other model samples from it.
+  \lecturesource{Review: The Energy Perspective: the three boxes and the key observation.}
+\end{frame}
+
+\begin{frame}{Review: The Modern Hopfield Energy}
+  A modern Hopfield network stores $K$ memories in the columns of
+  $\X\in\mathbb R^{N\times K}$. Each memory has $N$ entries. The energy of a state
+  $\s\in\mathbb R^{N}$ is:
+  \[
+    E(\s)=-\underbrace{\frac1\beta\log\sum_{i=1}^{K}\exp\bigl(\beta\,(\X^{\top}\s)_{i}\bigr)}_{\text{log-sum-exp of the similarities}}
+      +\frac12\lVert\s\rVert_{2}^{2}+c
+  \]
+  The constant $c$ does not depend on $\s$, and $\beta>0$ is the inverse temperature. The
+  gradient has a simple form:
+  \[
+    \nabla E(\s)=\s-\T(\s),\qquad \T(\s)=\X\softmax(\beta\X^{\top}\s)
+  \]
+  The \hilite{retrieval map} $\T(\s)$ is a weighted average of the memories. A memory that is
+  more similar to $\s$ gets a larger softmax weight.
+  \lecturesource{Review: The Energy Perspective: the modern Hopfield box. The log-sum-exp is written out, and the terms without s are collected in c.}
+\end{frame}
+
+\begin{frame}{Energy-Based Models}
+  An \hilite{energy-based model} (EBM) assigns a low energy to desirable states, and a
+  high energy to undesirable states. The energy defines a probability distribution:
+  \[
+    \boxed{\;P_{\beta}(\s)=\frac{1}{Z(\beta)}\exp\bigl(-\beta E(\s)\bigr)\;}
+    \qquad Z(\beta)=\int\exp\bigl(-\beta E(\s)\bigr)\,d\s
+  \]
+  The partition function $Z(\beta)$ must be finite, and it makes the total probability equal to
+  one. For discrete states, a sum replaces the integral.
+
+  \vspace{0.5em}
+  Usually, $Z(\beta)$ is too expensive to compute. We want methods that never use it.
+  \lecturesource{Energy-Based Models: The General Framework: the definition box and the sentence on the partition function.}
+\end{frame}
+
+\begin{frame}{Two Things to Do with an Energy}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Minimization (retrieval)}: look for a state with the lowest energy,
+      $\s^{\ast}\in\arg\min_{\s}E(\s)$. Gradient descent can find a local minimum, and gives a
+      single state.
+    \item \hilite{Sampling (generation)}: draw states from
+      $P_{\beta}(\s)\propto\exp(-\beta E(\s))$. Repeated draws can give different states.
+  \end{itemize}
+
+  \vspace{0.7em}
+  The inverse temperature $\beta$ connects the two. As $\beta\to\infty$, the distribution
+  concentrates near the states with the lowest energy.
+  \lecturesource{Energy-Based Models: The General Framework: the minimization and sampling boxes and the unifying lens paragraph.}
+\end{frame}
+
+\begin{frame}{Retrieval Is Gradient Descent}
+  Can we build a sampler for the modern Hopfield energy? We'll start with retrieval, which
+  is gradient descent. At iteration $t$, with a step size $0<\eta\leq1$:
+  \begin{align*}
+    \s^{t+1}&=\s^{t}-\eta\nabla E(\s^{t})\\
+            &=(1-\eta)\,\s^{t}+\eta\,\T(\s^{t})
+              && \text{because $\nabla E(\s)=\s-\T(\s)$}
+  \end{align*}
+
+  \vspace{0.2em}
+  Each step moves the state toward a weighted average of the stored memories. The state often
+  settles near a single memory.
+
+  \vspace{0.5em}
+  This update is deterministic. The same initial state always leads to the same answer.
+  \lecturesource{From Retrieval to Generation: Langevin Dynamics: the gradient and the deterministic update. Deterministic retrieval: the Review section.}
+\end{frame}
+
+\begin{frame}{Langevin Dynamics Adds Noise}
+  \hilite{Langevin dynamics} is a method for sampling from
+  $P_{\beta}(\s)\propto\exp(-\beta E(\s))$. The method uses only the gradient of the energy:
+  \[
+    \s^{t+1}=\s^{t}
+      \underbrace{{}-\eta\nabla E(\s^{t})\vphantom{\sqrt{\frac{2\eta}{\beta}}}}_{\text{gradient step}}
+      +\underbrace{\sqrt{\frac{2\eta}{\beta}}\,\bxi^{t}}_{\text{noise step}},
+    \qquad\bxi^{t}\sim\mathcal N(\mathbf 0,\mathbf I_{N})
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item The gradient step points toward lower energy. The noise step explores, with
+      new random numbers $\bxi^{t}$ at every step.
+    \item The update never needs the partition function $Z(\beta)$.
+    \item For the modern Hopfield energy, the distribution of $\s^{t}$ gets close to
+      $P_{\beta}(\s)$ after many steps with a small $\eta$.
+  \end{itemize}
+  \lecturesource{From Retrieval to Generation: Langevin Dynamics: the Langevin box (Unadjusted Langevin Algorithm).}
+\end{frame}
+
+\begin{frame}{Stochastic Attention}
+  Put the gradient of the modern Hopfield energy into the Langevin update. The result is
+  the \hilite{stochastic attention update}:
+  \[
+    \boxed{\;\s^{t+1}=\underbrace{(1-\eta)\,\s^{t}}_{\text{contraction}}
+      +\underbrace{\eta\,\X\softmax(\beta\X^{\top}\s^{t})}_{\text{attention pull}}
+      +\underbrace{\sqrt{\frac{2\eta}{\beta}}\,\bxi^{t}}_{\text{noise injection}}\;}
+  \]
+
+  \vspace{0.3em}
+  Choose the memory matrix $\X$, the inverse temperature $\beta>0$, a step size
+  $0<\eta\leq1$, and an initial state $\s^{0}$. Repeat the update for $t=0,1,2,\dots$
+
+  \vspace{0.5em}
+  Without the noise, the update is the retrieval update of the modern Hopfield network.
+  \lecturesource{From Retrieval to Generation: Langevin Dynamics: Algorithm 1, the stochastic attention update.}
+\end{frame}
+
+\begin{frame}{One Step of Stochastic Attention}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Stochastic-Attention-Update.png}
+
+  \vspace{0.3em}
+  \raggedright
+  The two upper terms are the deterministic retrieval update. The third term adds
+  noise with the amplitude $\sqrt{2\eta/\beta}$.
+  \lecturesource{From Retrieval to Generation: Langevin Dynamics: the first figure.
+    Figure: ../figs/Fig-Stochastic-Attention-Update.png.}
+\end{frame}
+
+\begin{frame}{The Role of Each Term}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Contraction} shrinks the state toward the origin.
+    \item \hilite{Attention pull} moves the state toward a weighted average of the
+      memories. The softmax weights decide which memories pull the hardest.
+    \item \hilite{Noise injection} keeps the samples from collapsing to a single minimum.
+  \end{itemize}
+
+  \vspace{0.7em}
+  The size of the noise is not a free choice. With the factor $\sqrt{2\eta/\beta}$, the
+  long-run distribution approaches $P_{\beta}(\s)$ as the step size $\eta$ goes to zero.
+  \lecturesource{From Retrieval to Generation: Langevin Dynamics: the three terms box.}
+\end{frame}
+
+\begin{frame}{From Retrieval to Generation}
+  The inverse temperature $\beta$ appears twice in the update: in the softmax, and in the size
+  of the noise.
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{}}
+      \textbf{\ink{$\beta$}} & \textbf{\ink{Attention}} & \textbf{\ink{Noise}} & \textbf{\ink{Result}}\\
+      \hline
+      High & on the most similar memory & small & close to one memory\\
+      Medium & on several memories & moderate & varied samples near minima\\
+      Low & on many memories & large & widely spread samples
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  Retrieval and generation are the two ends of one range. To generate samples, we usually
+  choose a medium value of $\beta$.
+  \lecturesource{From Retrieval to Generation: Langevin Dynamics: the role of beta box.}
+\end{frame}
+
+\begin{frame}{Example 1: Stochastic Attention on Digits}
+  We'll store 64 images of one handwritten digit as memories, with one value for each of the
+  $N=784$ pixels:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Set half of the pixels of one memory to zero, and run the update without noise.
+      In the example, the update recovers the stored image.
+    \item Start from random states, and run stochastic attention at five values of
+      $\beta$, from $50$ down to $0.1$.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  At $\beta=50$, most results look like one memory. At small $\beta$, they blend many memories.
+  \slidenote{Example:}{\href{\examplelink}{A small stochastic attention model}}
+  \lecturesource{The first example box. Companion example: Tasks 1 to 3 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{Does the Sampler Converge?}
+  Far from the memories, the gradient step pulls the state back. With a small step size, the
+  long-run distribution of the state is close to $P_{\beta}(\s)$.
+
+  \vspace{0.5em}
+  The distribution of the state converges exponentially fast when:
+  \[
+    \boxed{\;\beta\,\sigma_{\max}^{2}(\X)<2\;}
+  \]
+  Here, $\sigma_{\max}(\X)$ is the largest singular value of $\X$. The energy then has a single
+  minimum. For a larger $\beta$, there may be several minima and slower convergence.
+  \slidenote{Advanced:}{\href{\convergencelink}{Langevin dynamics and convergence}}
+  \lecturesource{Properties: the convergence guarantee, dissipativity, and the strong log-concavity condition.}
+\end{frame}
+
+\begin{frame}{Classifiers as Energy Models}
+  Langevin dynamics needs only the gradient of an energy. A softmax classifier also defines
+  an energy, as
+  \href{https://arxiv.org/abs/1912.03263}{Grathwohl et al. (2020)} showed.
+
+  \vspace{0.5em}
+  For an input $\x$, the classifier computes one score $z_{y}(\x)$, called a logit, for each
+  class $y$. With $\beta=1$, the logits define two energies:
+  \[
+    \underbrace{E(\x,y)=-z_{y}(\x)\vphantom{\sum_{y}}}_{\text{input and class}}
+    \qquad\qquad
+    \underbrace{E(\x)=-\log\sum_{y}\exp\bigl(z_{y}(\x)\bigr)}_{\text{input alone}}
+  \]
+  The first energy gives back the softmax probabilities $P(y\mid\x)$ of the classifier. To
+  draw an input of class $y$, hold $y$ fixed and sample from $E(\x,y)$.
+  \lecturesource{Classifiers as Energy Models: the opening paragraph, the joint and marginal energies, and the sampling paragraph.}
+\end{frame}
+
+\begin{frame}{A Linear Classifier Needs One More Term}
+  A linear classifier has weights $\mathbf w_{y}$ and a bias $b_{y}$ for each class, and
+  $z_{y}(\x)=\mathbf w_{y}^{\top}\x+b_{y}$. If $\x$ can be any vector, the partition function of the
+  energy $-z_{y}(\x)$ is infinite.
+
+  \vspace{0.5em}
+  We add a term that keeps the input from growing, with $\lambda>0$:
+  \begin{align*}
+    E_{\lambda}(\x,y)&=-z_{y}(\x)+\frac{\lambda}{2}\lVert\x\rVert_{2}^{2}\\
+    \nabla_{\x}E_{\lambda}(\x,y)&=-\mathbf w_{y}+\lambda\x
+  \end{align*}
+  For images, we also clip each pixel to the interval $[0,1]$ after every Langevin
+  step.
+  \lecturesource{Classifiers as Energy Models: the box on the confining energy of a linear classifier.}
+\end{frame}
+
+\begin{frame}{Samples Look Like a Template}
+  The energy $E_{\lambda}(\x,y)$ is a convex quadratic in $\x$, with one minimum for each
+  class. For images, the minimum sets pixel $j$ from its weight $w_{y,j}$:
+  \[
+    x_{j}^{\ast}=\frac{w_{y,j}}{\lambda}\quad\text{clipped to }[0,1]
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item At the minimum, a pixel with a negative weight is black. A pixel with a weight of at
+      least $\lambda$ is white.
+    \item At a large $\beta$, the samples of a class gather around this one image, and look like
+      a template of the class.
+    \item At a small $\beta$, the noise hides the template.
+  \end{itemize}
+  \lecturesource{Classifiers as Energy Models: the paragraphs on the minimum and on the inverse temperature. Bright and black pixels are read from the formula.}
+\end{frame}
+
+\begin{frame}{Joint Energy-Based Models}
+  A \hilite{joint energy-based model} (JEM) uses the logits of a deep network. The energy
+  of each class can then have many minima, and the samples can vary.
+
+  \vspace{0.6em}
+  Grathwohl et al. (2020) train the network on two objectives:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Classify.}} Minimize the cross-entropy of the class labels.
+    \item \textbf{\ink{Generate.}} Maximize the likelihood of the training inputs under
+      the energy $E(\x)$.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The gradient of the likelihood contains an average over the model. Langevin
+  samples estimate this average at every training step.
+  \lecturesource{Classifiers as Energy Models: the two paragraphs on JEM and its training.}
+\end{frame}
+
+\begin{frame}{Example 2: Sampling Digits from a Classifier}
+  We'll train a linear softmax classifier on 6,000 images of handwritten digits. Its test
+  accuracy is $90.6\%$.
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Draw one image of each digit with Langevin dynamics at $\beta=100$.
+    \item Draw ten images at each of $\beta=1$, $10$, and $100$, and ask the classifier to label
+      every image.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  At $\beta=1$, the images look like noise, and few get the right label. At $\beta=100$, the
+  images show the pattern of the weights, and all ten get the right label.
+  \slidenote{Example:}{\href{\classifierlink}{Sampling digits from a softmax classifier}}
+  \lecturesource{The second example box. Companion example: Tasks 1 to 3.}
+\end{frame}
+
+\begin{frame}{The Bigger Picture}
+  Stochastic attention needs no training. The memories are stored directly, and the gradient
+  is exact. But the stored memories limit what we can generate.
+
+  \vspace{0.6em}
+  Three related approaches make other choices:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Score-based diffusion}: a neural network learns the gradient
+      $\nabla\log p(\s)$ of the log density $p$ of the data.
+    \item \hilite{Variational autoencoders}: an encoder and a decoder are trained on a
+      lower bound of the log-likelihood.
+    \item \hilite{Energy Transformer}: each layer is an energy descent step.
+  \end{itemize}
+  \lecturesource{Properties: the box on the learned score function. The Bigger Picture: the related frameworks.}
+\end{frame}
+
+\begin{frame}{Lab: Retrieval and Generation}
+  In the lab, we'll store images of several digits in one modern Hopfield network:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Corrupt the stored images, and retrieve them with and without noise.
+    \item Sweep the inverse temperature $\beta$, and measure how often the network retrieves
+      the right digit.
+    \item Generate new images at three values of $\beta$.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  At high $\beta$, we expect results close to retrieval without noise. At low $\beta$, we expect
+  the samples to mix the stored memories.
+  \slidenote{Lab:}{\href{\lablink}{Stochastic attention in modern Hopfield networks}}
+  \lecturesource{Lab section. The three steps: the L7d lab's tasks.}
+\end{frame}
+
+\begin{frame}{Summary}
+  Hopfield networks, Boltzmann machines, and classifiers all define an energy. We can
+  minimize the energy, or sample from it.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Energy-based models.}} Minimizing an energy retrieves a state.
+      Sampling generates many states.
+    \item \textbf{\ink{Stochastic attention.}} Add noise of the right size to
+      Hopfield retrieval, and the update becomes a sampler.
+    \item \textbf{\ink{Inverse temperature.}} A high $\beta$ favors retrieval of one memory. A low
+      $\beta$ spreads the samples over many memories.
+  \end{itemize}
+
+  \vspace{0.4em}
+  To sample, Langevin dynamics needs only the gradient of the energy.
+  \lecturesource{Summary: the three key takeaways. Closing sentence: the Langevin box.}
+\end{frame}
+
+\end{document}

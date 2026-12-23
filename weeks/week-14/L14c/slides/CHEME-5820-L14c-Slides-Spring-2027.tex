@@ -1,0 +1,434 @@
+% L14c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the light TikZ PDF in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the measurements x_t, the control u_t, the encoder
+% f_theta, the predictor g_phi, the embedding z_t with d entries, the predicted
+% embedding z-hat, the signal s_t, the noise varepsilon_t (bold), the constant
+% embedding c, the covariance matrix C with entries C_kl, the penalty weight
+% lambda, the target encoder f_{theta-bar}, the averaging rate m, the step k of a
+% roll forward, and the window length K.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L14c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-14}
+\newcommand{\lecturelink}{\repolink/L14c/CHEME-5820-L14c-Lecture-JointEmbeddingPrediction-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L14c/CHEME-5820-L14c-Example-HeatedTankJEPA-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L14c lecture: Joint-Embedding Predictive Architectures (JEPA).}\par
+  #1\par[/Sources]}}
+% unicode-math prints \boldsymbol{\varepsilon} without the bold weight; \symbfit is bold.
+\newcommand{\x}{\mathbf x}
+\newcommand{\uu}{\mathbf u}
+\newcommand{\z}{\mathbf z}
+\newcommand{\zh}{\hat{\mathbf z}}
+\newcommand{\s}{\mathbf s}
+\newcommand{\eps}{\symbfit{\varepsilon}}
+\newcommand{\enc}{f_{\theta}}
+\newcommand{\pred}{g_{\phi}}
+\newcommand{\Lpred}{\mathcal L_{\text{pred}}}
+
+\title{\texorpdfstring{{\vnheavy L14c}: Joint-Embedding\\Predictive Architectures}{L14c: Joint-Embedding Predictive Architectures}}
+\subtitle{\texorpdfstring{Predict the next embedding, not the next measurement\\[3pt]CHEME 5820 Cornell University}{Predict the next embedding, not the next measurement; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a model learn which measurements to ignore, if nobody tells it?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Prediction in an embedding}: explain why a model that predicts
+      embeddings can drop the noise in its measurements.
+    \item \hilite{Collapse}: prevent an embedding that is the same for every input, with
+      penalties or with a target that changes slowly.
+    \item \hilite{World models}: run the predictor many steps ahead to forecast
+      how a system responds to a sequence of controls.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Joint-Embedding Predictive Architectures (JEPA)}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Joint-Embedding Predictive Architectures (JEPA)}
+
+  Previously, we learned an embedding by comparing examples, and used negatives to
+  prevent collapse. Today, we'll learn an embedding by predicting what happens
+  next.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{A heated tank with broken sensors}
+
+  We'll train a JEPA and an autoencoder on simulated sensor readings, and measure
+  what each embedding says about the temperatures of the tank.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{A Tank with Twenty Sensors}
+  A stirred tank has twenty sensors:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Eight sensors} respond to the temperatures of the liquid and the wall.
+    \item \hilite{Twelve sensors} have broken shields, and pick up electrical
+      interference.
+  \end{itemize}
+
+  \vspace{0.6em}
+  An operator quickly learns to ignore the broken sensors. Could a model learn this
+  too, if nobody tells it which sensors are broken?
+  \lecturesource{Introduction: the stirred tank.}
+\end{frame}
+
+\begin{frame}{Joint-Embedding Predictive Architecture (JEPA)}
+  Let $\x_{t}$ be the measurements at step $t$, and let $\uu_{t}$ be the control that
+  we apply between step $t$ and step $t+1$. A \hilite{JEPA} has two parts:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item The \hilite{encoder} $\enc$ maps the measurements to $d$ numbers, the embedding
+      $\z_{t}=\enc(\x_{t})$.
+    \item The \hilite{predictor} $\pred$ maps the embedding and the control to the
+      predicted next embedding, $\zh_{t+1}=\pred(\z_{t},\uu_{t})$.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Both parts are neural networks, with the parameters $\theta$ and $\phi$. We want an
+  embedding that holds what we need to predict the system.
+  \lecturesource{Predict the Embedding, Not the Measurement: the JEPA definition.}
+\end{frame}
+
+\begin{frame}{The Prediction Loss}
+  We train the parameters $\theta$ and $\phi$ so that the predicted embedding is close
+  to the embedding of the next measurements:
+  \[
+    \boxed{\;\Lpred(\theta,\phi)=\mathbb E\,\bigl\lVert
+      \underbrace{\pred\bigl(\enc(\x_{t}),\uu_{t}\bigr)}_{\text{prediction}}
+      -\underbrace{\enc(\x_{t+1})}_{\text{target}}\bigr\rVert^{2}\;}
+  \]
+
+  \vspace{0.3em}
+  where $\mathbb E$ is the mean over the steps of the training data. Both sides of the
+  comparison are embeddings, which gives the architecture its name.
+  \lecturesource{Predict the Embedding, Not the Measurement: the prediction loss.}
+\end{frame}
+
+\begin{frame}{The Comparison Happens between Embeddings}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-JEPA.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The lower row predicts the next embedding, and the upper row encodes the next
+  readings. No part of the model reconstructs the next readings.
+  \lecturesource{Predict the Embedding, Not the Measurement: the figure and its caption.
+    Figure: ../figs/Fig-JEPA/Fig-JEPA.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Why Not Predict the Measurements?}
+  Suppose the measurements have two parts, $\x_{t}=(\s_{t},\eps_{t})$:
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Signal}: $\s_{t+1}$ follows exactly from $\s_{t}$ and $\uu_{t}$.
+    \item \hilite{Noise}: $\eps_{t+1}$ has mean zero, and is independent of everything
+      before it.
+  \end{itemize}
+
+  \vspace{0.3em}
+  The prediction with the smallest expected squared error is $(\s_{t+1},\mathbf 0)$. Its
+  error is:
+  \[
+    \mathbb E\,\bigl\lVert\x_{t+1}-(\s_{t+1},\mathbf 0)\bigr\rVert^{2}
+      =\mathbb E\,\lVert\eps_{t+1}\rVert^{2}
+  \]
+  No model can remove this error, however large the model is.
+  \lecturesource{Predict the Embedding, Not the Measurement: Why not predict the measurements?}
+\end{frame}
+
+\begin{frame}{A JEPA Can Drop the Noise}
+  The two models have different options for the noise:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{JEPA}: the encoder $\enc(\x_{t})=\s_{t}$ drops the noise. The
+      prediction in the embedding can then be exact.
+    \item \hilite{Autoencoder}: the model must reproduce the measurements at the same
+      step, and tends to keep what has the most variance.
+  \end{itemize}
+
+  \vspace{0.6em}
+  When the noise is louder than the signal, a small bottleneck of an autoencoder can fill
+  up with noise.
+  \lecturesource{Predict the Embedding, Not the Measurement: the last two paragraphs.}
+\end{frame}
+
+\begin{frame}{Dropping Everything Also Works}
+  An encoder can return the same vector $\mathbf c$ for all measurements. If the predictor
+  also returns $\mathbf c$ for every control, no error is left:
+  \[
+    \enc(\x)=\mathbf c\quad\text{and}\quad\pred(\mathbf c,\uu)=\mathbf c
+      \qquad\Longrightarrow\qquad\boxed{\,\Lpred=0\,}
+  \]
+
+  \vspace{0.3em}
+  The JEPA has \hilite{collapsed}. The loss is perfect, and the embedding says nothing.
+
+  \vspace{0.5em}
+  Good negatives are hard to choose in a time series. The tank a minute from now looks
+  almost the same as the tank now. We'll study two remedies that need no negatives.
+  \lecturesource{Prevent Collapse without Negatives: the first two paragraphs.}
+\end{frame}
+
+\begin{frame}{Remedy 1: Variance and Covariance Penalties}
+  Let $\mathbf C\in\mathbb R^{d\times d}$ be the covariance matrix of the embeddings in a
+  batch. We penalize embeddings that do not vary:
+  \[
+    \boxed{\;\mathcal L=\Lpred+\lambda\Bigl(
+      \underbrace{\frac1d\sum_{k=1}^{d}\max\bigl(0,\,1-\sqrt{C_{kk}}\bigr)}_{\text{variance penalty}}
+      +\underbrace{\frac1d\sum_{k\neq l}C_{kl}^{2}}_{\text{covariance penalty}}\Bigr)\;}
+  \]
+
+  \vspace{0.2em}
+  where $\lambda>0$ is the weight of the penalties. The entry $C_{kk}$ is the variance of
+  embedding entry $k$, and $C_{kl}$ is the covariance of the entries $k$ and $l$.
+  \lecturesource{Penalize Embeddings That Do Not Vary: the penalties box.}
+\end{frame}
+
+\begin{frame}{What Does Each Penalty Do?}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item The \hilite{variance penalty} is zero when every entry has a standard deviation of
+      at least one. A collapsed encoder pays the full penalty.
+    \item The \hilite{covariance penalty} is zero when the entries are uncorrelated. Without
+      this penalty, all $d$ entries could hold copies of the same number.
+  \end{itemize}
+
+  \vspace{0.7em}
+  These penalties come from the VICReg method of
+  \href{https://arxiv.org/abs/2105.04906}{Bardes, Ponce, and LeCun (2021)}. They need
+  only the statistics of a batch, and no example has to act as a negative.
+  \lecturesource{Penalize Embeddings That Do Not Vary: the two bullets and the VICReg paragraph.}
+\end{frame}
+
+\begin{frame}{Remedy 2: Let the Target Change Slowly}
+  This remedy uses two encoders. The \hilite{context encoder} $\enc$ encodes the
+  measurements now, and the \hilite{target encoder} $f_{\bar\theta}$ encodes the next
+  measurements.
+
+  \vspace{0.4em}
+  The target encoder does not follow the gradient. After each training step, its
+  parameters move a little toward $\theta$:
+  \[
+    \boxed{\;\bar\theta\leftarrow m\,\bar\theta+(1-m)\,\theta\;}
+  \]
+  where $m$ is slightly below one, for example $0.996$. The parameters $\bar\theta$ are an
+  \hilite{exponential moving average} of the past values of $\theta$.
+  \lecturesource{Let the Target Change Slowly: the two encoders and the moving average.}
+\end{frame}
+
+\begin{frame}{Why Does a Slow Target Help?}
+  In the plain loss, the gradient can lower the error in two ways:
+
+  \vspace{0.3em}
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item Improve the prediction.
+    \item Move the target toward the prediction, which can lead to collapse.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  The target encoder has no gradient, and only the first way remains. A collapsed
+  JEPA still has a loss of zero. In practice, training stays away from collapse, as
+  \href{https://arxiv.org/abs/2006.07733}{Grill and coauthors (2020)} found for images.
+  \slidenote{JEPA:}{\href{https://arxiv.org/abs/2301.08243}{Assran and coauthors (2023)}
+    used a slowly changing target encoder in a JEPA for images.}
+  \lecturesource{Let the Target Change Slowly: Why does this help? and the paragraph on collapse.}
+\end{frame}
+
+\begin{frame}{Two Remedies for Collapse}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{}}
+      & \textbf{\ink{Penalties}} & \textbf{\ink{Slow target}}\\
+      \hline
+      Encoders & one & two copies of one network\\
+      What prevents collapse & a term in the loss & the update of the target\\
+      Lowest loss at collapse? & no, for a large $\lambda$ & yes, but avoided in practice\\
+      Main setting & the weight $\lambda$ & the rate $m$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  We use the penalties in our example, because the loss itself shows why they work.
+  \lecturesource{Let the Target Change Slowly: the comparison table and the closing sentence.}
+\end{frame}
+
+\begin{frame}{Roll the Embedding Forward}
+  Start from the embedding of the measurements now, $\zh_{t}=\enc(\x_{t})$. At step
+  $k$, feed the last predicted embedding back into the predictor:
+  \[
+    \boxed{\;\zh_{t+k}=\pred\bigl(\zh_{t+k-1},\uu_{t+k-1}\bigr),
+      \qquad k=1,2,\dots\;}
+  \]
+
+  \vspace{0.3em}
+  The measurements enter only once, at the start.
+
+  \vspace{0.5em}
+  A model that predicts how a system responds to our controls is called a
+  \hilite{world model}. We can ask the model what would happen under controls that we
+  have not tried yet.
+  \lecturesource{Roll the Embedding Forward: the rolling forward box and the world model paragraph.}
+\end{frame}
+
+\begin{frame}{Train over Several Steps}
+  Small errors can grow when each prediction feeds the next one. We therefore train on
+  windows of $K$ steps:
+  \[
+    \Lpred(\theta,\phi)=\frac1K\sum_{k=1}^{K}
+      \mathbb E\,\bigl\lVert\zh_{t+k}-\enc(\x_{t+k})\bigr\rVert^{2}
+  \]
+
+  \vspace{0.3em}
+  The loss is the mean over the window. Each term compares a rolled-forward embedding
+  with the embedding of the measurements at step $t+k$. For $K=1$, we get back the
+  one-step prediction loss.
+  \lecturesource{Roll the Embedding Forward: the loss over a window.}
+\end{frame}
+
+\begin{frame}{Algorithm: Train a JEPA with Penalties}
+  \textbf{\ink{Initialize:}} Given recorded runs, choose the window length $K$, the
+  penalty weight $\lambda$, and a learning rate. Start $\enc$ and $\pred$ with random
+  parameters.
+
+  \vspace{0.4em}
+  \textbf{\ink{For}} each batch of windows \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.2em}
+    \item \textbf{\ink{Encode}} the first measurements of each window.
+    \item \textbf{\ink{Roll forward}} $K$ steps with the recorded controls. Take the mean of
+      the squared distances to the embeddings of the measurements.
+    \item \textbf{\ink{Penalize}}: compute $\mathbf C$ from the first embeddings in the
+      batch, and add the two penalties with the weight $\lambda$.
+    \item \textbf{\ink{Update}} $\theta$ and $\phi$ with one gradient step on the total loss.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} A trained encoder and a trained predictor.
+  \lecturesource{Roll the Embedding Forward: Algorithm: Train a JEPA with Penalties.}
+\end{frame}
+
+\begin{frame}{Example: A Heated Tank with Broken Sensors}
+  Two models compress twenty sensor readings to two numbers:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Compare the variance of the working and the broken sensors.
+    \item Train a JEPA and an autoencoder. Fit a linear map from each embedding to the
+      true temperatures.
+    \item Forecast the liquid temperature one hour ahead, from one set of readings and the
+      heater settings.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  Together, the broken sensors carry about eight times the variance of the others.
+  \slidenote{Example:}{\href{\examplelink}{A heated tank with broken sensors}}
+  \lecturesource{What Did the JEPA Learn?: the first paragraph. Companion example: Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{What Did the JEPA Learn?}
+  The table shows the explained variance ($R^{2}$) of each temperature on new runs:
+
+  \vspace{0.3em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.5em}}c@{\hspace{1.5em}}c@{\hspace{1.5em}}c@{}}
+      & \textbf{\ink{Autoencoder}} & \textbf{\ink{JEPA, no penalties}} & \textbf{\ink{JEPA}}\\
+      \hline
+      Liquid temperature & 0\% & 1\% & \hilite{97\%}\\
+      Wall temperature & 0\% & 3\% & \hilite{99\%}
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.4em}
+  The autoencoder spends its two numbers on the interference. With four numbers, it finds
+  the temperatures too. The JEPA largely drops the interference, although it never saw a
+  temperature in training. Without the penalties, the embedding of our JEPA
+  hardly varies.
+  \lecturesource{What Did the JEPA Learn?: the table and the paragraph after the table.}
+\end{frame}
+
+\begin{frame}{What Does a JEPA Keep?}
+  A JEPA tends to keep what it can predict:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Temperatures}: one hour ahead, the root mean squared error of the
+      JEPA is about 2~°C. If we predict no change, the error is about 13~°C.
+    \item \hilite{New interference at every step}: nothing can predict it, and the
+      encoder largely drops it.
+    \item \hilite{A slow sensor drift}: the drift is easy to predict. A JEPA can keep
+      the drift, whether or not it matters to us.
+  \end{itemize}
+  \lecturesource{What Did the JEPA Learn?: the forecast and When does a JEPA keep things that we do not want?}
+\end{frame}
+
+\begin{frame}{Three Ways to Learn without Labels}
+  \begin{center}
+    \small
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1em}}l@{\hspace{1em}}l@{\hspace{1em}}l@{}}
+      & \textbf{\ink{Autoencoder}} & \textbf{\ink{Contrastive}} & \textbf{\ink{JEPA}}\\
+      \hline
+      Training signal & reproduce input & find the partner & predict the embedding\\
+      Prevents collapse & the reconstruction & negatives & penalties or a slow target\\
+      Tends to keep & the most variance & unchanged features & what can be predicted\\
+      Has a decoder & yes & no & no
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  All three models learn from unlabeled data, but each one keeps different things.
+  \lecturesource{Three Ways to Learn without Labels: the table.}
+\end{frame}
+
+\begin{frame}{A JEPA Needs a Readout}
+  A JEPA has no decoder. Its predictions are embeddings, and we cannot read a temperature
+  from an embedding directly.
+
+  \vspace{0.6em}
+  We need a \hilite{readout}, a small map from the embedding to the quantities that we
+  care about. We also need some measured values to fit the readout.
+
+  \vspace{0.6em}
+  \href{https://arxiv.org/abs/2506.09985}{Assran and coauthors (2025)} trained a JEPA on
+  videos, and built a world model from it to plan the movements of a robot arm.
+  \lecturesource{Three Ways to Learn without Labels: the two paragraphs after the table.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A JEPA learns an embedding by predicting the next embedding.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Noise.}} A model of the measurements can never remove the error of
+      unpredictable noise. A JEPA can drop the noise in its encoder.
+    \item \textbf{\ink{Collapse.}} A constant embedding is easy to predict, and says nothing.
+      Penalties or a slowly changing target help us avoid this collapse.
+    \item \textbf{\ink{World model.}} A trained predictor looks many steps ahead. We do not
+      have to run the system.
+  \end{itemize}
+
+  \vspace{0.4em}
+  A world model answers what would happen. The next question is what we should do.
+  \lecturesource{Summary: the three key takeaways and the closing sentences.}
+\end{frame}
+
+\end{document}

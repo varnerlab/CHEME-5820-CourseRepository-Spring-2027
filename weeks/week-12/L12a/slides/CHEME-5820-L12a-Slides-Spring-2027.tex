@@ -1,0 +1,397 @@
+% L12a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the SVG file in ../figs, converted by `make figures`.
+%
+% Notation follows the lecture: the input x_t with d_in entries, the hidden state h_t
+% with h entries, the output y_t with d_out entries, the recurrent matrix U_h, the
+% weight matrices W_x and W_y, the biases b_h and b_y, the activation functions
+% sigma_h and sigma_y, the Jordan state s_t with s entries and its matrices W_ss and
+% W_sy, the sequence length T, and an eigenvalue lambda of U_h.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L12a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-12}
+\newcommand{\lecturelink}{\repolink/L12a/CHEME-5820-L12a-Lecture-RecurrentNeuralNetworks-Spring-2027.ipynb}
+\newcommand{\coaglink}{\repolink/L12a/CHEME-5820-L12a-Advanced-CoagulationSimulation-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L12a/CHEME-5820-L12a-Example-RNNTimeSeries-Spring-2027.ipynb}
+\newcommand{\bpttlink}{\repolink/L12a/CHEME-5820-L12a-Derivation-BackpropagationThroughTime-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L12a lecture: Introduction to Recurrent Neural Networks.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\h}{\mathbf h}
+\newcommand{\y}{\mathbf y}
+\newcommand{\U}{\mathbf U}
+\newcommand{\W}{\mathbf W}
+
+\title{\texorpdfstring{{\vnheavy L12a}: Introduction to\\Recurrent Neural Networks}{L12a: Introduction to Recurrent Neural Networks}}
+\subtitle{\texorpdfstring{Networks with a memory for sequences\\[3pt]CHEME 5820 Cornell University}{Networks with a memory for sequences; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a neural network remember the earlier parts of a sequence?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Hidden state}: a vector that a recurrent neural network (RNN) updates
+      at each time step, and that carries information about earlier inputs.
+    \item \hilite{Elman and Jordan networks}: an Elman network feeds back its hidden
+      state, and a Jordan network feeds back its output.
+    \item \hilite{Training challenges}: gradients can vanish or explode over many time
+      steps, and gates help to preserve the gradients.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Introduction to Recurrent Neural Networks}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Examples}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Introduction to Recurrent Neural Networks}
+
+  A feedforward network processes each input on its own. Today, we'll model a
+  sequence, where each output can depend on all of the earlier inputs.
+
+  \vspace{0.9em}
+  \textbf{\ink{Example 1:}}
+  \href{\coaglink}{Tissue Factor-Initiated Coagulation Model}
+
+  We'll simulate how much thrombin forms while blood clots.
+
+  \vspace{0.9em}
+  \textbf{\ink{Example 2:}}
+  \href{\examplelink}{Recurrent Neural Networks for Time Series Prediction}
+
+  We'll train an Elman network on the simulated thrombin curves.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Modeling a Sequence}
+  A sequence $(x_{1},x_{2},\dots,x_{T})$ has $T$ elements in a fixed order:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Text}: $x_{t}$ is a word or a character.
+    \item \hilite{Time series}: $x_{t}$ is a measurement at time $t$, such as a
+      temperature or a price.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The task is to predict the next element from the past elements:
+  \[
+    (x_{1},\dots,x_{t})\;\longrightarrow\;\hat x_{t+1}
+  \]
+  A good model must remember the parts of the past that matter for the prediction.
+  \lecturesource{General problem: Modeling a Sequence, the opening paragraphs and the Examples box.}
+\end{frame}
+
+\begin{frame}{Two Kinds of Hidden State}
+  A hidden Markov model (HMM) and an RNN both carry information forward in a hidden
+  state. The two states have different forms:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Hidden Markov model}: the state is one of $K$ discrete labels. The
+      next state depends on the past only through the current label.
+    \item \hilite{Recurrent neural network}: the state $\h_{t}$ is a continuous vector with
+      $h$ entries, computed from $\h_{t-1}$ and the input vector $\x_{t}$. The state can
+      hold a compressed summary of the input history.
+  \end{itemize}
+
+  \vspace{0.5em}
+  A continuous vector can hold more detail about the past than one of $K$ labels.
+  \lecturesource{General problem: Modeling a Sequence, the Why not HMMs? box and the two closing paragraphs.}
+\end{frame}
+
+\begin{frame}{A Recurrent Network Unrolled in Time}
+  \centering
+  \includegraphics[width=\textwidth,height=0.58\paperheight,keepaspectratio]{assets/rnn_unfold.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  The loop passes the hidden state $\h$ to the next time step. Every step uses the same
+  weights: $W$ for the input $\x$, $U$ for the hidden state, and $V$ for the output
+  $\mathbf o$.
+  \lecturesource{The unrolled network figure. Figure: ../figs/rnn_unfold.svg, converted to a light PDF.}
+\end{frame}
+
+\begin{frame}{Memory in Neural Networks}
+  The connections decide whether a network can remember:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Feedforward network}: the output depends only on the current input.
+      The network keeps no information about earlier inputs.
+    \item \hilite{Recurrent network}: a connection loops back into the network. The
+      output depends on the current input and on the hidden state.
+  \end{itemize}
+
+  \vspace{0.5em}
+  In both networks, the weights stay fixed after training. An RNN still updates its
+  hidden state at every time step, and this state is the memory of the network.
+  \lecturesource{What are Recurrent Neural Networks (RNNs)?: the opening paragraph and the comparison with feedforward networks.}
+\end{frame}
+
+\begin{frame}{The Elman Network}
+  At time $t$, the Elman network combines the previous hidden state
+  $\h_{t-1}\in\mathbb R^{h}$ with the new input $\x_{t}\in\mathbb R^{d_{\text{in}}}$:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \h_{t} &= \sigma_{h}\bigl(\underbrace{\U_{h}\,\h_{t-1}}_{\text{memory}}
+        +\underbrace{\W_{x}\,\x_{t}}_{\text{input}}+\mathbf b_{h}\bigr)\\
+      \y_{t} &= \sigma_{y}\bigl(\W_{y}\,\h_{t}+\mathbf b_{y}\bigr)
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.2em}
+  The first equation updates the hidden state, and the second equation computes the
+  output $\y_{t}\in\mathbb R^{d_{\text{out}}}$. Here $\sigma_{h}$ and $\sigma_{y}$
+  are activation functions, and $\mathbf b_{h}$ and $\mathbf b_{y}$ are biases.
+  \slidenote{Reference:}{\href{https://onlinelibrary.wiley.com/doi/10.1207/s15516709cog1402_1}{Elman (1990)}}
+  \lecturesource{Elman Network: Mathematical Formulation, the Elman RNN Architecture box.}
+\end{frame}
+
+\begin{frame}{The Parts of an Elman Network}
+  We train three weight matrices and two bias vectors:
+
+  \vspace{0.3em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}l@{\hspace{2.0em}}l@{\hspace{2.0em}}l@{}}
+      \textbf{\ink{Parameter}} & \textbf{\ink{Shape}} & \textbf{\ink{Role}}\\
+      \hline
+      $\U_{h}$ & $h\times h$ & previous hidden state to hidden state\\
+      $\W_{x}$ & $h\times d_{\text{in}}$ & input to hidden state\\
+      $\W_{y}$ & $d_{\text{out}}\times h$ & hidden state to output\\
+      $\mathbf b_{h}$, $\mathbf b_{y}$ & $h$, $d_{\text{out}}$ & biases
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  We choose the activation functions. Sigmoid and tanh are common for $\sigma_{h}$. For
+  $\sigma_{y}$, softmax suits classification, and a linear function suits regression.
+  \lecturesource{Elman Network: Mathematical Formulation, the list of weights, biases, and activation functions.}
+\end{frame}
+
+\begin{frame}{Counting the Elman Parameters}
+  Count the entries of the weight matrices and the bias vectors:
+  \[
+    \boxed{\;N_{\text{total}}=\underbrace{h\,(h+d_{\text{in}}+1)}_{\text{hidden state}}
+      +\underbrace{d_{\text{out}}\,(h+1)}_{\text{output}}\;}
+  \]
+
+  \vspace{0.2em}
+  Consider a network with $d_{\text{in}}=5$, $h=64$, and $d_{\text{out}}=1$:
+  \[
+    N_{\text{total}}=64\,(64+5+1)+1\,(64+1)=4480+65=4545
+  \]
+
+  \vspace{0.2em}
+  A feedforward network with layers $5\to64\to1$ has only 449 parameters. The recurrent
+  matrix $\U_{h}$ adds the other $64^{2}=4096$ parameters.
+  \lecturesource{Elman Network, Parameter Count Elman RNN and the Numerical Example.}
+\end{frame}
+
+\begin{frame}{Weight Sharing across Time}
+  An RNN applies the same matrices at every time step:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Sequence length}: the number of parameters does not depend on $T$. One
+      network can read short and long sequences.
+    \item \hilite{Hidden dimension}: the term $h^{2}$ dominates when $h$ is much larger
+      than $d_{\text{in}}$ and $d_{\text{out}}$. Doubling $h$ then gives roughly four times
+      as many parameters.
+    \item \hilite{Input dimension}: doubling $d_{\text{in}}$ doubles only the
+      term $h\,d_{\text{in}}$.
+  \end{itemize}
+  \lecturesource{Elman Network, Numerical Example: the paragraph on weight sharing and the TLDR bullet.}
+\end{frame}
+
+\begin{frame}{The Jordan Network}
+  A Jordan network feeds back its output, through a separate state
+  $\mathbf s_{t}\in\mathbb R^{s}$:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \mathbf s_{t} &= \sigma_{s}\bigl(\W_{ss}\,\mathbf s_{t-1}+\W_{sy}\,\y_{t-1}+\mathbf b_{s}\bigr)
+        && \text{update the state}\\
+      \h_{t} &= \sigma_{h}\bigl(\U_{h}\,\mathbf s_{t}+\W_{h}\,\x_{t}+\mathbf b_{h}\bigr)
+        && \text{update the hidden layer}\\
+      \y_{t} &= \sigma_{y}\bigl(\W_{y}\,\h_{t}+\mathbf b_{y}\bigr)
+        && \text{compute the output}
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.2em}
+  The weights $\W_{ss}$ and $\W_{sy}$ combine the previous state and the previous output.
+  The state has its own bias $\mathbf b_{s}$ and activation function $\sigma_{s}$.
+
+  \vspace{0.4em}
+  The hidden layer reads $\mathbf s_{t}$ instead of $\h_{t-1}$. The matrix $\U_{h}$ is now
+  $h\times s$, and $\W_{h}$ is the input matrix.
+  \slidenote{Reference:}{\href{https://www.sciencedirect.com/science/article/pii/S0166411597801112?via\%3Dihub}{Jordan (1997)}}
+  \lecturesource{Jordan Network: Mathematical Formulation, the Jordan RNN Architecture box, with the state equation first.}
+\end{frame}
+
+\begin{frame}{Elman and Jordan Networks Compared}
+  The Jordan network needs parameters for its state:
+  \[
+    N_{\text{total}}=\underbrace{h\,(s+d_{\text{in}}+1)}_{\text{hidden layer}}
+      +\underbrace{d_{\text{out}}\,(h+1)}_{\text{output}}
+      +\underbrace{s\,(s+d_{\text{out}}+1)}_{\text{state}}
+  \]
+
+  \vspace{0.1em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}l@{\hspace{2.2em}}l@{\hspace{2.2em}}l@{}}
+      & \textbf{\ink{Elman}} & \textbf{\ink{Jordan}}\\
+      \hline
+      Feeds back & hidden state $\h_{t-1}$ & output $\y_{t-1}$\\
+      Memory & $\h_{t}$ & separate state $\mathbf s_{t}$\\
+      Parameters when $s=h$ & fewer & $h\,(h+d_{\text{out}}+1)$ more
+    \end{tabular}
+  \end{center}
+  \lecturesource{Jordan Network: the key architectural difference, the Parameter Count in Jordan RNN box, and the comparison for s = h.}
+\end{frame}
+
+\begin{frame}{Backpropagation through Time}
+  \hilite{Backpropagation through time} (BPTT) trains an RNN in three steps:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item \textbf{\ink{Unroll}} the network over the time steps. The result is a deep
+      feedforward network that reuses each weight matrix at every step.
+    \item \textbf{\ink{Backpropagate}} from the last step to the first, and include the
+      loss at each step.
+    \item \textbf{\ink{Add}} the gradients from all of the time steps, and update the
+      shared weights.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  A long sequence gives a very deep network, and its gradients are hard to control.
+  \lecturesource{Training challenges with RNNs: the opening paragraph and the What is BPTT? bullet.}
+\end{frame}
+
+\begin{frame}{The Chain Rule across Time Steps}
+  How does the Elman hidden state at time $k$ change the state at a later time $t$? The
+  chain rule multiplies one matrix for each step:
+  \[
+    \boxed{\;\frac{\partial\h_{t}}{\partial\h_{k}}
+      =\mathbf J_{t}\,\mathbf J_{t-1}\cdots\mathbf J_{k+1},
+    \qquad
+    \mathbf J_{i}=\frac{\partial\h_{i}}{\partial\h_{i-1}}
+      =\text{diag}\bigl(\sigma_{h}'(\mathbf z_{i})\bigr)\,\U_{h}\;}
+  \]
+
+  \vspace{0.2em}
+  Here $\mathbf z_{i}=\U_{h}\,\h_{i-1}+\W_{x}\,\x_{i}+\mathbf b_{h}$ is the input to the
+  activation function, and the diagonal matrix holds the slope of $\sigma_{h}$ at each
+  entry of $\mathbf z_{i}$.
+
+  \vspace{0.5em}
+  Every factor contains the same matrix $\U_{h}$. A gradient that travels back $t-k$
+  steps is multiplied by $\U_{h}^{\top}$ a total of $t-k$ times.
+  \slidenote{Derivation:}{\href{\bpttlink}{Backpropagation Through Time and Gradient Analysis}}
+  \lecturesource{Training challenges with RNNs: the chain rule and gradient flow bullet. BPTT derivation notebook, Task 1.}
+\end{frame}
+
+\begin{frame}{Vanishing and Exploding Gradients}
+  Suppose $\sigma_{h}(z)=z$. The product is then $\U_{h}^{t-k}$, which scales an
+  eigenvector of $\U_{h}$ with eigenvalue $\lambda$ by $\lambda^{t-k}$:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Vanishing}, $|\lambda|<1$: the derivative along this direction shrinks
+      toward zero as $t-k$ grows. Long-term dependencies become very hard to learn.
+    \item \hilite{Exploding}, $|\lambda|>1$: the derivative along this direction grows
+      exponentially, and training can become unstable.
+  \end{itemize}
+
+  \vspace{0.5em}
+  The tanh function has a slope of at most 1, which makes vanishing more likely.
+  \slidenote{Derivation:}{\href{\bpttlink}{Backpropagation Through Time and Gradient Analysis}}
+  \lecturesource{Training challenges with RNNs: the chain rule and gradient flow bullet. BPTT derivation notebook, Task 2.}
+\end{frame}
+
+\begin{frame}{Example: Predicting Thrombin Generation}
+  Thrombin is an enzyme that forms while blood clots, and tissue factor (TF) starts the
+  process in our model. We'll predict the shape of each thrombin curve:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Simulate 50 thrombin curves, with TF levels from 1 to 50 picomolar (pM).
+    \item Train an Elman network with $h=64$ on 40 of the curves. The inputs
+      are scaled thrombin and scaled log TF. The output is the next scaled thrombin value.
+    \item Predict the other 10 curves, and compare them with the simulated curves.
+  \end{enumerate}
+  \slidenote{Examples:}{\href{\coaglink}{Coagulation model} and
+    \href{\examplelink}{Time series prediction}}
+  \lecturesource{The two example boxes. Companion notebooks: the coagulation simulation, and
+    the time series example, Tasks 1--4.}
+\end{frame}
+
+\begin{frame}{Teacher Forcing and Rollout}
+  The example uses the network in two ways:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Teacher forcing} during training: at each step, the network receives
+      the true current value, even after a wrong prediction.
+    \item \hilite{Rollout} during testing: the network starts from the true first value,
+      and then receives its own predictions. Small errors can grow.
+  \end{itemize}
+
+  \vspace{0.5em}
+  The rollout is the harder test. In our runs, the predicted peak time was close at high
+  TF levels, but less accurate at the lowest TF levels.
+  \slidenote{Example:}{\href{\examplelink}{Recurrent Neural Networks for Time Series Prediction}}
+  \lecturesource{Companion time series example, Tasks 3 and 4. The last sentence comes from
+    three runs of the example code with different initial weights (seeds 42, 1, and 2).}
+\end{frame}
+
+\begin{frame}{Where Do We Go from Here?}
+  \hilite{Gating} controls the flow of information. A gate is a vector of numbers between
+  0 and 1 that multiplies a signal entry by entry:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item A gate value near 1 keeps the signal, and a value near 0 blocks the signal.
+    \item The network learns when to open and close each gate.
+  \end{itemize}
+
+  \vspace{0.5em}
+  \href{https://arxiv.org/pdf/1412.3555}{Long short-term memory (LSTM) networks and gated
+  recurrent units (GRUs)} use gates to reduce the vanishing gradient problem.
+  \slidenote{Video:}{\href{https://www.youtube.com/watch?v=b61DPVFX03I}{IBM Technology on LSTMs}}
+  \lecturesource{Where do we go from here?: the paragraph on LSTMs and GRUs and the What is gating? box. BPTT derivation notebook, Task 3, for the range of a gate.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A recurrent network carries a hidden state from one time step to the next.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Elman and Jordan networks.}} An Elman network feeds back its
+      hidden state, and a Jordan network feeds back its output.
+    \item \textbf{\ink{Backpropagation through time.}} Training unrolls the network. The
+      gradients can vanish or explode over many steps.
+    \item \textbf{\ink{Gating.}} LSTMs and GRUs use gates to preserve information and
+      gradients over longer sequences.
+  \end{itemize}
+
+  \vspace{0.4em}
+  An RNN reuses the same weights at every time step.
+  \lecturesource{Summary: the three key takeaways.}
+\end{frame}
+
+\end{document}

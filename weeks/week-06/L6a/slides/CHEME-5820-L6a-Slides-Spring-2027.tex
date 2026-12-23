@@ -1,0 +1,322 @@
+% L6a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the light TikZ PDF in ../figs/Fig-Memory-Mix, which redraws
+% the lecture's matrix-vector figure.
+%
+% Notation follows the lecture: N features, K memories m_i, the memory matrix X with
+% one memory per column, the state s, the energy E, the function F, the log-sum-exp
+% function lse, the inverse temperature beta, the similarity vector z, the probability
+% vector p, the retrieval map T, the step size eta, the largest memory norm M, and
+% the tolerance epsilon.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L6a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-06}
+\newcommand{\lecturelink}{\repolink/L6a/CHEME-5820-L6a-Lecture-ModernHopfieldNetworks-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L6a/CHEME-5820-L6a-Example-ModernHopfieldNetwork-Spring-2027.ipynb}
+\newcommand{\advancedlink}{\repolink/L6a/CHEME-5820-L6a-Advanced-ConvergenceAttentionProof-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L6b/CHEME-5820-L6b-Lab-HopfieldMarketGenerator-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L6a lecture: Modern Hopfield Networks and the Single-Head Attention Mechanism.}\par
+  #1\par[/Sources]}}
+\newcommand{\s}{\mathbf s}
+\newcommand{\X}{\mathbf X}
+\newcommand{\m}{\mathbf m}
+\newcommand{\p}{\mathbf p}
+\newcommand{\T}{\mathbf T}
+\DeclareMathOperator{\lse}{lse}
+\DeclareMathOperator{\softmax}{softmax}
+
+\title{\texorpdfstring{{\vnheavy L6a}: Modern\\Hopfield Networks}{L6a: Modern Hopfield Networks}}
+\subtitle{\texorpdfstring{Continuous memories and the attention mechanism\\[3pt]CHEME 5820 Cornell University}{Continuous memories and the attention mechanism; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network store many memories that have continuous values?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Energy function}: write the log-sum-exp energy, and explain what
+      the inverse temperature does.
+    \item \hilite{Storage and convergence}: say how the storage capacity grows, and
+      what the convergence theorem guarantees.
+    \item \hilite{Attention}: match the state and the memories to the query, the
+      keys, and the values of single-head attention.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Modern Hopfield Networks and the Single-Head Attention Mechanism}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Modern Hopfield Networks}
+
+  Previously, we stored binary patterns in a classical Hopfield network. Today,
+  we'll change the energy function to store many more patterns with continuous
+  values.
+
+  \vspace{1.1em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Analyze a modern Hopfield network}
+
+  We'll store gray-scale images in a modern Hopfield network. Then we'll try to
+  recover an image from a corrupted copy.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{Why Modern Hopfield Networks?}
+  A classical Hopfield network with $N$ nodes stores about $0.138N$ random
+  binary patterns. A~\hilite{modern Hopfield network} improves on this in three ways:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Continuous patterns}: a memory is a vector of real numbers, such
+      as the pixels of a gray-scale image.
+    \item \hilite{More memories}: the number of well-separated memories can grow
+      exponentially with $N$.
+    \item \hilite{Fast retrieval}: many runs need only a small number of iterations.
+  \end{itemize}
+  \lecturesource{Idea: Modern Hopfield Networks: the opening paragraph and the box on why these networks are interesting. Learning objective 2: the classical capacity. Convergence in Practice: the first paragraph.}
+\end{frame}
+
+\begin{frame}{A New Energy Function}
+  \href{https://arxiv.org/abs/1606.01164}{Krotov and Hopfield (2016)} defined the energy
+  of a state $\s$ from its similarity to $K$~memories $\m_{1},\dots,\m_{K}$:
+  \[
+    E(\s)=-\sum_{i=1}^{K}F\bigl(\underbrace{\m_{i}^{\top}\s}_{\text{similarity}}\bigr)
+  \]
+
+  \vspace{0.2em}
+  The function $F:\mathbb R\rightarrow\mathbb R$ is nonlinear, and maps the
+  similarity between the state and a memory to an energy value.
+
+  \vspace{0.5em}
+  The choice of $F$ affects how the network retrieves a memory and converges.
+  \lecturesource{Idea: Modern Hopfield Networks: the Krotov and Hopfield energy and the role of F.}
+\end{frame}
+
+\begin{frame}{The Log-Sum-Exp Energy}
+  \href{https://arxiv.org/abs/2008.02217}{Ramsauer et al. (2020)} used the
+  log-sum-exp function ($\lse$) to define an energy for continuous states
+  $\s\in\mathbb R^{N}$. The memories are the columns of $\X\in\mathbb R^{N\times K}$:
+  \[
+    \boxed{\;E(\s)=-\lse(\beta,\X^{\top}\s)+\frac12\,\s^{\top}\s
+      +\underbrace{\frac1\beta\log K+\frac12M^{2}}_{\text{constants}}\;}
+  \]
+
+  \vspace{0.2em}
+  Here, $\beta>0$ is the \hilite{inverse temperature}, and
+  $M=\max_{i}\lVert\m_{i}\rVert_{2}$ is the largest memory norm. The constants keep
+  the energy at or above zero.
+  \lecturesource{Idea: Modern Hopfield Networks: the Ramsauer et al. energy, the memory matrix, and the constants. The bound at zero is in the Convergence Theorem.}
+\end{frame}
+
+\begin{frame}{A Smooth Maximum of the Similarities}
+  The vector $\mathbf z=\X^{\top}\s$ holds the similarity of the state to each of the
+  $K$ memories. The \hilite{log-sum-exp} function combines the similarities into one
+  number:
+  \[
+    \lse(\beta,\mathbf z)=\frac1\beta\log\left(\sum_{i=1}^{K}\exp(\beta z_{i})\right)
+  \]
+
+  \vspace{0.2em}
+  The log-sum-exp function is a smooth version of the maximum, $\max_{i}z_{i}$. A
+  large similarity to one memory is enough to make the log-sum-exp large.
+  \lecturesource{Idea: Modern Hopfield Networks: the log-sum-exp function and the similarity vector. The smooth maximum is named in the Convergence Theorem.}
+\end{frame}
+
+\begin{frame}{The Retrieval Map}
+  At step $t$, retrieval replaces the state with a weighted sum of the memories:
+  \[
+    \boxed{\;\s^{t+1}=\T(\s^{t}),\qquad
+      \T(\s)=\X\,\underbrace{\softmax(\beta\,\X^{\top}\s)}_{\text{probabilities }\p}\;}
+  \]
+  where the \hilite{softmax} function turns the scaled similarities
+  $\mathbf u=\beta\,\X^{\top}\s$ into probabilities:
+  \[
+    \softmax(\mathbf u)_{i}=\frac{\exp(u_{i})}{\sum_{j=1}^{K}\exp(u_{j})}
+  \]
+  A memory that is more similar to the state gets a larger probability.
+  \lecturesource{Algorithm: Memory retrieval: the retrieval map, the update rule, and the softmax function.}
+\end{frame}
+
+\begin{frame}{The New State Is a Mix of the Memories}
+  \centering
+  \includegraphics[width=\textwidth,height=0.50\paperheight,keepaspectratio]{assets/Fig-Memory-Mix.pdf}
+
+  \vspace{0.6em}
+  \raggedright
+  Each probability $p_{i}$ multiplies one column of $\X$. Here, $p_{1}$ is the largest
+  probability, and the memory $\m_{1}$ contributes the most to the new state.
+  \lecturesource{Idea: Modern Hopfield Networks: the matrix-vector figure, redrawn in the notation of the algorithm. Companion example: the sum of p_i m_i.
+    Figure: ../figs/Fig-Memory-Mix/Fig-Memory-Mix.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Retrieval Is Gradient Descent}
+  The gradient of $\lse(\beta,\X^{\top}\s)$ with respect to $\s$ is the retrieval map
+  $\T(\s)$. The gradient of the energy is then:
+  \[
+    \nabla E(\s)=\s-\T(\s)
+  \]
+
+  \vspace{0.2em}
+  Gradient descent on the energy with step size $0<\eta\le1$ is:
+  \begin{align*}
+    \s^{t+1} &= \s^{t}-\eta\,\nabla E(\s^{t})\\
+             &= (1-\eta)\,\s^{t}+\eta\,\T(\s^{t}) && \text{substitute the gradient}
+  \end{align*}
+
+  \vspace{0.2em}
+  With $\eta=1$, one gradient step is one retrieval step, $\s^{t+1}=\T(\s^{t})$.
+  \lecturesource{Algorithm: Memory retrieval: the gradient, the default update, and the note on the log-sum-exp gradient.}
+\end{frame}
+
+\begin{frame}{Memory Retrieval Algorithm}
+  \textbf{\ink{Initialize:}} Given the memories $\X$, the inverse temperature $\beta$,
+  a partial memory $\s_{\circ}$, a tolerance $\epsilon>0$, and a maximum number of
+  iterations, set $\s\gets\s_{\circ}$ and $\texttt{converged}\gets\texttt{false}$.
+
+  \vspace{0.5em}
+  \textbf{\ink{While}} not converged and iterations remain \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.25em}
+    \item Compute the similarities, $\mathbf z\gets\X^{\top}\s$.
+    \item Compute the probabilities, $\p\gets\softmax(\beta\mathbf z)$.
+    \item Compute the next state, $\s'\gets\X\p$.
+    \item If $\lVert\s'-\s\rVert_{2}\le\epsilon$, \textbf{\ink{then}} set
+      $\texttt{converged}\gets\texttt{true}$.
+    \item Update the state, $\s\gets\s'$.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  \textbf{\ink{Output:}} The final state $\s$ and the probabilities $\p$.
+  \lecturesource{Algorithm: Memory retrieval: Initialize and steps 1 to 5. The alternative test on the probabilities is omitted.}
+\end{frame}
+
+\begin{frame}{What the Inverse Temperature Does}
+  The inverse temperature $\beta$ sets how sharp the probabilities are in the new
+  state, $\s'=\sum_{i=1}^{K}p_{i}\,\m_{i}$:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{High $\beta$}: if one memory is the most similar, nearly all of the
+      probability goes to that memory. The network recalls a single memory.
+    \item \hilite{Low $\beta$}: several memories have significant probabilities. The
+      network generates a mixture of memories.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The same network can retrieve or generate, depending on the value of $\beta$.
+  \lecturesource{Companion example, Task 3: the mixing distribution and the role of beta. Lab section: sharp recall and soft generation.}
+\end{frame}
+
+\begin{frame}{The Update Rule Is Single-Head Attention}
+  Attention compares a query with a set of keys, and returns a weighted sum of values.
+  The retrieval map $\T(\s)=\X\softmax(\beta\,\X^{\top}\s)$ does the same:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{2.6em}}l@{}}
+      \textbf{\ink{Attention}} & \textbf{\ink{Modern Hopfield network}}\\
+      \hline
+      query & state $\s$\\
+      keys & memories in the similarities $\X^{\top}\s$\\
+      attention weights & probabilities $\p=\softmax(\beta\,\X^{\top}\s)$\\
+      values & memories in the weighted sum $\X\p$
+    \end{tabular}
+  \end{center}
+  \lecturesource{Learning objective 3 and key takeaway 3: queries, keys, and values correspond to states and memories. The table reads the correspondence from the retrieval map.}
+\end{frame}
+
+\begin{frame}{Example: Recover a Gray-Scale Image}
+  Each memory is a gray-scale image of a Simpsons character, with $200\times200$ pixels:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Center and normalize 24 images, and store them as the columns of $\X$.
+    \item Corrupt one image, and run the retrieval algorithm from the corrupted image.
+    \item Change $\beta$, and see how the probabilities of the memories change.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  Sometimes the network recovers the correct image, and sometimes the network does not.
+  The outcome depends on $\beta$.
+  \slidenote{Example:}{\href{\examplelink}{Analyze a modern Hopfield network}}
+  \lecturesource{The example box. Companion example: Tasks 1 to 3.}
+\end{frame}
+
+\begin{frame}{Convergence Theorem}
+  For the update $\s^{t+1}=\T(\s^{t})$ and any starting state, each step lowers the
+  energy or leaves it unchanged, and the energy has a floor:
+  \begin{align*}
+    E(\s^{t+1}) &\le E(\s^{t})-\frac12\bigl\lVert\s^{t+1}-\s^{t}\bigr\rVert_{2}^{2}
+      && \text{descent}\\
+    E(\s) &\ge \frac12\bigl(\lVert\s\rVert_{2}-M\bigr)^{2}\ge0
+      && \text{floor}
+  \end{align*}
+
+  \vspace{0.1em}
+  The energy converges, and the steps shrink to zero,
+  $\lVert\s^{t+1}-\s^{t}\rVert_{2}\to0$. A limit point $\s^{\ast}$,
+  which the states approach infinitely often, is a \hilite{fixed point},
+  $\T(\s^{\ast})=\s^{\ast}$.
+  \slidenote{Proof:}{\href{\advancedlink}{Why Modern Hopfield Networks Converge}}
+  \lecturesource{Convergence: the Convergence Theorem.}
+\end{frame}
+
+\begin{frame}{Convergence in Practice}
+  The theorem does not say how many steps retrieval takes. Many runs finish in a small
+  number of iterations. Three factors affect the speed:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.55em}
+    \item \hilite{Inverse temperature}: at a higher $\beta$, the state usually settles in fewer steps.
+      If $\beta$ is too large, a noisy start can go to the wrong memory.
+    \item \hilite{Memory separation}: highly correlated memories can share the probability
+      and slow the retrieval.
+    \item \hilite{Starting state}: a badly corrupted start usually takes more iterations.
+  \end{itemize}
+  \lecturesource{Convergence: Convergence in Practice and the factors affecting practical speed.}
+\end{frame}
+
+\begin{frame}{Lab: Recall and Generation}
+  In the lab, we'll store financial data in a modern Hopfield network. Each memory is
+  the market data of one trading day:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Use a high $\beta$ to recover a single day from a corrupted copy of that day.
+    \item Use a low $\beta$ to generate a mixture of the stored days.
+    \item Increase $\beta$, and see how the mixture concentrates on fewer days.
+  \end{enumerate}
+  \slidenote{Lab:}{\href{\lablink}{A modern Hopfield network as a synthetic data generator}}
+  \lecturesource{Lab section, and the learning objectives of the lab notebook.}
+\end{frame}
+
+\begin{frame}{Summary}
+  We stored continuous memories, and retrieved them with softmax updates.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Energy.}} The log-sum-exp energy stores continuous patterns, and
+      $\beta$ controls how sharply the network picks a memory.
+    \item \textbf{\ink{Storage and convergence.}} Storage can grow exponentially for
+      well-separated memories. No update raises the energy.
+    \item \textbf{\ink{Attention.}} The update rule is single-head attention, with the
+      memories as both the keys and the values.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Attention in a transformer can be understood as retrieval from an associative memory.
+  \lecturesource{Summary: the three key takeaways and the closing sentence of the third takeaway.}
+\end{frame}
+
+\end{document}

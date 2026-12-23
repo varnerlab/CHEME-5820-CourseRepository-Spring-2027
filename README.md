@@ -115,7 +115,7 @@ for published student bundles.
 | 0 | Course setup and system check | [Week 0](weeks/week-00/) |
 | 1 | Course introduction and K-means clustering | [Week 1](weeks/week-01/) |
 | 2 | Spectral clustering and linear discriminant analysis | [Week 2](weeks/week-02/) |
-| 3 | Softmax regression and calibrated decisions | [Week 3](weeks/week-03/) |
+| 3 | Softmax regression and Bayesian decision-making | [Week 3](weeks/week-03/) |
 | 4 | February break, then kernel methods | [Week 4](weeks/week-04/) |
 | 5 | K-nearest neighbors and classical Hopfield networks | [Week 5](weeks/week-05/) |
 | 6 | Modern Hopfield networks, attention, and Boltzmann machines | [Week 6](weeks/week-06/) |

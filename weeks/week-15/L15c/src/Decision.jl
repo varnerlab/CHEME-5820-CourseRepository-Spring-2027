@@ -175,10 +175,51 @@ function score_answers(P::Matrix{Float64}, answers::Vector{Int})::NamedTuple
 end
 
 """
+    log_loss_from_scores(scores::Matrix{Float64}, answers::Vector{Int}, β::Float64) -> Float64
+
+The mean log loss at the inverse temperature `β`, computed from the scores of the options. For an entry
+with the true option `y` and the scores `z`, the log loss is
+
+    log(1 + Σ exp(β (z[k] − z[y])))
+
+where the sum runs over the other options `k`. When the head is almost certain and correct, the
+probability of the true option rounds to one, and its logarithm rounds to zero. This formula keeps the
+small loss that remains.
+
+### Arguments
+- `scores::Matrix{Float64}`: the scores, one row per option and one column per entry.
+- `answers::Vector{Int}`: the true option of each entry.
+- `β::Float64`: the inverse temperature.
+
+### Returns
+- `Float64`: the mean log loss.
+"""
+function log_loss_from_scores(scores::Matrix{Float64}, answers::Vector{Int}, β::Float64)::Float64
+
+    # initialize -
+    N = length(answers);
+    log_loss = 0.0;
+
+    # compare the score of each other option with the score of the true option -
+    for i ∈ 1:N
+        y = answers[i];
+        total = 0.0;
+        for k ∈ axes(scores, 1)
+            if k != y
+                total += exp(β * (scores[k, i] - scores[y, i]));
+            end
+        end
+        log_loss += log1p(total) / N; # log1p(x) is log(1 + x), and is accurate for a tiny x
+    end
+    return log_loss
+end
+
+"""
     fit_inverse_temperature(model::MyDecisionHeads, X::Matrix{Float32}, answers::Vector{Int}, q::Int) -> Float64
 
 Find the inverse temperature with the lowest log loss for question `q`, by trying 200 values between
-`0.05` and `20`.
+`0.05` and `20`. When the true option of every calibration entry has the highest score, a larger inverse
+temperature always lowers the loss, and the best value is the largest one, `20`.
 
 ### Arguments
 - `model::MyDecisionHeads`: the trained heads.
@@ -190,10 +231,15 @@ Find the inverse temperature with the lowest log loss for question `q`, by tryin
 - `Float64`: the best inverse temperature.
 """
 function fit_inverse_temperature(model::MyDecisionHeads, X::Matrix{Float32}, answers::Vector{Int}, q::Int)::Float64
+
+    # initialize -
+    scores = Float64.(model.heads[q](X)); # the scores do not depend on β
     best_β = 1.0;
     best_loss = Inf;
+
+    # keep the value of β with the lowest loss -
     for β ∈ exp.(range(log(0.05), log(20.0), length = 200))
-        loss = score_answers(answer(model, X, q; β = β), answers).log_loss;
+        loss = log_loss_from_scores(scores, answers, β);
         if loss < best_loss
             best_loss = loss;
             best_β = β;

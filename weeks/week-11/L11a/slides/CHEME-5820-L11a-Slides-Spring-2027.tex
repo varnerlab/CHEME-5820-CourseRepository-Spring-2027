@@ -1,0 +1,455 @@
+% L11a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the SVG file in ../figs, converted by `make figures`.
+%
+% Notation follows the lecture: the membrane potential V, the input current I, the
+% spike state z, the time constant tau, the threshold nu, the decay factor alpha, the
+% refractory period Delta_r and countdown r, the input spikes u_t, the synaptic weight
+% matrix W, the step function H, the keys k and values v, the query q, the association
+% matrix W^assoc, the spike traces kappa, the rates gamma_+ and gamma_-, the bound
+% w^max, and the layer width ell. The example uses m for the memory dimension.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L11a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-11}
+\newcommand{\lecturelink}{\repolink/L11a/CHEME-5820-L11a-Lecture-SpikingNeuralNetworks-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L11a/CHEME-5820-L11a-Example-SpikingNeuralNetwork-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L11b/CHEME-5820-L11b-Lab-SpikingHebbianMemory-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L11a lecture: Spiking Neural Networks.}\par
+  #1\par[/Sources]}}
+\newcommand{\W}{\mathbf W}
+
+\title{\texorpdfstring{{\vnheavy L11a}: Spiking\\Neural Networks}{L11a: Spiking Neural Networks}}
+\subtitle{\texorpdfstring{Neurons that compute with events\\[3pt]CHEME 5820 Cornell University}{Neurons that compute with events; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network compute with discrete events instead of continuous activations?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Leaky integrate-and-fire neuron}: a leaky memory of recent input,
+      with a threshold that triggers a spike and a reset.
+    \item \hilite{Spiking networks}: a matrix-vector product and a threshold test at
+      each step.
+    \item \hilite{Hebbian memory}: store key-value pairs in a matrix that a local rule
+      writes while the network runs.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Spiking Neural Networks}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Spiking Neural Networks}
+
+  A spiking neural network (SNN) sends binary spikes between its neurons. The timing
+  of the spikes carries the information. We'll build a network of these neurons, and
+  then give the network a long-term memory.
+
+  \vspace{1.0em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Hebbian associative memory in the rate domain}
+
+  We'll store real-valued key-value pairs in a matrix, without spikes, and read each
+  value back. Then we'll measure the capacity of the memory, and corrupt the keys.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Why Spiking Neural Networks?}
+  A dense artificial neural network (ANN) computes every activation on every pass. A
+  spiking neuron sends a signal only when its state reaches a threshold.
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Energy efficiency}: on neuromorphic chips such as
+      \href{https://www.intel.com/content/www/us/en/research/neuromorphic-computing.html}{Intel
+      Loihi 2}, a neuron that does not spike sends nothing. Sparse spikes can reduce the
+      energy use.
+    \item \hilite{Temporal data}: the timing of the input spikes changes the state of
+      each neuron, which suits audio, event-based vision, and control.
+  \end{itemize}
+  \lecturesource{Why Spiking Neural Networks?: the event-driven design and its two consequences.}
+\end{frame}
+
+\begin{frame}{The Leaky Integrate-and-Fire Neuron}
+  The leaky integrate-and-fire (LIF) neuron has one state, the \hilite{membrane
+  potential} $V(t)$, driven by the input current $I(t)$:
+  \[
+    \boxed{\;\tau\,\dot V(t)=\underbrace{-V(t)}_{\text{leak}}+\underbrace{I(t)}_{\text{input}}\;}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Time constant} $\tau>0$: sets how quickly $V$ returns to zero without
+      input.
+    \item \hilite{Threshold} $\nu>0$: when $V$ reaches $\nu$, the neuron emits a spike
+      and $V$ resets.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Between spikes, the model is linear and stable. The threshold and the reset are the
+  only nonlinear parts.
+  \lecturesource{The Leaky Integrate-and-Fire (LIF) Neuron, Continuous-Time Form.}
+\end{frame}
+
+\begin{frame}{The Discrete-Time Recursion}
+  We hold $I(t)$ constant over each time step $\Delta t$, and integrate the linear
+  part exactly:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      V(t+\Delta t) &= \alpha\,V(t)+(1-\alpha)\,I(t)-\nu\,z(t)\\
+      z(t+\Delta t) &= H\bigl(V(t+\Delta t)-\nu\bigr)
+    \end{aligned}\;}
+    \qquad \alpha=e^{-\Delta t/\tau}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Spike state} $z(t)\in\{0,1\}$: $z=1$ means a spike. The step
+      function $H(x)$ is 1 for $x\ge 0$, and 0 for $x<0$.
+    \item \hilite{Reset} $-\nu\,z(t)$: subtracts the threshold on the step after a
+      spike.
+    \item \hilite{Decay factor} $\alpha\in(0,1)$: the share of $V$ that remains after
+      one step.
+  \end{itemize}
+  \lecturesource{The LIF Neuron, Discrete-Time Recursion.}
+\end{frame}
+
+\begin{frame}{The Refractory Period}
+  A strong input could make the neuron fire on every step. The \hilite{refractory
+  period} $\Delta_{r}$ keeps the neuron silent for $\Delta_{r}$ steps after a spike:
+  \[
+    z(t+\Delta t)=
+    \begin{cases}
+      1 & \text{if } V(t+\Delta t)\ge\nu\ \text{ and }\ r(t)=0\\
+      0 & \text{otherwise}
+    \end{cases}
+  \]
+  The countdown $r$ starts at 0. A spike sets $r$ to $\Delta_{r}$, and each step
+  without a spike lowers $r$ by 1 until $r=0$.
+
+  \vspace{0.5em}
+  A neuron then fires at most once every $\Delta_{r}+1$ steps, a rate of
+  $1/\bigl((\Delta_{r}+1)\,\Delta t\bigr)$.
+  \lecturesource{The LIF Neuron, Refractory Guard. The lecture says that the neuron would fire on every step without the guard. That is true only for a strong input.}
+\end{frame}
+
+\begin{frame}{The Decay Factor Sets the Memory}
+  The time constant $\tau$ enters the recursion only through
+  $\alpha=e^{-\Delta t/\tau}$. Two limits show what $\alpha$ does:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Long memory}, $\Delta t\ll\tau$: here $\alpha\to 1$. The membrane
+      potential adds up the input from many recent steps.
+    \item \hilite{Short memory}, $\Delta t\gg\tau$: here $\alpha\to 0$. The previous
+      potential no longer matters, and the threshold tests mostly the current input.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Without a reset and a refractory period, the second limit is a McCulloch-Pitts neuron.
+  \lecturesource{The LIF Neuron, Discrete-Time Recursion: the paragraph on the two limiting cases.}
+\end{frame}
+
+\begin{frame}{A Network of LIF Neurons}
+  The spikes $\mathbf u_{t}\in\{0,1\}^{d_{\text{in}}}$ of $d_{\text{in}}$ input channels
+  drive $N$ neurons through the synaptic weight matrix
+  $\W\in\mathbb R^{N\times d_{\text{in}}}$:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \mathbf I_{t} &= \W\,\mathbf u_{t} && \text{input current}\\
+      \mathbf V_{t+\Delta t} &= \alpha\,\mathbf V_{t}+(1-\alpha)\,\mathbf I_{t}-\nu\,\mathbf z_{t}
+        && \text{leak, input, and reset}\\
+      \mathbf z_{t+\Delta t} &= H(\mathbf V_{t+\Delta t}-\nu\,\mathbf 1)\odot\mathbb 1\{\mathbf r_{t}=\mathbf 0\}
+        && \text{firing test}
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.2em}
+  All vectors except $\mathbf u_{t}$ have $N$ entries, and $\mathbf 1$ and $\mathbf 0$
+  hold ones and zeros. The indicator $\mathbb 1\{\cdot\}$ is 1 for each neuron with a
+  zero countdown. The functions $H$ and $\mathbb 1$ and the product $\odot$ act entry by
+  entry.
+  \lecturesource{Networks of LIF Neurons: the Vector LIF Network definition.}
+\end{frame}
+
+\begin{frame}{What the Network Learns and Costs}
+  Three features of the network recursion matter in practice:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Learnable weights}: the network learns only $\W$. We usually fix
+      $\tau$, $\nu$, and $\Delta_{r}$.
+    \item \hilite{Cost of a step}: the product $\W\,\mathbf u_{t}$ costs
+      $O(N\,d_{\text{in}})$, the same as a dense ANN layer of the same size.
+    \item \hilite{Sparse spikes}: when few inputs spike, $\mathbf I_{t}$ is the sum of
+      only a few columns of $\W$. Neuromorphic chips use this sparsity to save
+      energy.
+  \end{itemize}
+  \lecturesource{Networks of LIF Neurons: the three features of the vectorized recursion.}
+\end{frame}
+
+\begin{frame}{Encoding a Real-Valued Input}
+  Our network takes binary input. Two methods turn the input $x_{j}\in[0,1]$ of channel
+  $j$ into spikes $u_{j,t}$ over $T$ steps:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Rate coding}: at each step, draw
+      $u_{j,t}\sim\text{Bernoulli}(x_{j})$. The average of the spikes estimates the
+      input:
+      \[
+        \hat x_{j}=\frac1T\sum_{t=1}^{T}u_{j,t}
+      \]
+      This code tolerates noise, but needs a long window.
+    \item \hilite{Temporal coding}: each input channel fires one spike, and a larger
+      $x_{j}$ fires earlier. This code uses few spikes, but is sensitive to noise.
+  \end{itemize}
+  \lecturesource{Encoding Information and Training Spiking Neural Networks: Rate vs. Temporal Coding.}
+\end{frame}
+
+\begin{frame}{The Spike Rule Blocks the Gradient}
+  Training by backpropagation needs the derivative of the spike rule
+  $z=H(V-\nu)$:
+  \[
+    \frac{\partial z}{\partial V}=
+    \begin{cases}
+      0 & \text{if } V\neq\nu\\
+      \text{undefined} & \text{if } V=\nu
+    \end{cases}
+  \]
+
+  \vspace{0.3em}
+  A small change in a weight almost never changes a spike. When the loss depends on the
+  weights only through the spikes, its gradient is zero almost everywhere.
+
+  \vspace{0.5em}
+  We must change the gradient, the learning rule, or the model that we train.
+  \lecturesource{Encoding Information and Training Spiking Neural Networks: the paragraph on the gradient of the Heaviside spike rule.}
+\end{frame}
+
+\begin{frame}{Three Routes to a Trained Network}
+  Three families of methods work around the spike rule:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Surrogate gradients}: keep the spikes in the forward pass, and use a
+      smooth derivative in the backward pass
+      (\href{https://arxiv.org/abs/1901.09948}{Neftci et al., 2019}).
+    \item \hilite{Spike-timing-dependent plasticity}: update each weight from the
+      relative spike times of the two neurons that it connects. The rule is local, but
+      does not optimize a task loss.
+    \item \hilite{ANN-to-SNN conversion}: train an ordinary ANN, and map its
+      activations to firing rates. A longer window can improve the match.
+  \end{itemize}
+  \lecturesource{Encoding Information and Training Spiking Neural Networks: Three Routes to Trainable SNNs.}
+\end{frame}
+
+\begin{frame}{Application: A Key-Value Memory}
+  With a time constant of $\tau\approx20$ ms, an LIF neuron soon forgets its input. A
+  longer memory needs storage that the network can write while it runs.
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Store}: write $K$ key-value pairs
+      $(\mathbf k_{1},\mathbf v_{1}),\dots,(\mathbf k_{K},\mathbf v_{K})$.
+    \item \hilite{Recall}: given a noisy or incomplete query key $\mathbf q$, return
+      the value of the best-matching stored key.
+  \end{itemize}
+
+  \vspace{0.5em}
+  The Hebbian Memory Network (\hilite{H-Mem}) of
+  \href{https://proceedings.neurips.cc/paper/2020/file/f6876a9f998f6472cc26708e27444456-Paper.pdf}{Limbacher
+  and Legenstein (2020)} adds this memory to a neural network. A
+  \href{https://arxiv.org/abs/2205.11276}{later version (2022)} uses LIF neurons.
+  \lecturesource{Application: H-Mem, the first three paragraphs.}
+\end{frame}
+
+\begin{frame}{The H-Mem Architecture}
+  \centering
+  \includegraphics[width=0.84\textwidth,trim=36 143 4 121,clip]{assets/Fig-HMem-Schema.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Trained encoders (blue) drive layers of $\ell$ neurons. The store branch writes the
+  association matrix (orange), and the recall branch reads the matrix.
+  \lecturesource{Application: H-Mem, the schema figure and the architecture definition.
+    Figure: ../figs/Fig-HMem-Schema.svg, converted to a light PDF and cropped to the store
+    branch, the association matrix, and the recall branch.}
+\end{frame}
+
+\begin{frame}{The Write Rule}
+  \vspace{0.1em}
+  A \hilite{spike trace} $\kappa$ is a smoothed copy of the spikes of one neuron. The
+  synapse from key neuron $j$ to value neuron $i$ changes by:
+  \[
+    \boxed{\;\Delta W^{\text{assoc}}_{ij}
+      =\underbrace{\gamma_{+}\bigl(w^{\max}-W^{\text{assoc}}_{ij}\bigr)\,\kappa^{\text{value}}_{i}\,\kappa^{\text{key}}_{j}}_{\text{strengthen}}
+      -\underbrace{\gamma_{-}\,W^{\text{assoc}}_{ij}\,\bigl(\kappa^{\text{key}}_{j}\bigr)^{2}}_{\text{weaken}}\;}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Strengthen}: the first term is large when the key and value neurons are
+      both active, and shrinks near the bound $w^{\max}$.
+    \item \hilite{Weaken}: an active key neuron weakens its old synapses, which lets a
+      new pair overwrite an old pair.
+  \end{itemize}
+
+  \vspace{0.4em}
+  The rates $\gamma_{+}$ and $\gamma_{-}$ are positive. The rule is local, with no
+  global error signal.
+  \lecturesource{Application: H-Mem, the write rule.}
+\end{frame}
+
+\begin{frame}{The Recall Rule}
+  During recall, the association matrix is frozen. The query spikes
+  $\mathbf z^{q,\text{key}}_{t}$ of the key layer produce the input current of the
+  value layer:
+  \[
+    \boxed{\;\mathbf I^{\text{value}}_{t}=\W^{\text{assoc}}_{t}\,\mathbf z^{q,\text{key}}_{t}\;}
+  \]
+
+  \vspace{0.2em}
+  A query that matches a stored key can make the value neurons from the write fire
+  again. Other stored pairs can interfere. The figure of the architecture calls this
+  current the recalled value.
+
+  \vspace{0.5em}
+  The matrix always has $\ell\times\ell$ entries. The cost of a recall does not grow with
+  the number of pairs, but the capacity is roughly $\ell$ nearly orthogonal pairs.
+  \lecturesource{Application: H-Mem, the recall rule and the description of the association matrix.}
+\end{frame}
+
+\begin{frame}{What Is Learned and What Is Written}
+  H-Mem separates slow training from fast storage:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Learned by gradient descent}: the encoders of the keys, values, and
+      queries, and the output weights. The encoders decide how the network represents
+      each pair.
+    \item \hilite{Written while the network runs}: the association matrix. It starts at
+      zero for each input sequence, and the write rule fills it.
+  \end{itemize}
+
+  \vspace{0.5em}
+  The network stores a new pair in a single presentation, without gradient descent.
+  This is \hilite{one-shot learning}.
+  \lecturesource{Application: H-Mem, What is learned and what is written.}
+\end{frame}
+
+\begin{frame}{Example: Hebbian Memory in the Rate Domain}
+  We'll build the memory alone. Sparse, nonnegative random vectors in $\mathbb R^{64}$
+  replace the spike traces of the keys and values:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Write $K$ key-value pairs, and read each value back as
+      $\hat{\mathbf v}=\W^{\text{assoc}}\,\mathbf k$.
+    \item Vary the \hilite{load factor} $K/m$, the number of pairs divided by the
+      dimension $m=64$.
+    \item Replace each key entry by a random number with probability $p$, and read
+      again.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  The recall score is the correlation $\rho$ between the recalled value and the true
+  value.
+  \slidenote{Example:}{\href{\examplelink}{Hebbian associative memory in the rate domain}}
+  \lecturesource{The example box. Companion example: problem statement, constants, and Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{Recall Degrades Gradually}
+  The mean correlation $\rho$ falls as we store more pairs, or corrupt more of the key:
+
+  \vspace{0.5em}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.47\textwidth}
+      \centering
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}l@{\hspace{1.8em}}l@{}}
+        \textbf{\ink{Load $K/m$}} & \textbf{\ink{Mean $\rho$}}\\
+        \hline
+        1/8 & 0.93\\
+        1/2 & 0.74\\
+        1 & 0.61\\
+        2 & 0.45
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.53\textwidth}
+      \centering
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}l@{\hspace{1.8em}}l@{}}
+        \textbf{\ink{Corruption probability $p$}} & \textbf{\ink{Mean $\rho$}}\\
+        \hline
+        0 & 0.91\\
+        0.1 & 0.79\\
+        0.4 & 0.57\\
+        1 & 0.33
+      \end{tabular}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.7em}
+  New pairs overwrite parts of the old pairs. The right table uses fresh
+  random pairs at a load of $1/8$. At $p=1$ the query is random, and reads a mixture of
+  all the values.
+  \lecturesource{Companion example, Tasks 2 and 3: the capacity sweep and the noisy-key sweep. The means come from a run of the example code with its seeds and 16 replicates.}
+\end{frame}
+
+\begin{frame}{Spiking and Artificial Networks Compared}
+  The table compares a feedforward ANN with a network of LIF neurons:
+
+  \vspace{0.4em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{1.3em}}l@{\hspace{1.3em}}l@{}}
+      & \textbf{\ink{ANN}} & \textbf{\ink{SNN}}\\
+      \hline
+      Unit of information & continuous activation & binary spike\\
+      Time & one pass per input & explicit time step $\Delta t$\\
+      Training & backpropagation & one of the three routes\\
+      Hardware & GPU or TPU & neuromorphic chip\\
+      Strength & static, high-dimensional data & temporal data, low power
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.4em}
+  Whether the energy savings justify the harder training depends on the task.
+  \lecturesource{How SNNs Compare to ANNs: the table and the closing paragraph.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A spiking network computes with binary events on an explicit clock.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{LIF neuron.}} The membrane potential is a leaky linear filter
+      of the input. A threshold triggers a spike and a reset.
+    \item \textbf{\ink{Spiking networks.}} Each time step needs one matrix-vector
+      product and a threshold test. Sparse spikes can save energy.
+    \item \textbf{\ink{H-Mem.}} A local Hebbian rule writes an association matrix, and a
+      query reads the matrix with one matrix-vector product.
+  \end{itemize}
+
+  \vspace{0.4em}
+  In the lab, we'll put the memory on LIF neurons to recall images of handwritten
+  digits.
+  \slidenote{Lab:}{\href{\lablink}{Spiking Hebbian Memory on MNIST}}
+  \lecturesource{Summary: the three key takeaways and the closing paragraph.}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,454 @@
+% L9c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The three figures are the SVG files in ../figs, converted by `make figures`.
+%
+% Notation follows the lecture: the target word w_t, the context positions C with
+% window size m, the one-hot input x, the hidden vector h, the scores u, the weight
+% matrices W_1 and W_2, the output embeddings w^(2)_j (rows of W_2), the sigmoid
+% sigma, the number of negative samples k, the noise distribution P_n, the unigram
+% distribution U, the co-occurrence counts X_ij, the GloVe vectors w_i and w-tilde_i
+% with biases b_i and b-tilde_i, and the weighting function f.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L9c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-09}
+\newcommand{\lecturelink}{\repolink/L9c/CHEME-5820-L9c-Lecture-SkipGramAndGloVe-Spring-2027.ipynb}
+\newcommand{\skipgramlink}{\repolink/L9c/CHEME-5820-L9c-Example-SkipGram-Spring-2027.ipynb}
+\newcommand{\glovelink}{\repolink/L9c/CHEME-5820-L9c-Example-GloVe-Spring-2027.ipynb}
+\newcommand{\gradientlink}{\repolink/L9c/CHEME-5820-L9c-Advanced-SkipGramGradientDescent-Spring-2027.ipynb}
+\newcommand{\adagradlink}{\repolink/L9c/CHEME-5820-L9c-Advanced-GloVeAdaGrad-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L9d/CHEME-5820-L9d-Lab-SkipGram-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L9c lecture: Skip-Gram, Negative Sampling, and GloVe.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\h}{\mathbf h}
+\newcommand{\w}{\mathbf w}
+\newcommand{\W}{\mathbf W}
+\newcommand{\wtwo}[1]{\mathbf w^{(2)}_{#1}}
+
+\title{\texorpdfstring{{\vnheavy L9c}: Skip-Gram,\\Negative Sampling, and GloVe}{L9c: Skip-Gram, Negative Sampling, and GloVe}}
+\subtitle{\texorpdfstring{Word embeddings from prediction and from counts\\[3pt]CHEME 5820 Cornell University}{Word embeddings from prediction and from counts; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we learn good embeddings for rare words, without an expensive softmax?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Skip-Gram}: predict each context word from one target word,
+      which gives several training pairs for each occurrence of a word.
+    \item \hilite{Negative Sampling}: replace the softmax with a classifier that
+      separates observed word pairs from noise pairs.
+    \item \hilite{GloVe}: fit word vectors to the logarithms of co-occurrence
+      counts with weighted least squares.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Skip-Gram, Negative Sampling, and GloVe}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Examples}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Skip-Gram, Negative Sampling, and GloVe}
+
+  Previously, the Continuous Bag of Words (CBOW) model predicted a target word
+  from its context. Today, we'll reverse the prediction, and then learn
+  embeddings from the counts of a whole corpus.
+
+  \vspace{0.9em}
+  \textbf{\ink{Example 1:}}
+  \href{\skipgramlink}{Let's build a Skip-Gram model}
+
+  We'll train Skip-Gram with the full softmax and with Negative Sampling.
+
+  \vspace{0.9em}
+  \textbf{\ink{Example 2:}}
+  \href{\glovelink}{Implement GloVe embeddings}
+
+  We'll build a co-occurrence matrix and train GloVe embeddings.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{The Skip-Gram Context Window}
+  \centering
+  \includegraphics[width=\textwidth,height=0.60\paperheight,keepaspectratio]{assets/Fig-SkipGram-Context-Window.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  Skip-Gram takes the target word as input, and predicts each context word within
+  $m$ positions of the target.
+  \lecturesource{The context window figure and the first paragraph of Skip-Gram Model.
+    Figure: ../figs/Fig-SkipGram-Context-Window.svg, converted to a light PDF.}
+\end{frame}
+
+\begin{frame}{Skip-Gram Reverses CBOW}
+  Both models have two weight matrices, one hidden layer, and a softmax output. The
+  input and the output trade places:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{CBOW}: predicts one target word from many context words.
+    \item \hilite{Skip-Gram}: predicts many context words from one target word.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Each position in the text gives up to $2m$ Skip-Gram training pairs, but only one
+  CBOW prediction. The extra pairs take longer to train, but can help rare words.
+  \lecturesource{Skip-Gram Model: the opening paragraph and the Key Difference from CBOW box.}
+\end{frame}
+
+\begin{frame}{The Skip-Gram Architecture}
+  The input $\x\in\{0,1\}^{N_{\mathcal V}}$ is the one-hot vector of the target word
+  $w_{t}$ at position $t$, for a vocabulary $\mathcal V$ of $N_{\mathcal V}$ words:
+  \begin{align*}
+    \h &= \W_{1}\,\x && \text{column of $\W_{1}\in\mathbb R^{d_{h}\times N_{\mathcal V}}$ for the word $w_{t}$}\\
+    \mathbf u &= \W_{2}\,\h && \text{one score for each word, $\W_{2}\in\mathbb R^{N_{\mathcal V}\times d_{h}}$}\\
+    \hat y_{i} &= \frac{e^{u_{i}}}{\sum_{j=1}^{N_{\mathcal V}}e^{u_{j}}}
+      && \text{softmax over the vocabulary}
+  \end{align*}
+
+  \vspace{0.2em}
+  Here $d_{h}$ is the embedding dimension. At each context position, $\hat y_{i}$ is the
+  predicted probability of word $w_{i}$, given the target $w_{t}$.
+  \lecturesource{Skip-Gram Model, Architecture: the forward pass and the Skip-Gram Model definition.}
+\end{frame}
+
+\begin{frame}{The Skip-Gram Training Objective}
+  Suppose the context words are conditionally independent, given the target. The
+  loss of one target sums over the context positions $\mathcal C$:
+  \begin{align*}
+    \mathcal L &= -\sum_{c\in\mathcal C}\log p(w_{c}\mid w_{t})
+      && \text{cross-entropy}\\
+      &= \boxed{\;\sum_{c\in\mathcal C}\Bigl(\log\sum_{j=1}^{N_{\mathcal V}}e^{u_{j}}-u_{w_{c}}\Bigr)\;}
+      && \text{negative log of the softmax}
+  \end{align*}
+
+  \vspace{0.1em}
+  Here $u_{w_{c}}$ is the score of the context word at position $c$. Training moves the
+  predicted probabilities toward the words that appear around the target.
+  \lecturesource{Skip-Gram Model, Training Objective: the loss and its first three lines.}
+\end{frame}
+
+\begin{frame}{The Skip-Gram Embeddings}
+  After training, we don't need the predictions. We keep two embeddings of each word:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Input embeddings}: the columns of
+      $\W_{1}\in\mathbb R^{d_{h}\times N_{\mathcal V}}$, one column for each word.
+    \item \hilite{Output embeddings}: the rows of
+      $\W_{2}\in\mathbb R^{N_{\mathcal V}\times d_{h}}$, one row for each word.
+  \end{itemize}
+
+  \vspace{0.5em}
+  In practice, the final embedding of a word is its input embedding, or the average
+  of its input and output embeddings.
+  \lecturesource{Skip-Gram Model, Extracting the Embeddings.}
+\end{frame}
+
+\begin{frame}{The Softmax Is a Bottleneck}
+  The softmax denominator needs the score of every word in the vocabulary:
+  \[
+    \hat y_{i}=\frac{e^{u_{i}}}{\underbrace{\textstyle\sum_{j=1}^{N_{\mathcal V}}e^{u_{j}}}_{N_{\mathcal V}\,\approx\,10^{6}\text{ terms}}}
+  \]
+
+  \vspace{0.2em}
+  \hilite{Negative Sampling} replaces the softmax with a binary classification
+  task. The classifier separates two kinds of word pairs:
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \textbf{\ink{Positive examples}} pair the target with an observed context word.
+    \item \textbf{\ink{Negative examples}} pair the target with a random word.
+  \end{itemize}
+  \lecturesource{Negative Sampling as a Contrastive Objective: the opening paragraph.}
+\end{frame}
+
+\begin{frame}{The Negative Sampling Loss}
+  For each observed pair $(w_{t},w_{c})$, draw $k=5$ to 20 noise words
+  $w_{n_{1}},\dots,w_{n_{k}}$:
+  \[
+    \mathcal L_{c}=\underbrace{-\log\sigma\bigl(\h^{\top}\wtwo{c}\bigr)}_{\text{positive term}}
+      +\sum_{i=1}^{k}\underbrace{-\log\sigma\bigl(-\h^{\top}\wtwo{n_{i}}\bigr)}_{\text{negative term}}
+  \]
+  Here $\sigma(x)=1/(1+e^{-x})$ is the sigmoid function. The column vector $\wtwo{j}$
+  holds the output embedding of word $w_{j}$, row $j$ of $\W_{2}$.
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \hilite{Positive term}: raises the score of the observed pair.
+    \item \hilite{Negative term}: lowers the scores of the noise pairs.
+  \end{itemize}
+  \slidenote{Derivation:}{\href{\gradientlink}{Gradient descent algorithms for Skip-Gram}}
+  \lecturesource{Negative Sampling as a Contrastive Objective: the Negative Sampling definition and its two terms.}
+\end{frame}
+
+\begin{frame}{The Cost and the Noise Distribution}
+  Each training pair needs only $k+1$ scores, instead of $N_{\mathcal V}$ scores. The
+  noise words come from:
+  \[
+    \boxed{\;P_{n}(w)\propto U(w)^{3/4}\;}
+  \]
+  The \hilite{unigram distribution} $U(w)$ is the share of word $w$ in the corpus.
+
+  \vspace{0.4em}
+  The power $3/4$ flattens the word frequencies. Frequent words are drawn less often
+  than their frequency alone would give, and rare words are drawn more often.
+  \lecturesource{Negative Sampling as a Contrastive Objective: the noise distribution, the complexity sentence, and the paragraph on the power 3/4.}
+\end{frame}
+
+\begin{frame}{Negative Sampling as Classification}
+  Negative Sampling is a \hilite{contrastive objective}. The classifier estimates
+  whether a pair $(w_{t},w_{j})$ was observed in the corpus, or drawn as noise:
+  \[
+    P(\text{observed})=\sigma\bigl(\h^{\top}\wtwo{j}\bigr),\qquad
+    P(\text{noise})=1-\sigma\bigl(\h^{\top}\wtwo{j}\bigr)=\sigma\bigl(-\h^{\top}\wtwo{j}\bigr)
+  \]
+  The log-likelihood of the correct labels for the $k+1$ pairs is:
+  \[
+    \log\sigma\bigl(\h^{\top}\wtwo{c}\bigr)
+      +\sum_{i=1}^{k}\log\sigma\bigl(-\h^{\top}\wtwo{n_{i}}\bigr)=\boxed{\,-\mathcal L_{c}\,}
+  \]
+  Minimizing $\mathcal L_{c}$ is the same as maximum likelihood training of the
+  classifier.
+  \lecturesource{Negative Sampling as Classification: the contrastive view and the log-likelihood.}
+\end{frame}
+
+\begin{frame}{Two Connections}
+  Negative Sampling connects to an older idea and to the count-based methods:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Noise-contrastive estimation}:
+      \href{https://proceedings.mlr.press/v9/gutmann10a.html}{Gutmann and Hyvärinen
+      (2010)} fit probability models by classifying data against noise.
+      \href{https://arxiv.org/abs/1310.4546}{Mikolov et al. (2013)} simplified this method
+      to Negative Sampling.
+    \item \hilite{Pointwise mutual information (PMI)} compares how often two words appear
+      together with chance.
+      \href{https://papers.nips.cc/paper_files/paper/2014/hash/b78666971ceae55a8e87efb7cbfd9ad4-Abstract.html}{Levy
+      and Goldberg (2014)} showed that the ideal dot product is a shifted PMI, if
+      noise words are drawn at their context frequencies:
+      \[
+        \h^{\top}\wtwo{c}\approx\text{PMI}(w_{t},w_{c})-\log k
+      \]
+  \end{itemize}
+  \lecturesource{Negative Sampling as Classification: the noise-contrastive estimation paragraph and the Theoretical Connection to PMI box, written for one pair of words.
+    Levy and Goldberg derive the constant shift for noise words drawn from the empirical
+    context distribution, without the power 3/4.}
+\end{frame}
+
+\begin{frame}{Example: Skip-Gram}
+  We'll train five-dimensional embeddings on six short sentences, with a window of
+  $m=2$ words on each side:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Train Skip-Gram with the full softmax and with Negative Sampling, and
+      compare the loss curves.
+    \item Compare the cosine similarities of word pairs with those of a CBOW model.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  Both Skip-Gram models give ``machine'' and ``learning'' a positive similarity. The
+  CBOW model gives the same pair a negative similarity.
+  \slidenote{Example:}{\href{\skipgramlink}{Let's build a Skip-Gram model}}
+  \lecturesource{The Skip-Gram example box. Companion example: Skip-Gram Tasks 2--4.}
+\end{frame}
+
+\begin{frame}{The GloVe Pipeline}
+  \centering
+  \includegraphics[scale=0.80,trim=0 52 372 12,clip]{assets/Fig-GloVe-Training-Pipeline.pdf}\par
+  \vspace{0.2em}
+  \includegraphics[scale=0.80,trim=346 52 0 12,clip]{assets/Fig-GloVe-Training-Pipeline.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Global Vectors (\hilite{GloVe}) learns embeddings from the co-occurrence counts
+  of the whole corpus, instead of one context window at a time
+  (\href{https://nlp.stanford.edu/pubs/glove.pdf}{Pennington et al., 2014}).
+  \lecturesource{GloVe: the opening paragraph and the pipeline figure.
+    Figure: ../figs/Fig-GloVe-Training-Pipeline.svg, converted to a light PDF and shown
+    in two rows, so that its labels are readable.}
+\end{frame}
+
+\begin{frame}{Co-occurrence Counts}
+  Let $X_{ij}$ be the total count of word $j$ in the context windows of word $i$:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Distance weight}: a context word at distance $\delta$ can add
+      $1/\delta$ to the count, so that closer words contribute more.
+    \item \hilite{Co-occurrence probability}: dividing by the row sum $X_{i}$ gives
+      the share of word $j$ among the context words of word $i$:
+      \[
+        P_{ij}=\frac{X_{ij}}{X_{i}},\qquad X_{i}=\sum_{l\in\mathcal V}X_{il}>0
+      \]
+  \end{itemize}
+  \lecturesource{GloVe, Co-occurrence Counts: the co-occurrence count and probability definition.}
+\end{frame}
+
+\begin{frame}{One Window Updates the Counts}
+  \centering
+  \includegraphics[width=0.96\textwidth,trim=0 77 160 8,clip]{assets/Fig-GloVe-Context-Window.pdf}
+
+  \vspace{0.6em}
+  \raggedright
+  The window extends two words on each side of ``learning''. The words ``machine''
+  and ``and'' add 1 to their counts, and ``love'' and ``data'' add $1/2$.
+  \lecturesource{GloVe, Co-occurrence Counts: the scan paragraph and the context window figure.
+    Figure: ../figs/Fig-GloVe-Context-Window.svg, converted to a light PDF and cropped to
+    the window. The text gives the four count updates.}
+\end{frame}
+
+\begin{frame}{Ratios of Probabilities Separate Meanings}
+  Compare how often a probe word $l$ appears in the contexts of ``ice'' and
+  ``steam'':
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{2.4em}}l@{\hspace{2.4em}}l@{}}
+      \textbf{\ink{Probe word $l$}} & \textbf{\ink{Ratio $P_{\text{ice},l}\,/\,P_{\text{steam},l}$}} & \textbf{\ink{Related to}}\\
+      \hline
+      solid & large & ice\\
+      gas & small & steam\\
+      water & near 1 & both words
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  These ratios motivate the GloVe model, which fits word vectors to the log counts.
+  \lecturesource{GloVe, Co-occurrence Counts: the paragraph on ratios of co-occurrence probabilities.}
+\end{frame}
+
+\begin{frame}{The GloVe Objective}
+  Each word $i$ has a word vector $\w_{i}$ and a context vector $\tilde{\w}_{i}$, both
+  of dimension $d$, and two scalar biases $b_{i}$ and $\tilde b_{i}$. GloVe minimizes:
+  \[
+    \boxed{\;J=\sum_{i,j:\,X_{ij}>0}f(X_{ij})\,\Bigl(\underbrace{\w_{i}^{\top}\tilde{\w}_{j}+b_{i}+\tilde b_{j}}_{\text{model}}-\underbrace{\log X_{ij}}_{\text{data}}\Bigr)^{2}\;}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Biases}: can absorb the word frequencies, such as the high counts of
+      ``the''.
+    \item \hilite{Weight} $f(X_{ij})$: controls the influence of each pair of words
+      on the loss.
+  \end{itemize}
+  \lecturesource{GloVe, The GloVe Objective: the vectors, the biases, and the boxed objective.}
+\end{frame}
+
+\begin{frame}{The Weighting Function}
+  The weight limits the influence of rare pairs and of very common pairs:
+  \[
+    f(x)=\min\left(1,\;\left(\frac{x}{x_{\max}}\right)^{\alpha}\right),
+    \qquad x_{\max}=100,\quad\alpha=3/4
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Common pairs}: every count of $x_{\max}$ or more has the same
+      weight, 1.
+    \item \hilite{Rare pairs}: a small count has a small weight, which suppresses
+      noise. A count of 50 gives $f(50)=(50/100)^{3/4}\approx0.59$.
+  \end{itemize}
+  \lecturesource{GloVe, The GloVe Objective: the weighting function definition.}
+\end{frame}
+
+\begin{frame}{GloVe Also Connects to PMI}
+  GloVe fits the log counts. For symmetric counts with the total $X$, each log count
+  splits into PMI and word frequencies:
+  \[
+    \w_{i}^{\top}\tilde{\w}_{j}+b_{i}+\tilde b_{j}\;\approx\;\log X_{ij}
+      =\text{PMI}(i,j)+\underbrace{\log X_{i}+\log X_{j}-\log X}_{\text{word frequencies}}
+  \]
+  If the fit is good and the biases absorb the word frequencies, the dot product is
+  close to PMI.
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \hilite{Negative Sampling} can factorize a shifted PMI matrix implicitly.
+    \item \hilite{GloVe} factorizes the log co-occurrence matrix explicitly.
+  \end{itemize}
+  \lecturesource{GloVe, The GloVe Objective: the convergence paragraph and the comparison with Skip-Gram with Negative Sampling.}
+\end{frame}
+
+\begin{frame}{The Final GloVe Embedding}
+  GloVe trains on the nonzero entries of $\mathbf X$, not on individual windows.
+  When $\mathbf X$ is symmetric, the word and context roles are interchangeable, and
+  the final embedding adds the two vectors:
+  \[
+    \boxed{\;\mathbf e_{i}=\w_{i}+\tilde{\w}_{i}\;}
+  \]
+
+  \vspace{0.2em}
+  The original paper minimizes $J$ with AdaGrad, which adapts the learning rate of each
+  parameter. In the example, we'll use stochastic gradient descent with a fixed
+  learning rate, and compare word pairs with cosine similarity.
+  \slidenote{Example:}{\href{\glovelink}{Implement GloVe embeddings}
+    \quad\textbf{Derivation:} \href{\adagradlink}{GloVe gradients and AdaGrad}}
+  \lecturesource{GloVe, Training and Embedding Extraction, and the GloVe example box.
+    Companion example: GloVe Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{Practical Considerations}
+  Skip-Gram has three main hyperparameters to choose:
+
+  \vspace{0.3em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}l@{\hspace{1.6em}}l@{}}
+      \textbf{\ink{Hyperparameter}} & \textbf{\ink{Typical}} & \textbf{\ink{Effect of a larger value}}\\
+      \hline
+      Window size $m$ & 5 to 10 & favors meaning over syntax\\
+      Embedding dimension $d_{h}$ & 100 to 300 & more capacity, needs more data\\
+      Negative samples $k$ & 5 to 20 & can improve embeddings, trains slower
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.4em}
+  Use CBOW for speed on a large corpus, and Skip-Gram when rare words matter. For a
+  small corpus or a general task, start with pre-trained embeddings.
+  \lecturesource{Practical Considerations: the hyperparameters, the CBOW vs Skip-Gram box, and the pre-trained embeddings paragraph.}
+\end{frame}
+
+\begin{frame}{Lab: Skip-Gram on a Chemistry Corpus}
+  In the lab, we'll study Skip-Gram models trained on a chemistry corpus:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Compare the loss curves of two trained models, one with the full softmax and
+      one with Negative Sampling.
+    \item Compare the Skip-Gram embeddings with CBOW embeddings trained on the same
+      corpus.
+  \end{enumerate}
+  \slidenote{Lab:}{\href{\lablink}{Skip-Gram with full softmax and Negative Sampling}}
+  \lecturesource{Lab section.}
+\end{frame}
+
+\begin{frame}{Summary}
+  Skip-Gram learns embeddings by prediction, and GloVe learns them from counts.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Skip-Gram.}} One target word predicts many context words, which
+      gives rare words more training pairs than CBOW.
+    \item \textbf{\ink{Negative Sampling.}} A classifier separates an observed pair
+      from $k$ noise pairs, without scoring the whole vocabulary.
+    \item \textbf{\ink{GloVe.}} Word vectors and biases fit the log co-occurrence
+      counts, and a weight limits the influence of each pair.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Both methods connect word embeddings to co-occurrence statistics.
+  \lecturesource{Summary: the three key takeaways. Closing sentence: the PMI connection box and the GloVe convergence paragraph.}
+\end{frame}
+
+\end{document}

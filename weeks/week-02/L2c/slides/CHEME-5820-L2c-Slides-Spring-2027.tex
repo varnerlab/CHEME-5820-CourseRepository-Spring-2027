@@ -1,0 +1,454 @@
+% L2c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The PCA and LDA figure is the light TikZ PDF in ../figs, copied by
+% `make figures`.
+%
+% Notation follows the lecture: n samples x_i in R^m with labels y_i, k classes with
+% index sets D_c, sizes n_c, and means m_c, the overall mean m, the scatter matrices
+% S_w, S_b, and S_t = S_w + S_b, and Fisher's criterion J(w). The matrix H holds the
+% samples minus their class means, with the thin SVD H = U Sigma V^T of rank r_w.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L2c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-02}
+\newcommand{\lecturelink}{\repolink/L2c/CHEME-5820-L2c-Lecture-LinearDiscriminantAnalysis-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L2c/CHEME-5820-L2c-Example-BanknoteLDA-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L2c lecture: Linear Discriminant Analysis (LDA).}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\w}{\mathbf w}
+\newcommand{\m}{\mathbf m}
+\newcommand{\av}{\mathbf a}
+\newcommand{\Sw}{\mathbf S_{w}}
+\newcommand{\Sb}{\mathbf S_{b}}
+\newcommand{\St}{\mathbf S_{t}}
+\newcommand{\Dc}{\mathcal D_{c}}
+\newcommand{\Hm}{\mathbf H}
+\newcommand{\U}{\mathbf U}
+\newcommand{\Sig}{\symbf{\Sigma}}
+\newcommand{\M}{\mathbf M}
+\newcommand{\B}{\mathbf B}
+
+\title{\texorpdfstring{{\vnheavy L2c}: Linear Discriminant\\Analysis (LDA)}{L2c: Linear Discriminant Analysis (LDA)}}
+\subtitle{\texorpdfstring{Project labeled data so that the classes separate\\[3pt]CHEME 5820 Cornell University}{Project labeled data so that the classes separate; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How should we project labeled data to best separate the classes?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Fisher's criterion}: compare how far apart the class means are with the
+      spread inside each class.
+    \item \hilite{Generalized eigenvalue problem}: derive the best directions, at
+      most $k-1$ of them for $k$ classes.
+    \item \hilite{Whitening}: use the singular value decomposition (SVD) to find the
+      directions without inverting a scatter matrix.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Linear Discriminant Analysis (LDA)}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Linear Discriminant Analysis (LDA)}
+
+  We'll build two scatter matrices, derive an eigenvalue problem for the best
+  directions, and solve the problem with the SVD.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Linear discriminant analysis of genuine and forged banknotes}
+
+  We'll use LDA to tell genuine banknotes from forged ones. Then we'll compare LDA with
+  the first principal component of the same data.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Labeled Data and Class Means}
+  We have $n$ labeled samples $(\x_{1},y_{1}),\dots,(\x_{n},y_{n})$. Each
+  vector $\x_{i}\in\mathbb R^{m}$ holds $m$ features, and $y_{i}$ is the label of its class.
+
+  \vspace{0.4em}
+  There are $k$ classes. The set $\Dc$ holds the indices of the $n_{c}$ samples in
+  class $c$. The class means and the overall mean are:
+  \[
+    \m_{c}=\frac{1}{n_{c}}\sum_{i\in\Dc}\x_{i}
+    \qquad\qquad
+    \m=\frac1n\sum_{i=1}^{n}\x_{i}
+  \]
+
+  \vspace{0.2em}
+  For two classes with the labels $1$ and $-1$, we write the class means as $\m_{+}$ and
+  $\m_{-}$, and the class sizes as $n_{+}$ and $n_{-}$.
+  \lecturesource{Scatter Matrices and Fisher's Criterion: the first paragraph, the means, and the two-class notation.}
+\end{frame}
+
+\begin{frame}{Two Scatter Matrices}
+  Two symmetric $m\times m$ matrices measure how the samples spread out:
+  \begin{align*}
+    \Sw&=\sum_{c=1}^{k}\sum_{i\in\Dc}(\x_{i}-\m_{c})(\x_{i}-\m_{c})^{\top}
+      && \text{how tight each class is}\\
+    \Sb&=\sum_{c=1}^{k}n_{c}(\m_{c}-\m)(\m_{c}-\m)^{\top}
+      && \text{how far apart the class means are}
+  \end{align*}
+
+  \vspace{0.2em}
+  The \hilite{within-class scatter} $\Sw$ compares each sample with the mean of its own
+  class. The \hilite{between-class scatter} $\Sb$ compares each class mean with the
+  overall mean, and large classes count more.
+  \lecturesource{Scatter Matrices and Fisher's Criterion: the two scatter matrices.}
+\end{frame}
+
+\begin{frame}{One Score for Each Sample}
+  The \hilite{LDA score} of a sample is one number, a weighted sum of its features:
+  \[
+    z_{i}=\w^{\top}\x_{i}=\sum_{j=1}^{m}w_{j}\,x_{ij}
+  \]
+  where the vector $\w\in\mathbb R^{m}$ holds one weight $w_{j}$ for each feature $j$, and
+  $x_{ij}$ is feature $j$ of sample $i$.
+
+  \vspace{0.6em}
+  Good weights do two things:
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item The average scores of the classes are far apart.
+    \item The scores inside each class are close together.
+  \end{itemize}
+  \lecturesource{Scatter Matrices and Fisher's Criterion: What makes a good set of weights?}
+\end{frame}
+
+\begin{frame}{Fisher’s Criterion}
+  Fisher's criterion measures both goals with one ratio:
+  \[
+    \boxed{\;J(\w)=\frac{\w^{\top}\Sb\w}{\w^{\top}\Sw\w}\;}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Numerator}: the between-class scatter of the scores.
+    \item \hilite{Denominator}: the within-class scatter of the scores, which must be
+      positive.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Multiplying every weight by the same nonzero number does not change $J(\w)$. Only the
+  ratios between the weights matter, and we call $\w$ a
+  \hilite{discriminant direction}.
+  \lecturesource{Scatter Matrices and Fisher's Criterion: Fisher's criterion and the discriminant direction.}
+\end{frame}
+
+\begin{frame}{Maximizing Fisher’s Criterion}
+  Let $\Sw$ be invertible. Only the direction of $\w$ matters, and we can fix its scale
+  with the constraint $\w^{\top}\Sw\w=1$. The Lagrangian with the multiplier $\lambda$
+  is:
+  \[
+    \mathcal L(\w,\lambda)=\w^{\top}\Sb\w-\lambda\left(\w^{\top}\Sw\w-1\right)
+  \]
+  At the optimum, the gradient is zero:
+  \[
+    \nabla_{\w}\mathcal L=2\,\Sb\w-2\lambda\,\Sw\w=\mathbf 0
+  \]
+  Dividing by two gives the \hilite{generalized eigenvalue problem}:
+  \[
+    \boxed{\;\Sb\w=\lambda\,\Sw\w\;}
+  \]
+  \lecturesource{Scatter Matrices and Fisher's Criterion: the generalized eigenvalue problem box and its proof.}
+\end{frame}
+
+\begin{frame}{The Eigenvalue Is the Criterion}
+  Multiply the generalized eigenvalue problem on the left by $\w^{\top}$:
+  \[
+    \w^{\top}\Sb\w=\lambda\,\w^{\top}\Sw\w
+    \qquad\Rightarrow\qquad
+    J(\w)=\frac{\w^{\top}\Sb\w}{\w^{\top}\Sw\w}=\lambda
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Best direction}: an eigenvector of the largest generalized eigenvalue,
+      which equals the largest value of $J(\w)$.
+    \item \hilite{Several directions}: the $r$ best directions are linearly independent
+      eigenvectors of the $r$ largest generalized eigenvalues.
+  \end{itemize}
+  \lecturesource{Scatter Matrices and Fisher's Criterion: the two bullets in the generalized eigenvalue problem box, and the last step of its proof.}
+\end{frame}
+
+\begin{frame}{Principal Component Analysis Ignores the Labels}
+  Principal component analysis (PCA) also projects data onto a few directions. The first
+  principal component maximizes the total scatter:
+  \[
+    \max_{\lVert\w\rVert_{2}=1}\;\w^{\top}\St\w
+    \qquad\text{with}\qquad
+    \St=\sum_{i=1}^{n}(\x_{i}-\m)(\x_{i}-\m)^{\top}=\Sw+\Sb
+  \]
+
+  \vspace{0.3em}
+  The solution is the eigenvector of $\St$ with the largest eigenvalue. The data have the
+  largest variance along this direction.
+
+  \vspace{0.5em}
+  PCA never uses the labels. LDA uses the labels, and counts the between-class scatter
+  only relative to the within-class scatter.
+  \lecturesource{LDA and Principal Component Analysis: the first two paragraphs.}
+\end{frame}
+
+\begin{frame}{PCA and LDA Side by Side}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.7}
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{\hspace{2em}}l@{}}
+      & \textbf{\ink{PCA}} & \textbf{\ink{LDA}}\\
+      \hline
+      Uses the labels & no & yes\\
+      Maximizes & $\w^{\top}\St\w$ with $\lVert\w\rVert_{2}=1$ & Fisher's criterion $J(\w)$\\
+      Solves & $\St\w=\lambda\w$ & $\Sb\w=\lambda\,\Sw\w$\\
+      Directions & up to $m$ & at most $k-1$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  PCA keeps the directions of largest variance. LDA keeps the directions that separate
+  the labeled classes.
+  \lecturesource{LDA and Principal Component Analysis: the comparison table and the paragraph before the table.}
+\end{frame}
+
+\begin{frame}{When Do the Two Directions Differ?}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-PCA-Versus-LDA.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  The first principal component runs roughly along the two long, thin classes, and the
+  projected classes overlap. LDA runs across the classes, and the overlap is small.
+  \lecturesource{LDA and Principal Component Analysis: the figure, its caption, and When do the two directions differ?
+    Figure: ../figs/Fig-PCA-Versus-LDA/Fig-PCA-Versus-LDA.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{How Many Directions Does LDA Find?}
+  Every column of the between-class scatter $\Sb$ is a linear combination of the $k$
+  deviations $\m_{c}-\m$. The weighted sum of the deviations is zero:
+  \[
+    \sum_{c=1}^{k}n_{c}(\m_{c}-\m)
+      =\sum_{c=1}^{k}\sum_{i\in\Dc}\x_{i}-n\,\m=\mathbf 0
+  \]
+  The $k$ deviations are linearly dependent, and $\text{rank}(\Sb)\leq k-1$. When $\Sw$ is
+  invertible:
+
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item At most $k-1$ generalized eigenvalues are positive.
+    \item The other eigenvalues are zero. Their directions have $J(\w)=0$, and project
+      every class mean to the same value.
+  \end{itemize}
+  \lecturesource{Several Classes: the first four paragraphs.}
+\end{frame}
+
+\begin{frame}{Two Classes Give One Direction}
+  For two classes with different means, the between-class scatter has only one term:
+  \[
+    \Sb=\frac{n_{+}n_{-}}{n}(\m_{+}-\m_{-})(\m_{+}-\m_{-})^{\top}
+  \]
+  For any $\w$, the vector $\Sb\w$ is a multiple of $\m_{+}-\m_{-}$. When $\Sw$ is
+  invertible, the best direction is, up to a scale factor:
+  \[
+    \boxed{\;\w\propto\Sw^{-1}(\m_{+}-\m_{-})\;}
+  \]
+
+  \vspace{0.2em}
+  We start from the difference of the class means, and $\Sw^{-1}$ corrects the direction
+  for the spread within the classes.
+  \lecturesource{Several Classes: Two classes.}
+\end{frame}
+
+\begin{frame}{Why Not Invert the Within-Class Scatter?}
+  We could write the problem as $(\Sw^{-1}\Sb)\,\w=\lambda\w$, and compute the
+  eigenvectors directly. The direct approach has two problems:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Singular matrix}: $\Sw$ has no inverse when there are more features
+      than samples, $m>n$, or when all of the classes are flat in the same direction.
+    \item \hilite{Numerical errors}: when $\Sw$ is nearly singular, the inverse
+      amplifies rounding errors.
+  \end{itemize}
+
+  \vspace{0.6em}
+  We'll use the SVD to change coordinates instead. In the new coordinates, the
+  within-class scatter is the identity matrix.
+  \lecturesource{Computing LDA, The SVD approach: the first paragraph, the wrinkle, and the paragraph after the wrinkle.}
+\end{frame}
+
+\begin{frame}{Whitening Evens Out the Spread}
+  Suppose each class is a stretched ellipsoid, long in some directions and short in
+  others. \hilite{Whitening} rescales the space:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Before whitening}: the best direction depends on the class means and on
+      the unequal spread.
+    \item \hilite{After whitening}: the within-class scatter is the same in every
+      direction. Only the class means and the class sizes still matter.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The generalized problem $\Sb\w=\lambda\,\Sw\w$ becomes a standard eigenvalue problem.
+  \lecturesource{Computing LDA, The SVD approach: Intuition, Whitening.}
+\end{frame}
+
+\begin{frame}{How Do We Whiten?}
+  Let $\Hm\in\mathbb R^{m\times n}$ hold the samples minus their class means. Column $i$
+  is $\x_{i}-\m_{y_{i}}$. The thin SVD of $\Hm$ has $r_{w}=\text{rank}(\Hm)$ positive
+  singular values on the diagonal of $\Sig$, and $\U$ and $\mathbf V$ have orthonormal
+  columns:
+  \[
+    \Hm=\U\Sig\mathbf V^{\top}
+    \qquad\Rightarrow\qquad
+    \Sw=\Hm\Hm^{\top}=\U\Sig^{2}\U^{\top}
+  \]
+  The \hilite{whitening transformation} is $\mathbf Z=\Sig^{-1}\U^{\top}$. It
+  projects onto the axes in $\U$, and rescales each axis:
+  \[
+    \mathbf Z\,\Sw\,\mathbf Z^{\top}
+      =\Sig^{-1}\,\U^{\top}\U\,\Sig^{2}\,\U^{\top}\U\,\Sig^{-1}
+      =\boxed{\;\mathbf I\;}
+  \]
+  \lecturesource{Computing LDA, The SVD approach: Mathematics, How We Whiten, with the whitened scatter written out.}
+\end{frame}
+
+\begin{frame}{A Standard Eigenvalue Problem}
+  For an invertible $\Sw$, write $\w=\U\Sig^{-1}\av$, where $\av$ is the direction in the
+  whitened space. Substitute $\w$ into $\Sb\w=\lambda\,\Sw\w$, and multiply on the left by
+  $\Sig^{-1}\U^{\top}$:
+  \begin{align*}
+    \Sig^{-1}\U^{\top}\,\Sb\,\U\Sig^{-1}\av
+      &=\lambda\,\Sig^{-1}\U^{\top}\left(\U\Sig^{2}\U^{\top}\right)\U\Sig^{-1}\av
+       =\lambda\av
+  \end{align*}
+
+  \vspace{0.1em}
+  Let $\M$ have the columns $\sqrt{n_{c}}\,(\m_{c}-\m)$, which gives $\Sb=\M\M^{\top}$.
+  With $\B=\Sig^{-1}\U^{\top}\M$, the problem is:
+  \[
+    \boxed{\;\B\B^{\top}\av=\lambda\av\;}
+  \]
+  We solve for $\av$, and transform back with $\w=\U\Sig^{-1}\av$.
+  \lecturesource{Computing LDA, The SVD approach: Mathematics, How We Whiten, from the between-class factor to the end of the section. The lecture shows every step of the substitution.}
+\end{frame}
+
+\begin{frame}{The SVD-Based LDA Algorithm}
+  \textbf{\ink{Initialize:}} Given $n$ labeled samples in $k$ classes, compute the means
+  $\m_{c}$ and $\m$, and choose a tolerance $\tau\geq0$ for small singular values.
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.35em}
+    \item Build $\Hm$ with the columns $\x_{i}-\m_{y_{i}}$, and compute
+      $\Hm=\U\Sig\mathbf V^{\top}$.
+    \item Build $\M$ with the columns $\sqrt{n_{c}}\,(\m_{c}-\m)$.
+    \item Whiten the between-class matrix: $\B=\Sig^{+}\U^{\top}\M$.
+    \item Solve $\B\B^{\top}\av=\lambda\av$, and sort the eigenpairs by decreasing
+      $\lambda$.
+    \item Transform back: $\w=\U\Sig^{+}\av$. Keep the first $r$ directions, all
+      with $\lambda>0$.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} The directions $\w_{1},\dots,\w_{r}$ and the eigenvalues
+  $\lambda_{1}\geq\dots\geq\lambda_{r}$.
+  \slidenote{Pseudoinverse:}{$\Sig^{+}$ has the entry $1/\sigma_{i}$ when
+    $\sigma_{i}>\tau$, and zero otherwise.}
+  \lecturesource{SVD-based LDA algorithm: the initialization, the steps, the practical note, and the output.}
+\end{frame}
+
+\begin{frame}{Small Singular Values}
+  Dividing by a tiny singular value $\sigma_{i}$ would amplify numerical errors. In
+  practice, we replace $\Sig^{-1}$ with a \hilite{pseudoinverse} $\Sig^{+}$ that drops the
+  tiny singular values:
+  \[
+    \Sig^{+}=\text{diag}\left(\sigma_{1}^{+},\sigma_{2}^{+},\dots\right)
+    \qquad
+    \sigma_{i}^{+}=
+      \begin{cases}
+        1/\sigma_{i} & \text{if }\sigma_{i}>\tau\\
+        0 & \text{if }\sigma_{i}\leq\tau
+      \end{cases}
+  \]
+  where the tolerance $\tau\geq0$ is small, such as a small multiple of the machine
+  precision.
+
+  \vspace{0.6em}
+  When $\Sw$ has no inverse, the method searches only the span of the retained
+  columns of $\U$. It finds at most $\min(r_{w},k-1)$ directions.
+  \lecturesource{SVD-based LDA algorithm: the practical note, and the note on the number of directions in the initialization.}
+\end{frame}
+
+\begin{frame}{Example: Genuine and Forged Banknotes}
+  The dataset holds 1,372 banknotes, each labeled genuine ($-1$) or forged ($1$). We
+  scale four image features to zero mean and unit standard deviation.
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{2em}}r@{\hspace{2em}}r@{\hspace{2em}}r@{\hspace{2em}}r@{}}
+      \textbf{\ink{Feature}} & variance & skewness & curtosis & entropy\\
+      \hline
+      \textbf{\ink{LDA weight}} & $-0.538$ & $-0.610$ & $-0.581$ & $-0.002$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  With the other features fixed, a lower variance, skewness, or curtosis gives a higher
+  score. The entropy has almost no effect on the score.
+  \slidenote{Example:}{\href{\examplelink}{Linear discriminant analysis of genuine and forged banknotes}}
+  \lecturesource{The example box. Companion example: Data, and Task 2, Find the LDA Weights and Score Each Banknote.}
+\end{frame}
+
+\begin{frame}{Example: The Labels Make the Difference}
+  We choose the sign of each direction so that the forged banknotes have the larger mean
+  score. A banknote with a score above the midpoint of the two mean scores is classified
+  as forged:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{2.4em}}r@{\hspace{2.4em}}r@{}}
+      \textbf{\ink{Direction}} & \textbf{\ink{Fisher's criterion}}
+        & \textbf{\ink{Classified correctly}}\\
+      \hline
+      LDA & $6.4$ & $97.7\%$\\
+      First principal component & $0.16$ & $61.2\%$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  With LDA, all 32 mistakes are genuine banknotes classified as forged. The same
+  banknotes gave us the weights, and the accuracy on new banknotes could be lower.
+  \lecturesource{Companion example: Task 3, Classify the Banknotes and Compare with PCA.}
+\end{frame}
+
+\begin{frame}{Summary}
+  LDA finds the directions that best separate labeled classes.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Fisher's criterion.}} LDA spreads the class means apart relative
+      to the spread inside each class. PCA never uses the labels.
+    \item \textbf{\ink{Eigenvalue problem.}} For an invertible $\Sw$, the largest eigenvalue
+      is the best value of the criterion. LDA finds at most $k-1$ directions.
+    \item \textbf{\ink{Whitening.}} The thin SVD turns the within-class scatter into the
+      identity matrix, and the problem becomes a standard eigenvalue problem.
+  \end{itemize}
+
+  \vspace{0.4em}
+  The method skips the singular values at or below the tolerance $\tau$.
+  \lecturesource{Summary: the opening sentence and the three key takeaways.}
+\end{frame}
+
+\end{document}

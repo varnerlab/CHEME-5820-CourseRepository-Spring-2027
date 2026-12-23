@@ -1,0 +1,383 @@
+% L14a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the L8c deck. The figure is the
+% light TikZ PDF in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the example x, the two altered copies x_i and x_i^+, the
+% encoder f_theta, the unit embeddings z_i and z_i^+ in R^d, the batch size B, the
+% constant unit vector c of a collapsed encoder, the probabilities p_ij, the temperature
+% tau, and one term ell_i of the InfoNCE loss.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L14a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-14}
+\newcommand{\lecturelink}{\repolink/L14a/CHEME-5820-L14a-Lecture-ContrastiveLearning-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L14a/CHEME-5820-L14a-Example-DigitsWithoutLabels-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L14a lecture: Contrastive Learning.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\z}{\mathbf z}
+\newcommand{\zp}{\mathbf z^{+}}
+\newcommand{\simi}[2]{\z_{#1}^{\top}\z_{#2}^{+}}
+
+\title{\texorpdfstring{{\vnheavy L14a}: Contrastive Learning}{L14a: Contrastive Learning}}
+\subtitle{\texorpdfstring{Learn an embedding by comparing examples\\[3pt]CHEME 5820 Cornell University}{Learn an embedding by comparing examples; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a model learn that two images show the same thing, if nobody gives it labels?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Pairs of examples}: use two altered copies of an example to tell an
+      encoder which changes do not matter.
+    \item \hilite{Collapse}: explain why an encoder that trains on pairs alone can give
+      every example the same embedding.
+    \item \hilite{The InfoNCE loss}: derive the loss, and explain how training pulls
+      the copies of an example together and pushes different examples apart.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Contrastive Learning}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Contrastive Learning}
+
+  Previously, we learned an embedding by reproducing the input. We'll now learn an
+  embedding by comparing examples with each other.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Learn from digits without labels}
+
+  We'll train an encoder on images of handwritten digits. The encoder never sees the
+  labels of the digits.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{The Same Digit, Different Pixels}
+  Shift a photograph of a handwritten 7 by three pixels. Nearly every pixel near the
+  stroke changes, but the digit does not.
+
+  \vspace{0.7em}
+  A good reconstruction must describe every pixel, even the pixels that we do not care
+  about. We want an embedding that stays the same when the change does not matter.
+
+  \vspace{0.7em}
+  \hilite{Contrastive learning} makes its training signal from the examples themselves:
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Two altered copies of the same example should have similar embeddings.
+    \item Copies of different examples should have different embeddings.
+  \end{itemize}
+  \lecturesource{Introduction: the shifted 7 and the autoencoder. Summary: the introduction.}
+\end{frame}
+
+\begin{frame}{Positive Pairs}
+  An \hilite{alteration} is a random change that keeps the meaning of an example, such as
+  a small shift. Two independent alterations of example $i$ give a \hilite{positive pair}
+  $(\x_{i},\x_{i}^{+})$.
+
+  \vspace{0.5em}
+  An encoder $f_{\theta}$ with parameters $\theta$ maps each copy to an embedding of $d$
+  numbers, scaled to length one:
+  \[
+    \z_{i}=\frac{f_{\theta}(\x_{i})}{\lVert f_{\theta}(\x_{i})\rVert},\qquad
+    \z_{i}^{+}=\frac{f_{\theta}(\x_{i}^{+})}{\lVert f_{\theta}(\x_{i}^{+})\rVert}
+  \]
+  For any two examples $i$ and $j$, the inner product $\simi{i}{j}$ is the cosine
+  similarity of two embeddings, a number between $-1$ and $1$.
+  \lecturesource{Learn from Pairs: the Positive pair box.}
+\end{frame}
+
+\begin{frame}{The Alterations Carry Our Knowledge}
+  We choose the alterations to tell the encoder which changes do not matter:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.55em}
+    \item \textbf{\ink{Shift.}} The position of a digit does not matter.
+    \item \textbf{\ink{Noise.}} The value of a single pixel does not matter.
+    \item \textbf{\ink{Turn upside down.}} This is a wrong alteration, because it can teach
+      the encoder to confuse a 6 with a 9.
+  \end{itemize}
+
+  \vspace{0.6em}
+  Positive pairs are not limited to images. Two noisy measurements of the same bioreactor
+  run form a positive pair, and so do two neighboring words in a text.
+  \lecturesource{Learn from Pairs: the choice of the alterations, and the sensor data and text bullets.}
+\end{frame}
+
+\begin{frame}{The Alignment Loss}
+  We want the two copies of an example to have similar embeddings. The simplest loss is
+  the mean squared distance over a batch of $B$ positive pairs:
+  \[
+    \mathcal L_{\text{align}}(\theta)=
+      \frac1B\sum_{i=1}^{B}\lVert\z_{i}-\z_{i}^{+}\rVert^{2}\;\ge\;0
+  \]
+
+  \vspace{0.3em}
+  A loss of zero is the best that any encoder can do. Which encoder has a loss of zero?
+  An encoder that ignores its input returns the same unit vector $\mathbf c$ every time:
+  \[
+    \z_{i}=\z_{i}^{+}=\mathbf c\quad\text{for every } i
+    \qquad\Longrightarrow\qquad \mathcal L_{\text{align}}(\theta)=0
+  \]
+  \lecturesource{Collapse: the alignment loss, and Which encoder has a loss of zero?}
+\end{frame}
+
+\begin{frame}{Collapse}
+  An encoder has \hilite{collapsed} when it gives almost the same embedding to every
+  example. A low alignment loss does not show that the encoder learned anything.
+
+  \vspace{0.8em}
+  Collapse happens in practice. In our example, we train a digit encoder with the alignment
+  loss alone:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The alignment loss falls close to zero within ten passes through the data.
+    \item Different images then have nearly the same embedding, with a mean cosine
+      similarity above 0.99.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The loss must also say which examples should be different.
+  \lecturesource{Collapse: the Collapse box, the numbers of the digit encoder, and the closing sentence.}
+\end{frame}
+
+\begin{frame}{Collapsed and Spread Embeddings}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Pull-Push.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Each color is one image, with one dot for each copy. The other images in the batch, the
+  negatives, keep the embeddings of different images apart.
+  \lecturesource{Collapse: Collapsed and spread embeddings. Figure: ../figs/Fig-Pull-Push.}
+\end{frame}
+
+\begin{frame}{Which Candidate Is the Partner?}
+  Take a batch of $B$ positive pairs. For the embedding $\z_{i}$, the candidates are the
+  embeddings $\z_{1}^{+},\dots,\z_{B}^{+}$ of all the second copies. The probability that the model
+  picks candidate $j$ is a softmax over the similarities:
+  \[
+    p_{ij}=\frac{\exp\bigl(\simi{i}{j}/\tau\bigr)}
+      {\sum_{k=1}^{B}\exp\bigl(\simi{i}{k}/\tau\bigr)}
+  \]
+
+  \vspace{0.2em}
+  The candidate $\z_{i}^{+}$ is the partner, and the other $B-1$ candidates are the
+  \hilite{negatives}. The number $\tau>0$ is the \hilite{temperature}.
+  \lecturesource{The InfoNCE Loss: the candidates, the probabilities, and the temperature.}
+\end{frame}
+
+\begin{frame}{The InfoNCE Loss}
+  The \href{https://arxiv.org/abs/1807.03748}{InfoNCE loss} is the mean negative logarithm
+  of the probability of the partner:
+  \[
+    \boxed{\;\mathcal L_{\text{InfoNCE}}(\theta)=
+      -\frac1B\sum_{i=1}^{B}\log p_{ii}\;}
+  \]
+
+  \vspace{0.2em}
+  We can read the same loss in two familiar ways:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Classification}: the loss is the cross-entropy loss of softmax regression
+      with $B$ classes, one for each example in the batch.
+    \item \hilite{Retrieval}: the probabilities are the retrieval weights of a modern
+      Hopfield network. The query is $\z_{i}$, the candidates are the stored memories, and
+      $1/\tau$ is the inverse temperature.
+  \end{itemize}
+  \lecturesource{The InfoNCE Loss: the boxed loss and the paragraph after the box.}
+\end{frame}
+
+\begin{frame}{The Loss of a Collapsed Encoder}
+  When every example has the same embedding, all the similarities are equal. Every candidate
+  is then equally likely:
+  \[
+    p_{ij}=\frac1B\qquad\Longrightarrow\qquad
+    \mathcal L_{\text{InfoNCE}}(\theta)=\log B
+  \]
+
+  \vspace{0.3em}
+  A random guess has the same loss. An encoder that gives every partner a higher
+  similarity than any negative has a lower loss, so collapse is no longer the minimum.
+  \lecturesource{The InfoNCE Loss: What is the loss of a collapsed encoder?}
+\end{frame}
+
+\begin{frame}{The Gradient of One Term}
+  Take one term of the loss, $\ell_{i}=-\log p_{ii}$, and treat $\z_{i}$ as a free vector:
+  \begin{align*}
+    \ell_{i} &= -\frac{\simi{i}{i}}{\tau}
+      +\log\sum_{k=1}^{B}\exp\bigl(\simi{i}{k}/\tau\bigr)
+      && \text{negative log of } p_{ii}\\[0.4em]
+    \frac{\partial\ell_{i}}{\partial\z_{i}} &= -\frac{\z_{i}^{+}}{\tau}
+      +\frac1\tau\,\frac{\sum_{j=1}^{B}\exp\bigl(\simi{i}{j}/\tau\bigr)\,\z_{j}^{+}}
+        {\sum_{k=1}^{B}\exp\bigl(\simi{i}{k}/\tau\bigr)}
+      && \text{differentiate}\\[0.4em]
+    &= -\frac1\tau\Bigl(\z_{i}^{+}-\sum_{j=1}^{B}p_{ij}\,\z_{j}^{+}\Bigr)
+      && \text{definition of } p_{ij}
+  \end{align*}
+
+  \vspace{0.2em}
+  The gradient compares the partner with a weighted average of all the candidates.
+  \lecturesource{What the Gradient Does: the three steps of the derivation.}
+\end{frame}
+
+\begin{frame}{Pull and Push}
+  Gradient descent on the free vector $\z_{i}$ follows the negative gradient. We split the
+  sum into the partner and the negatives:
+  \[
+    \boxed{\;-\frac{\partial\ell_{i}}{\partial\z_{i}}=\frac1\tau\Bigl(
+      \underbrace{\vphantom{\sum_{j\ne i}}(1-p_{ii})\,\z_{i}^{+}}_{\text{pull toward the partner}}
+      -\underbrace{\sum_{j\ne i}p_{ij}\,\z_{j}^{+}}_{\text{push away from the negatives}}
+      \Bigr)\;}
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{The pull weakens as the partner is found}: both parts shrink to zero as
+      $p_{ii}$ approaches one.
+    \item \hilite{Similar negatives push hardest}: the weight of negative $j$ is the
+      probability $p_{ij}$ that the model picks it as the partner.
+  \end{itemize}
+  \lecturesource{What the Gradient Does: the pull and push form and the two bullets.}
+\end{frame}
+
+\begin{frame}{The Temperature}
+  Suppose that two negatives have similarities of 0.9 and 0.5. The ratio of their weights
+  in the push depends on the temperature:
+  \[
+    \frac{\exp(0.9/\tau)}{\exp(0.5/\tau)}=\exp(0.4/\tau)
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item At $\tau=1$, the closer negative counts about 1.5 times as much.
+    \item At $\tau=0.1$, the closer negative counts about 55 times as much.
+  \end{itemize}
+
+  \vspace{0.5em}
+  A low temperature concentrates the push on the most similar negatives.
+  \lecturesource{The Choices That Matter: How does the temperature change the push?}
+\end{frame}
+
+\begin{frame}{The Negatives}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \hilite{How many do we need?} A small batch has few negatives, so the task can be
+      easy and teach little. \href{https://arxiv.org/abs/2002.05709}{Chen et al. (2020)} found that larger
+      batches help. The price is a similarity matrix with $B^{2}$ entries.
+    \item \hilite{Can a negative be wrong?} A batch of 256 digits holds, on average, about 26 images of a
+      7. The loss treats these images as negatives of each other, and we call them
+      \emph{false~negatives}. The encoder can still group the digits, because images of the
+      same digit have similar shapes.
+  \end{itemize}
+  \lecturesource{The Choices That Matter: How many negatives do we need?, and Can a negative be wrong?}
+\end{frame}
+
+\begin{frame}{What Does the Loss Reward?}
+  \href{https://arxiv.org/abs/2005.10242}{Wang and Isola (2020)} showed that, with many
+  negatives, the InfoNCE loss rewards two properties of the embeddings:
+
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Alignment} keeps the two copies of an example together.
+    \item \hilite{Uniformity} spreads all the embeddings over the sphere of unit vectors.
+  \end{itemize}
+
+  \vspace{0.7em}
+  An encoder that gives every example the same embedding has perfect alignment but no
+  uniformity at all.
+  \lecturesource{The Choices That Matter: What does the loss reward overall? The last sentence combines this paragraph with the Collapse section.}
+\end{frame}
+
+\begin{frame}{Contrastive Training}
+  \textbf{\ink{Initialize:}} Given unlabeled examples, a set of random alterations, a batch
+  size $B$, a temperature $\tau$, and a learning rate. Start the encoder $f_{\theta}$ with
+  random parameters.
+
+  \vspace{0.5em}
+  For each batch of $B$ examples \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \textbf{\ink{Alter.}} Make two altered copies $\x_{i}$ and $\x_{i}^{+}$ of each
+      example.
+    \item \textbf{\ink{Encode.}} Compute the unit embeddings $\z_{i}$ and $\z_{i}^{+}$ of
+      all the copies.
+    \item \textbf{\ink{Compare.}} Compute the similarities $\simi{i}{j}$ and the
+      probabilities $p_{ij}$.
+    \item \textbf{\ink{Update.}} Compute the InfoNCE loss, and update $\theta$ with one
+      gradient step.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  \textbf{\ink{Output:}} A trained encoder.
+  \lecturesource{The Choices That Matter: Algorithm, Contrastive Training.}
+\end{frame}
+
+\begin{frame}{Example: Learn from Digits without Labels}
+  We'll train two encoders on 500 unlabeled images of each digit. Each encoder maps 784
+  pixels to an embedding of 32 numbers:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Alter.}} Shift each image by up to three pixels, erase a square patch,
+      and add noise.
+    \item \textbf{\ink{Train.}} Use the alignment loss for one encoder. Use the InfoNCE loss,
+      with 255 negatives for each query, for the other encoder.
+    \item \textbf{\ink{Test.}} Reveal the labels of only ten images of each digit. Give each
+      new image the label of the most similar labeled image.
+  \end{enumerate}
+  \slidenote{Example:}{\href{\examplelink}{Learn from digits without labels}}
+  \lecturesource{What Did the Encoder Learn?: the introduction. Companion example: Setup and Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{What Did the Encoder Learn?}
+  The table shows the fraction of test digits with the correct label, before and after a
+  random shift of up to three pixels in each direction:
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}c@{\hspace{1.8em}}c@{}}
+      \textbf{\ink{Images compared by}} & \textbf{\ink{Centered}} & \textbf{\ink{Shifted}}\\
+      \hline
+      Raw pixels & 73\% & 37\%\\
+      Embedding, trained without negatives & 38\% & 18\%\\
+      Embedding, trained with negatives & 72\% & 69\%
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  The shift cuts the accuracy of the raw pixels about in half. The embedding trained with
+  negatives loses only a few points, because the positive pairs contained shifts.
+  \lecturesource{What Did the Encoder Learn?: the table and the paragraph after it.}
+\end{frame}
+
+\begin{frame}{Summary}
+  Contrastive learning turns unlabeled examples into a training signal.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Pairs.}} Two altered copies of an example replace a label, and the
+      alterations say what does not matter.
+    \item \textbf{\ink{Collapse.}} An encoder that ignores its input makes every pair agree
+      perfectly.
+    \item \textbf{\ink{InfoNCE.}} The loss pulls each copy toward its partner and pushes it
+      away from the negatives. The most similar negatives push hardest.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Large batches of negatives are expensive, and some negatives are wrong. Could we prevent
+  collapse without any negatives?
+  \lecturesource{Summary: the introduction, the three key takeaways, and the closing question.}
+\end{frame}
+
+\end{document}

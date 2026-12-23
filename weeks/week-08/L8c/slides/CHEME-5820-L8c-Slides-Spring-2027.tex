@@ -1,0 +1,415 @@
+% L8c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. Both figures are the light TikZ PDFs in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the data density p(x) with x in R^d, the score
+% s(x), the energy E(x) and normalizing constant Z, the step size alpha, the score
+% network s_theta, the noise level sigma, the noisy point x-tilde, the standard
+% Gaussian noise varepsilon (bold), the noise levels sigma_1 > ... > sigma_L, the
+% step-size constant epsilon (plain), the noise schedule gamma_t, the DDPM network
+% varepsilon_theta (bold), the drift f, the noise size g, and the Brownian motions
+% w and w-bar.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L8c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-08}
+\newcommand{\lecturelink}{\repolink/L8c/CHEME-5820-L8c-Lecture-ScoreBasedDiffusion-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L8c/CHEME-5820-L8c-Example-DiffusionGaussianMixture-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L8d/CHEME-5820-L8d-Lab-DiffusionVersusStochasticAttention-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L8c lecture: Score-Based Diffusion Models.}\par
+  #1\par[/Sources]}}
+% unicode-math prints \boldsymbol{\varepsilon} without the bold weight; \symbfit is bold.
+\newcommand{\x}{\mathbf x}
+\newcommand{\xn}{\tilde{\mathbf x}}
+\newcommand{\s}{\mathbf s}
+\newcommand{\eps}{\symbfit{\varepsilon}}
+\newcommand{\Normal}{\mathcal N(\mathbf 0,\mathbf I_{d})}
+
+\title{\texorpdfstring{{\vnheavy L8c}: Score-Based\\Diffusion Models}{L8c: Score-Based Diffusion Models}}
+\subtitle{\texorpdfstring{Learn the score from samples, then generate new data\\[3pt]CHEME 5820 Cornell University}{Learn the score from samples, then generate new data; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we generate new data when we have only samples of the data?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Denoising score matching}: learn the gradient of the log
+      density, called the score, from noisy copies of the training data.
+    \item \hilite{Annealed Langevin dynamics}: use the learned score to draw
+      new samples, from the largest noise level down to the smallest.
+    \item \hilite{Diffusion models}: see how the diffusion models in use today
+      also learn the score of noisy data.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Score-Based Diffusion Models}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Score-Based Diffusion Models}
+
+  Previously, we drew samples from an energy using only the gradient of the
+  energy. Today, we'll learn the gradient of the log density from samples, and use the
+  learned gradient to generate new data.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Score-based diffusion on a mixture of Gaussians}
+
+  We'll train a small score network on points from a mixture of three Gaussians.
+  Then we'll draw new points and count the samples near each of the three means.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{The Score}
+  Let $p(\x)$ be the density of the data, for points $\x\in\mathbb R^{d}$. The
+  \hilite{score} is the gradient of the log density:
+  \[
+    \boxed{\;\s(\x)=\nabla_{\x}\log p(\x)\;}
+  \]
+
+  \vspace{0.3em}
+  The score is a vector field:
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item The score points in the direction in which the density grows fastest.
+    \item At a peak of the density, the score is zero.
+  \end{itemize}
+  \lecturesource{The Score: definition, the vector field paragraph, and the figure caption (zero at a peak).}
+\end{frame}
+
+\begin{frame}{The Score at Four Points}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Score-Slope.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  In one dimension, the score is the slope of $\log p(x)$. The length of each
+  arrow is proportional to the size of the score.
+  \lecturesource{The Score: the figure and its caption.
+    Figure: ../figs/Fig-Score-Slope/Fig-Score-Slope.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{The Score Needs No Normalizing Constant}
+  Suppose $p(\x)=e^{-E(\x)}/Z$, for an energy $E(\x)$ and a normalizing constant
+  $Z$. Then the score is:
+  \begin{align*}
+    \s(\x) &= \nabla\log p(\x)\\
+           &= \nabla\bigl(-E(\x)-\log Z\bigr) && \text{log of the density}\\
+           &= \boxed{\,-\nabla E(\x)\,} && \text{$\log Z$ does not depend on $\x$}
+  \end{align*}
+
+  \vspace{0.2em}
+  The log turns $Z$ into a separate term, and the gradient removes that term. The
+  score never needs $Z$, which is usually impossible to compute.
+  \lecturesource{The Score: the energy paragraph, with the logarithm written out.}
+\end{frame}
+
+\begin{frame}{Langevin Dynamics Needs Only the Score}
+  One Langevin step with step size $\alpha>0$ is:
+  \[
+    \x^{t+1}=\x^{t}
+      +\underbrace{\frac{\alpha}{2}\,\s(\x^{t})}_{\text{score step}}
+      +\underbrace{\sqrt{\alpha}\,\mathbf z^{t}}_{\text{noise step}},
+    \qquad \mathbf z^{t}\sim\Normal
+  \]
+
+  \vspace{0.3em}
+  The score step points toward higher density. The noise step prevents
+  the samples from collapsing to a single peak.
+
+  \vspace{0.5em}
+  With a small step size and enough steps, the distribution of $\x^{t}$ is close to
+  $p(\x)$.
+  \slidenote{Energy:}{This step is the Langevin update of an energy with inverse
+    temperature $\beta=1$ and step size $\eta=\alpha/2$.}
+  \lecturesource{The Score: the Langevin update and the convergence paragraph. The noise step: the noise injection bullet of the L7c lecture.}
+\end{frame}
+
+\begin{frame}{Score-Based Generative Models}
+  For data such as images, we have samples, but not the density $p(\x)$ or its
+  score. A~\hilite{score-based generative model} has two steps:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item \textbf{\ink{Learn.}} Train a neural network $\s_{\theta}(\x)$ with
+      parameters $\theta$ to predict the score.
+    \item \textbf{\ink{Generate.}} Run Langevin dynamics with the learned score
+      $\s_{\theta}(\x)$.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  The first step has a problem. A regression on the score needs the true score as
+  its target, and we do not have the true score.
+  \lecturesource{The Score: the closing paragraph on score-based generative models. Denoising Score Matching: the first sentence.}
+\end{frame}
+
+\begin{frame}{Denoising Score Matching: A Known Target}
+  \href{https://doi.org/10.1162/NECO_a_00142}{Vincent (2011)} showed that adding
+  noise to the data gives a target that we do know. Add Gaussian noise of standard
+  deviation $\sigma$ to each training point $\x$:
+  \[
+    \xn=\x+\sigma\eps,\qquad\eps\sim\Normal
+  \]
+  The noisy points have the density $p_{\sigma}(\xn)$. Given the clean point $\x$,
+  the noisy point is Gaussian with mean $\x$ and covariance
+  $\sigma^{2}\mathbf I_{d}$, and the conditional score is known:
+  \[
+    \nabla_{\xn}\log p_{\sigma}(\xn\mid\x)
+      =-\frac{\xn-\x}{\sigma^{2}}
+      =\boxed{\,-\frac{\eps}{\sigma}\,}
+  \]
+  \lecturesource{Denoising Score Matching: the noisy point and the score of the conditional density.}
+\end{frame}
+
+\begin{frame}{Denoising Score Matching: The Loss}
+  Train the network to predict the target $-\eps/\sigma$ from the noisy point
+  $\xn$:
+  \[
+    \boxed{\;\ell(\theta;\sigma)=\frac12\,\mathbb E_{\x,\eps}
+      \left\lVert\s_{\theta}(\xn)+\frac{\eps}{\sigma}\right\rVert_{2}^{2}\;}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Best prediction}: the score of the noisy density,
+      $\nabla\log p_{\sigma}(\xn)$.
+    \item \hilite{Loss above zero}: many clean points could produce the same noisy
+      point, and the best prediction averages their targets.
+    \item \hilite{Denoising}: the learned score estimates the clean point,
+      $\mathbb E[\x\mid\xn]\approx\xn+\sigma^{2}\s_{\theta}(\xn)$.
+  \end{itemize}
+  \lecturesource{Denoising Score Matching: the loss box and the two paragraphs after the box.}
+\end{frame}
+
+\begin{frame}{Two Problems with One Small Noise Level}
+  \href{https://arxiv.org/abs/1907.05600}{Song and Ermon (2019)} pointed out two
+  problems with a score learned at one small $\sigma$:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Low-density regions}: few noisy points land far from the
+      data, and the learned score is poor there. Langevin dynamics often
+      starts there, from random noise.
+    \item \hilite{Separated peaks (modes)}: with a small step, Langevin dynamics
+      rarely crosses between modes. The samples can reach the modes in the wrong
+      proportions.
+  \end{itemize}
+
+  \vspace{0.5em}
+  A large $\sigma$ fills the space between the modes, but then $p_{\sigma}$ is
+  far from $p$.
+  \lecturesource{Noise Levels and Annealed Langevin Dynamics: the two problems and the paragraph on a large noise level.}
+\end{frame}
+
+\begin{frame}{One Network for Many Noise Levels}
+  Use $L$ noise levels, $\sigma_{1}>\sigma_{2}>\cdots>\sigma_{L}$, with
+  $p_{\sigma_{L}}\approx p$. One \hilite{noise-conditional score network}
+  $\s_{\theta}(\x,\sigma)$ learns all of the scores:
+  \begin{align*}
+    \mathcal L(\theta)
+      &=\frac1L\sum_{i=1}^{L}\underbrace{\sigma_{i}^{2}}_{\text{weight}}\,\ell(\theta;\sigma_{i})\\
+      &=\frac{1}{2L}\sum_{i=1}^{L}\mathbb E_{\x,\eps}
+        \left\lVert\sigma_{i}\,\s_{\theta}(\x+\sigma_{i}\eps,\sigma_{i})+\eps\right\rVert_{2}^{2}
+  \end{align*}
+  The target $-\eps/\sigma_{i}$ has a size of order $1/\sigma_{i}$. With the weight
+  $\sigma_{i}^{2}$, the target becomes $-\eps$ at every level.
+  \lecturesource{Noise Levels and Annealed Langevin Dynamics: the noise levels, the noise-conditional score network, and the weighted loss.}
+\end{frame}
+
+\begin{frame}{Training and Sampling with Three Noise Levels}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Noise-Levels.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The samples of one level start the next level. Each new level then begins near the
+  region where its score is accurate.
+  \lecturesource{Noise Levels and Annealed Langevin Dynamics: the sampling paragraph and the figure.
+    Figure: ../figs/Fig-Noise-Levels/Fig-Noise-Levels.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Annealed Langevin Dynamics}
+  \textbf{\ink{Initialize:}} Given the trained network $\s_{\theta}$, the noise
+  levels $\sigma_{1}>\cdots>\sigma_{L}$, the step-size constant $\epsilon>0$, and
+  $T$ steps per level, draw $\x^{0}$ from a simple distribution, such as uniform noise.
+
+  \vspace{0.5em}
+  \textbf{\ink{For}} $i=1,2,\dots,L$:
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item Set the step size $\alpha_{i}=\epsilon\,\sigma_{i}^{2}/\sigma_{L}^{2}$.
+    \item \textbf{\ink{For}} $t=1,2,\dots,T$: draw $\mathbf z^{t}\sim\Normal$, and
+      update
+      \[
+        \x^{t}=\x^{t-1}+\frac{\alpha_{i}}{2}\,\s_{\theta}(\x^{t-1},\sigma_{i})
+          +\sqrt{\alpha_{i}}\,\mathbf z^{t}
+      \]
+    \item Set $\x^{0}=\x^{T}$ to start the next level.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} The sample $\x^{T}$ of the smallest level, $\sigma_{L}$.
+  \lecturesource{Noise Levels and Annealed Langevin Dynamics: Algorithm 1 of Song and Ermon (2019).}
+\end{frame}
+
+\begin{frame}{The Step Size Shrinks with the Noise Level}
+  Suppose the score at level $\sigma_{i}$ has a typical size proportional to
+  $1/\sigma_{i}$. The step size $\alpha_{i}$ is proportional to
+  $\sigma_{i}^{2}$, which gives:
+
+  \vspace{0.8em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.7}
+    \begin{tabular}{@{}l@{\hspace{2.2em}}l@{\hspace{2.2em}}l@{}}
+      \textbf{\ink{Score step}} & $\frac{\alpha_{i}}{2}\,\s_{\theta}$
+        & $\propto\;\sigma_{i}^{2}\times\frac{1}{\sigma_{i}}=\sigma_{i}$\\
+      \hline
+      \textbf{\ink{Noise step}} & $\sqrt{\alpha_{i}}\,\mathbf z$
+        & $\propto\;\sqrt{\sigma_{i}^{2}}=\sigma_{i}$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.8em}
+  Both steps shrink with $\sigma_{i}$. The typical ratio of the score step to the
+  noise step is then the same at every noise level.
+  \lecturesource{Noise Levels and Annealed Langevin Dynamics: the paragraph after the algorithm, with the two sizes written out.}
+\end{frame}
+
+\begin{frame}{Example: A Mixture of Three Gaussians}
+  The exact score of this mixture is known, and we'll use the exact score as a
+  check:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Train a noise-conditional score network at ten noise levels.
+    \item Compare the losses of the learned and exact scores at each level.
+    \item Draw 1,000 new points with annealed Langevin dynamics.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  Almost every sample ends within three standard deviations of a mean. Roughly one
+  third of the samples end near each mean, which matches the weight of each Gaussian.
+  \slidenote{Example:}{\href{\examplelink}{Score-based diffusion on a mixture of Gaussians}}
+  \lecturesource{The example box. Companion example: Tasks 1--3 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{Denoising Diffusion Probabilistic Models (DDPM)}
+  \href{https://arxiv.org/abs/2006.11239}{Ho et al. (2020)} add noise to a clean
+  point $\x_{0}$ in $T$ small steps. Each step shrinks the data a little and adds a
+  little noise. After $t$ steps, the noisy point is:
+  \[
+    \x_{t}=\underbrace{\sqrt{\gamma_{t}}\,\x_{0}}_{\text{clean point, shrunk}}
+      +\underbrace{\sqrt{1-\gamma_{t}}\,\eps}_{\text{scaled noise}},
+    \qquad\eps\sim\Normal
+  \]
+
+  \vspace{0.3em}
+  The \hilite{noise schedule} $\gamma_{t}$ falls from near $1$ at $t=1$ to near $0$
+  at $t=T$, with $T=1000$ in their experiments. The first noisy points are close
+  to the data, and the last noisy points are almost pure noise.
+  \lecturesource{From Annealed Langevin Dynamics to Diffusion Models: the DDPM box, with the two ends of the noise schedule read from the formula.}
+\end{frame}
+
+\begin{frame}{A DDPM Network Also Learns a Score}
+  A DDPM network $\eps_{\theta}(\x_{t},t)$ predicts the noise $\eps$ in $\x_{t}$.
+  Its loss is a weighted denoising score matching loss:
+  \[
+    \mathbb E\left\lVert\eps_{\theta}(\x_{t},t)-\eps\right\rVert_{2}^{2}
+      =\underbrace{\sigma_{t}^{2}}_{\text{weight}}\;
+       \mathbb E\left\lVert\s_{\theta}(\x_{t},t)+\frac{\eps}{\sigma_{t}}\right\rVert_{2}^{2}
+  \]
+  with the noise level $\sigma_{t}=\sqrt{1-\gamma_{t}}$ and the score:
+  \[
+    \boxed{\;\s_{\theta}(\x_{t},t)=-\frac{\eps_{\theta}(\x_{t},t)}{\sigma_{t}}\;}
+  \]
+  Sampling starts from Gaussian noise and takes one denoising step for each noise
+  step, from $t=T$ down to $t=1$.
+  \lecturesource{From Annealed Langevin Dynamics to Diffusion Models: the DDPM network paragraph, with the weighted loss written out, and the sampling sentence.}
+\end{frame}
+
+\begin{frame}{Diffusion in Continuous Time}
+  \href{https://arxiv.org/abs/2011.13456}{Song et al. (2021)} let the noise level
+  vary continuously with time $t\in[0,T]$:
+  \begin{align*}
+    \textbf{\ink{Add noise, $0\to T$:}}\quad
+      d\x&=\mathbf f(\x,t)\,dt+g(t)\,d\mathbf w\\[0.5em]
+    \textbf{\ink{Remove noise, $T\to0$:}}\quad
+      d\x&=\bigl[\mathbf f(\x,t)-g(t)^{2}
+        \underbrace{\nabla_{\x}\log p_{t}(\x)}_{\text{score}}\bigr]dt
+        +g(t)\,d\bar{\mathbf w}
+  \end{align*}
+  The score is the only unknown, and we learn the score by denoising score
+  matching.
+  \slidenote{Symbols:}{drift $\mathbf f$, noise size $g$, noisy density $p_{t}$,
+    and Brownian motions $\mathbf w$ and $\bar{\mathbf w}$, where
+    $\bar{\mathbf w}$ runs backward in time. The second equation is from
+    \href{https://doi.org/10.1016/0304-4149(82)90051-5}{Anderson (1982)}.}
+  \lecturesource{From Annealed Langevin Dynamics to Diffusion Models: the stochastic differential equations box and the reverse-time equation of Anderson (1982).}
+\end{frame}
+
+\begin{frame}{Four Samplers That Use a Score}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}l@{\hspace{1.6em}}l@{}}
+      \textbf{\ink{Sampler}} & \textbf{\ink{Score}} & \textbf{\ink{Steps}}\\
+      \hline
+      Annealed Langevin & learned & Langevin, $L$ levels\\
+      DDPM & learned & $T$ denoising steps\\
+      Continuous-time diffusion & learned & reverse-time equation\\
+      Stochastic attention & from the Hopfield energy & Langevin
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  The noise levels of annealed Langevin dynamics and of DDPM discretize the equation
+  that adds noise, with different choices of $\mathbf f$ and $g$. The continuous-time score also defines
+  a deterministic sampler, the probability flow ordinary differential equation.
+  \lecturesource{From Annealed Langevin Dynamics to Diffusion Models: the closing two paragraphs.}
+\end{frame}
+
+\begin{frame}{Lab: Diffusion versus Stochastic Attention}
+  In the lab, we'll generate images of handwritten digits in two ways:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Train a score network on 96 images, and draw new images with annealed
+      Langevin dynamics.
+    \item Draw images with the stochastic attention sampler, which uses the
+      stored images directly and needs no training.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  Then we'll compare the two sets of images.
+  \slidenote{Lab:}{\href{\lablink}{Diffusion versus stochastic attention}}
+  \lecturesource{Lab section.}
+\end{frame}
+
+\begin{frame}{Summary}
+  We learned the score from noisy data, and used the learned score to draw
+  samples.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Score.}} The score needs no normalizing constant. A
+      network learns the score of noisy data from the target $-\eps/\sigma$.
+    \item \textbf{\ink{Noise levels.}} Large levels teach the network the score
+      far from the data. Sampling runs from the largest level to the smallest.
+    \item \textbf{\ink{Diffusion models.}} A DDPM network also learns the score of
+      noisy data. The predicted noise is the learned score times $-\sigma_{t}$.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Previously, an energy gave us the score. Today, we learned the score from samples.
+  \lecturesource{Summary: the three key takeaways. Closing sentence: the lecture introduction.}
+\end{frame}
+
+\end{document}

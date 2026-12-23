@@ -2,7 +2,7 @@ schema_version = 2
 week = 3
 version = "1.0"
 status = "ready"
-title = "Softmax regression and calibrated decisions"
+title = "Softmax regression and Bayesian decision-making"
 
 languages = ["Julia"]
 entry_notebooks = [

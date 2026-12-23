@@ -1,0 +1,481 @@
+% L13a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the L8c deck. The figure is
+% the lecture's SVG, converted to a light PDF by `make figures`. Slides 16 and 17 show
+% the lower and the upper part of the same figure.
+%
+% Notation follows the lecture: the stored memories m_i in R^N, the state s, the update
+% T(s), and the inverse temperature beta of a modern Hopfield network; the query q, the
+% keys k_i, the values v_i, and the attention weights alpha; the input X in R^{n x d},
+% the learned matrices W_Q, W_K, W_V, and W_O, the dimensions d_k and d_v, and the number
+% of heads H; the block outputs Y and Z; the scale gamma (bold) and shift delta (bold)
+% of layer normalization; the hidden width d_ff; the number of blocks L; the vocabulary
+% V (script) and the context length n_max; the logits o; and the temperature tau. The
+% permutation matrix is Pi here (P in the derivation notebook), because P holds the
+% position vectors in the lecture.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L13a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-13}
+\newcommand{\lecturelink}{\repolink/L13a/CHEME-5820-L13a-Lecture-Transformers-Spring-2027.ipynb}
+\newcommand{\sentimentlink}{\repolink/L13a/CHEME-5820-L13a-Example-AttentionSentiment-Spring-2027.ipynb}
+\newcommand{\nanolink}{\repolink/L13a/CHEME-5820-L13a-Example-NanoGPTShakespeare-Spring-2027.ipynb}
+\newcommand{\derivationlink}{\repolink/L13a/CHEME-5820-L13a-Derivation-Attention-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L13a lecture: Transformers as Stacked Modern Hopfield Retrieval.}\par
+  #1\par[/Sources]}}
+\newcommand{\X}{\mathbf X}
+\newcommand{\Q}{\mathbf Q}
+\newcommand{\Kk}{\mathbf K}
+\newcommand{\V}{\mathbf V}
+\newcommand{\R}{\mathbb R}
+\newcommand{\softmax}{\operatorname{softmax}}
+\newcommand{\Attn}{\operatorname{Attention}}
+\newcommand{\LN}{\operatorname{LayerNorm}}
+\newcommand{\MH}{\operatorname{MultiHead}}
+\newcommand{\FFN}{\operatorname{FFN}}
+
+\title{\texorpdfstring{{\vnheavy L13a}: Transformers as\\Stacked Modern\\Hopfield Retrieval}{L13a: Transformers as Stacked Modern Hopfield Retrieval}}
+\subtitle{\texorpdfstring{From one retrieval step to a language model\\[3pt]CHEME 5820 Cornell University}{From one retrieval step to a language model; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network retrieve information from every token of a text in one step?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Attention as retrieval}: show that one step of the modern Hopfield
+      update is one attention step.
+    \item \hilite{The transformer block}: assemble a block from self-attention,
+      residual connections, layer normalization, and a feedforward network.
+    \item \hilite{The GPT-style decoder}: explain how a causal mask lets a decoder learn
+      to predict the next token, and how the decoder generates text.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Transformers as Stacked Modern Hopfield Retrieval}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Examples}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Transformers as Stacked Modern Hopfield Retrieval}
+
+  We'll build the transformer, the architecture of modern language models, from the
+  retrieval step of a modern Hopfield network.
+
+  \vspace{1.1em}
+  \textbf{\ink{Example:}}
+  \href{\sentimentlink}{Self-attention for sentiment classification}
+
+  We'll classify product reviews with one self-attention layer.
+
+  \vspace{1.1em}
+  \textbf{\ink{Example:}}
+  \href{\nanolink}{NanoGPT on Tiny Shakespeare}
+
+  We'll generate text with a small decoder trained on Shakespeare's plays.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{Review: Modern Hopfield Retrieval}
+  A modern Hopfield network stores $K$ memories
+  $\mathbf m_{1},\dots,\mathbf m_{K}\in\R^{N}$. One retrieval step updates a partial
+  memory, the state $\mathbf s\in\R^{N}$:
+  \[
+    \mathbf T(\mathbf s)=\sum_{i=1}^{K}p_{i}\,\mathbf m_{i},\qquad
+    p_{i}=\frac{\exp\bigl(\beta\,\mathbf m_{i}^{\top}\mathbf s\bigr)}
+      {\sum_{j=1}^{K}\exp\bigl(\beta\,\mathbf m_{j}^{\top}\mathbf s\bigr)}
+  \]
+
+  \vspace{0.2em}
+  The update compares $\mathbf s$ with every memory. The softmax turns the scores into
+  weights that sum to one, and the new state is the weighted average of the memories. A larger inverse
+  temperature $\beta>0$ gives the most similar memories more weight.
+  \lecturesource{Attention as Retrieval: the modern Hopfield update and its three steps.}
+\end{frame}
+
+\begin{frame}{Queries, Keys, and Values}
+  \hilite{Attention} takes the same three steps, with three named roles. We compare a
+  \emph{query} $\mathbf q\in\R^{d_{k}}$ with $K$ \emph{keys}
+  $\mathbf k_{i}\in\R^{d_{k}}$, and average $K$ \emph{values} $\mathbf v_{i}\in\R^{d_{v}}$:
+  \[
+    \operatorname{attention}(\mathbf q)=\sum_{i=1}^{K}\alpha_{i}\,\mathbf v_{i},\qquad
+    \alpha_{i}=\frac{\exp\bigl(\mathbf k_{i}^{\top}\mathbf q/\sqrt{d_{k}}\bigr)}
+      {\sum_{j=1}^{K}\exp\bigl(\mathbf k_{j}^{\top}\mathbf q/\sqrt{d_{k}}\bigr)}
+  \]
+
+  \vspace{0.2em}
+  Attention splits the two jobs of a Hopfield memory. The keys decide what to compare,
+  and the values decide what to return.
+  \lecturesource{Attention as Retrieval: the attention step and its three roles.}
+\end{frame}
+
+\begin{frame}{One Hopfield Update Is One Attention Step}
+  Set the query to the state, and use each memory as both a key and a value:
+  \[
+    \mathbf q=\mathbf s,\qquad \mathbf k_{i}=\mathbf v_{i}=\mathbf m_{i}
+    \qquad\Longrightarrow\qquad d_{k}=N
+  \]
+  The attention weights equal the Hopfield weights when $\beta=1/\sqrt N$:
+  \[
+    \boxed{\;\operatorname{attention}(\mathbf s)=\mathbf T(\mathbf s)
+      \quad\text{for}\quad \beta=\frac{1}{\sqrt N}\;}
+  \]
+
+  \vspace{0.2em}
+  \href{https://arxiv.org/abs/2008.02217}{Ramsauer et al. (2020)} showed that attention
+  is the update rule of a modern Hopfield network. The scale factor $1/\sqrt{d_{k}}$
+  plays the role of $\beta$.
+  \lecturesource{Attention as Retrieval: the box One Hopfield update is one attention step.}
+\end{frame}
+
+\begin{frame}{Self-Attention: Learned Projections}
+  A sequence of $n$ tokens, such as words or characters, gives an input matrix $\X\in\R^{n\times d}$, with the
+  embedding of token~$i$, a vector of $d$ numbers, in row~$i$. Three learned matrices project the input to
+  queries, keys, and values:
+  \begin{align*}
+    \Q &= \X\mathbf W_{Q} && \mathbf W_{Q}\in\R^{d\times d_{k}}\\
+    \Kk &= \X\mathbf W_{K} && \mathbf W_{K}\in\R^{d\times d_{k}}\\
+    \V &= \X\mathbf W_{V} && \mathbf W_{V}\in\R^{d\times d_{v}}
+  \end{align*}
+
+  \vspace{0.1em}
+  The same tokens supply the queries, the keys, and the values, which is why the layer
+  is called \hilite{self-attention}.
+  \lecturesource{Self-Attention: the input matrix and the three projections.}
+\end{frame}
+
+\begin{frame}{Scaled Dot-Product Self-Attention}
+  Each token retrieves from all $n$ tokens. The softmax acts on each row of the
+  $n\times n$ score matrix:
+  \[
+    \boxed{\;\Attn(\Q,\Kk,\V)=
+      \softmax\!\left(\frac{\Q\Kk^{\top}}{\sqrt{d_{k}}}\right)\V\in\R^{n\times d_{v}}\;}
+  \]
+
+  \vspace{0.2em}
+  Row $i$ of the output is one attention step. The query of token $i$ is compared with
+  the keys of all the tokens:
+  \[
+    \text{row } i=\sum_{j=1}^{n}\alpha_{ij}\,\mathbf v_{j},
+    \qquad \alpha_{ij}=\text{the weight of token } j \text{ for token } i
+  \]
+  A recurrent network needs many steps to pass information between distant tokens.
+  Self-attention needs one.
+  \lecturesource{Self-Attention: the introduction, the Scaled dot-product self-attention box, and the row reading.}
+\end{frame}
+
+\begin{frame}{Why Do We Scale the Scores?}
+  Suppose that the entries of a query $\mathbf q$ and a key $\mathbf k$ are independent,
+  with mean zero and variance one. Their inner product is a sum of $d_{k}$ terms, each
+  with variance one:
+  \[
+    \operatorname{Var}\bigl(\mathbf q^{\top}\mathbf k\bigr)=d_{k}
+    \qquad\Longrightarrow\qquad
+    \operatorname{Var}\!\left(\frac{\mathbf q^{\top}\mathbf k}{\sqrt{d_{k}}}\right)=1
+  \]
+
+  \vspace{0.2em}
+  Without the scale factor, the typical size of a score grows with $d_{k}$. The softmax
+  can then put almost all of its weight on one key, with a gradient near zero.
+  \slidenote{Derivation:}{\href{\derivationlink}{Scaling and permutation equivariance in self-attention}}
+  \lecturesource{Self-Attention: the scale factor bullet. Derivation notebook: Derivation 1.}
+\end{frame}
+
+\begin{frame}{Multiple Heads}
+  One self-attention layer computes one matrix of attention weights. \hilite{Multi-head
+  attention} runs $H$ self-attention layers, the heads, in parallel. Each head has its own
+  learned matrices, and we place the outputs side by side:
+  \[
+    \MH(\X)=\bigl[\operatorname{head}_{1}\,\Vert\,\cdots\,\Vert\,
+      \operatorname{head}_{H}\bigr]\,\mathbf W_{O}\in\R^{n\times d}
+  \]
+
+  \vspace{0.2em}
+  The learned matrix $\mathbf W_{O}\in\R^{Hd_{v}\times d}$ maps the joined outputs back
+  to $d$ columns. With the standard choice $d_{k}=d_{v}=d/H$, multi-head attention holds
+  $4d^{2}$ parameters, whatever the number of heads.
+  \lecturesource{Self-Attention: Multiple Heads.}
+\end{frame}
+
+\begin{frame}{Self-Attention Ignores Word Order}
+  Let $\Attn(\X)$ be the output of the layer for the input $\X$. If we reorder the tokens
+  with a permutation matrix $\symbf{\Pi}$, the rows of the output are reordered in the same
+  way:
+  \[
+    \Attn(\symbf{\Pi}\X)=\symbf{\Pi}\,\Attn(\X)
+  \]
+
+  \vspace{0.3em}
+  Each token keeps the same output row, whatever its position in the text. This property is
+  called \hilite{permutation equivariance}.
+
+  \vspace{0.6em}
+  To keep the word order, a transformer adds a position vector to each token embedding
+  before the first layer.
+  \slidenote{Derivation:}{\href{\derivationlink}{Scaling and permutation equivariance in self-attention}}
+  \lecturesource{Self-Attention: Order and Position. Derivation notebook: Derivation 2, where the permutation matrix is called P.}
+\end{frame}
+
+\begin{frame}{Example: Classify Product Reviews}
+  We'll classify synthetic reviews of a coffee drink as positive, negative, or neutral.
+  Some positive reviews are full of negative words:
+
+  \vspace{0.6em}
+  \hspace*{1.5em}\begin{minipage}{0.95\textwidth}\raggedright
+    \emph{``QuantumBrew is not awful, not mediocre, not even just acceptable, it is
+    great.''}
+  \end{minipage}
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{2.2em}}r@{}}
+      \textbf{\ink{Classifier}} & \textbf{\ink{Correct out of 200 test reviews}}\\
+      \hline
+      Average of the word vectors & 181\\
+      Self-attention, then the average & 192
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  In self-attention, each word first retrieves information from the other words. The
+  counts come from one training run.
+  \slidenote{Example:}{\href{\sentimentlink}{Self-attention for sentiment classification}}
+  \lecturesource{Examples section. Companion example: Tasks 1--3 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{The Transformer Block}
+  A \hilite{transformer block} wraps multi-head attention with layer normalization, a
+  feedforward network (FFN), and residual connections:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \mathbf Y &= \X+\MH\bigl(\LN(\X)\bigr)\\
+      \mathbf Z &= \mathbf Y+\FFN\bigl(\LN(\mathbf Y)\bigr)
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.3em}
+  The block maps an $n\times d$ matrix $\X$ to an $n\times d$ matrix $\mathbf Z$, so we
+  can stack blocks. A stack of $L$ blocks takes $L$ retrieval steps, each with its own
+  learned matrices.
+  \lecturesource{The Transformer Block: the introduction, the Transformer block (pre-norm) box, and Stacking Blocks.}
+\end{frame}
+
+\begin{frame}{Layer Normalization}
+  Layer normalization subtracts the mean from the row $\mathbf z\in\R^{d}$ of each token,
+  and divides by the standard deviation. A learned scale $\symbfit{\gamma}\in\R^{d}$ and a learned shift
+  $\symbfit{\delta}\in\R^{d}$ then adjust each entry:
+  \[
+    \LN(\mathbf z)=\symbfit{\gamma}\odot
+      \frac{\mathbf z-\mu(\mathbf z)}{\sqrt{\sigma^{2}(\mathbf z)+\epsilon}}
+      +\symbfit{\delta}
+  \]
+
+  \vspace{0.2em}
+  Here $\mu(\mathbf z)$ and $\sigma^{2}(\mathbf z)$ are the mean and the variance of the
+  $d$ entries, $\odot$ is the element-wise product, and $\epsilon>0$ is a small constant.
+  Normalizing the input of each sublayer helps to keep a deep stack of blocks stable.
+  \lecturesource{The Transformer Block: the Layer normalization box and the fourth of the four jobs.}
+\end{frame}
+
+\begin{frame}{The Feedforward Network and the Residuals}
+  The feedforward network has one hidden layer of width $d_{ff}$, usually
+  $d_{ff}=4d$. It acts on each row $\mathbf u\in\R^{1\times d}$:
+  \[
+    \FFN(\mathbf u)=\sigma\bigl(\mathbf u\mathbf W_{1}+\mathbf b_{1}\bigr)\mathbf W_{2}
+      +\mathbf b_{2}
+  \]
+  where $\mathbf W_{1}\in\R^{d\times d_{ff}}$ and $\mathbf W_{2}\in\R^{d_{ff}\times d}$ are
+  weights, $\mathbf b_{1}$ and $\mathbf b_{2}$ are biases, and $\sigma$ is an activation
+  function.
+
+  \vspace{0.6em}
+  Each sublayer learns only a correction to its input, because the \hilite{residual
+  connection} adds the input back. The addition also gives the gradient a direct path
+  through a deep stack of blocks.
+  \lecturesource{The Transformer Block: the feedforward network of the Transformer block box and the third of the four jobs.}
+\end{frame}
+
+\begin{frame}{First Sublayer: Mix the Tokens}
+  \centering
+  \includegraphics[width=\textwidth,height=0.64\paperheight,keepaspectratio,trim=0 0 0 217,clip]{assets/Fig-Transformer-Block.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  Attention is the only place where the tokens exchange information. The first
+  block normalizes the sum of $\X$ and the position vectors $\mathbf P$ to $\tilde{\X}$.
+  \lecturesource{The Transformer Block: the figure and the first of its four jobs. Figure: lower part of ../figs/Fig-Transformer-Block.svg, converted to a light PDF.}
+\end{frame}
+
+\begin{frame}{Second Sublayer: Transform Each Token}
+  \centering
+  \includegraphics[width=\textwidth,height=0.64\paperheight,keepaspectratio,trim=0 268 0 0,clip]{assets/Fig-Transformer-Block.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  The feedforward network applies the same nonlinear function to each token, with no
+  exchange between the tokens.
+  \lecturesource{The Transformer Block: the figure and the second of its four jobs. Figure: upper part of ../figs/Fig-Transformer-Block.svg, converted to a light PDF.}
+\end{frame}
+
+\begin{frame}{Count the Parameters of One Block}
+  With $d_{k}=d_{v}=d/H$ and $d_{ff}=4d$, one block holds three groups of parameters:
+
+  \vspace{0.4em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{2.2em}}l@{}}
+      \textbf{\ink{Part of the block}} & \textbf{\ink{Parameters}}\\
+      \hline
+      Multi-head attention & $4d^{2}$\\
+      Feedforward network & $8d^{2}+5d$\\
+      Two layer normalizations & $4d$\\
+      \hline
+      Total & $12d^{2}+9d$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.4em}
+  The count does not depend on the sequence length $n$, because every token uses the
+  same matrices.
+  \lecturesource{The Transformer Block: Parameter count of one block.}
+\end{frame}
+
+\begin{frame}{A GPT-Style Decoder}
+  A GPT (generative pre-trained transformer) is a stack of blocks that predicts the next
+  token of a text. The text is a sequence of token ids $x_{1},x_{2},\dots$ from a
+  vocabulary $\mathcal V$. At position $t$, the decoder adds two learned vectors:
+  \[
+    \mathbf h_{t}^{(0)}=
+      \underbrace{\mathbf e^{\text{tok}}_{x_{t}}}_{\text{which token}}
+      +\underbrace{\mathbf e^{\text{pos}}_{t}}_{\text{which position}}
+      \in\R^{d}
+  \]
+
+  \vspace{0.2em}
+  The sum $\mathbf h_{t}^{(0)}$ is row $t$ of the input of the first block. The
+  \hilite{context length} $n_{\max}$ is the longest sequence that the decoder reads, and
+  the decoder learns one position vector for each of these positions.
+  \lecturesource{The GPT-Style Decoder: the introduction and Token and Position Embeddings.}
+\end{frame}
+
+\begin{frame}{The Causal Mask}
+  Row $i$ must predict token $x_{i+1}$, so row $i$ must not read any later token. The
+  \hilite{causal~mask} $\mathbf M$ blocks the later tokens before the softmax:
+  \[
+    \softmax\!\left(\frac{\Q\Kk^{\top}}{\sqrt{d_{k}}}+\mathbf M\right)\V,\qquad
+    M_{ij}=\begin{cases}0 & j\le i\\ -\infty & j>i\end{cases}
+  \]
+
+  \vspace{0.3em}
+  Because $\exp(-\infty)=0$, row $i$ gives zero weight to every position after $i$. The
+  matrix of attention weights is lower triangular. Every head of every block uses the
+  mask.
+  \lecturesource{The GPT-Style Decoder: The Causal Mask.}
+\end{frame}
+
+\begin{frame}{Train on the Next Token}
+  A final layer normalization and a linear map without a bias turn row $t$ of the last
+  block into $|\mathcal V|$ scores, the logits. The softmax of the logits is the predicted
+  distribution $p_{\theta}$ of the next token. The loss is the mean cross-entropy:
+  \[
+    \boxed{\;\mathcal L(\theta)=-\frac1T\sum_{t=1}^{T}
+      \log p_{\theta}\bigl(x_{t+1}\mid x_{1},\dots,x_{t}\bigr)\;}
+  \]
+
+  \vspace{0.2em}
+  Here $\theta$ holds all the parameters. The decoder reads the true tokens, not its own
+  predictions, which is called \hilite{teacher forcing}. The mask limits row $t$ to the
+  tokens $x_{1},\dots,x_{t}$, so one forward pass gives all $T$ predictions.
+  \lecturesource{The GPT-Style Decoder: Next-Token Training, the loss and the three facts.}
+\end{frame}
+
+\begin{frame}{Generate Text One Token at a Time}
+  The trained decoder reads a prompt, picks the next token from the logits $\mathbf o$
+  of the last position, appends the token, and repeats:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Greedy decoding} picks the token with the largest logit. The text often
+      falls into a loop that repeats a short phrase.
+    \item \hilite{Temperature sampling} draws the token from
+      $\softmax(\mathbf o/\tau)$ with $\tau>0$. A temperature below one favors the likely
+      tokens, and a temperature above one flattens the distribution.
+    \item \hilite{Top-$k$ sampling} keeps the $k$ largest logits, and then samples with
+      temperature $\tau$.
+  \end{itemize}
+  \lecturesource{The GPT-Style Decoder: Sampling Text.}
+\end{frame}
+
+\begin{frame}{Count the Parameters of a Decoder}
+  Our example decoder has a vocabulary of $|\mathcal V|=65$ characters, with $d=64$,
+  $n_{\max}=128$, and $L=2$ blocks:
+
+  \vspace{0.4em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}l@{\hspace{1.8em}}r@{}}
+      \textbf{\ink{Part of the decoder}} & \textbf{\ink{Formula}} & \textbf{\ink{Parameters}}\\
+      \hline
+      Token embeddings and output map & $2|\mathcal V|d$ & 8,320\\
+      Position embeddings & $n_{\max}d$ & 8,192\\
+      Two blocks & $L(12d^{2}+9d)$ & 99,456\\
+      Final layer normalization & $2d$ & 128\\
+      \hline
+      Total & & 116,096
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  The two blocks hold most of the parameters.
+  \lecturesource{The GPT-Style Decoder: Parameter Count, the formula and the table.}
+\end{frame}
+
+\begin{frame}{Example: NanoGPT on Tiny Shakespeare}
+  We'll load a trained decoder with 116,096 parameters, and continue the prompt
+  \texttt{ROMEO:} in two ways. Here is an excerpt of each text:
+
+  \vspace{0.4em}
+  \textbf{\ink{Greedy decoding}}\\[0.3em]
+  {\small\ttfamily The stand that should be so so stand to the prince\\
+  That shall be so the from the from of the face,\par}
+
+  \vspace{0.5em}
+  \textbf{\ink{Top-$k$ sampling with $k=10$ and $\tau=0.8$}}\\[0.3em]
+  {\small\ttfamily CAPULET:\\
+  What courage on the foolay of it is fire hand;\\
+  Where for the comest thy son a millar than his\par}
+
+  \vspace{0.4em}
+  Greedy decoding repeats itself. Both texts look like a play, but neither makes sense.
+  \slidenote{Example:}{\href{\nanolink}{NanoGPT on Tiny Shakespeare}}
+  \lecturesource{Examples section. Companion example: Task 3, Decoding strategies, run with the saved model and the seed of the notebook.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A transformer stacks attention steps with learned queries, keys, and values.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Retrieval.}} For $\beta=1/\sqrt N$, one modern Hopfield update is one
+      attention step. The state is the query, and the memories are the keys and the values.
+    \item \textbf{\ink{Transformer block.}} Attention mixes the tokens, and the feedforward
+      network then transforms each token separately.
+    \item \textbf{\ink{Causal mask.}} The mask hides the later tokens, so one forward pass
+      computes every next-token prediction.
+  \end{itemize}
+
+  \vspace{0.4em}
+  After training, the decoder generates text one token at a time.
+  \lecturesource{Summary: the introduction and the three key takeaways.}
+\end{frame}
+
+\end{document}

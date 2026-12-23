@@ -1,0 +1,46 @@
+% L6a: the retrieval step as a weighted sum of the memories. The columns of X are three memories.
+% The probabilities p_1, p_2, p_3 weight the columns, and the sum is the new state. The new state is
+% filled with the mix of the three colors for p = (0.80, 0.15, 0.05). Drawn on December 22, 2026, to
+% replace Fig-Matrix-Vector-Right-Ab-product-NeedToRedrawThis.png.
+\documentclass[tikz,border=4pt]{standalone}
+\usepackage[no-math]{fontspec}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\definecolor{vnink}{HTML}{202124}
+\definecolor{memoryA}{HTML}{8CCBFF}
+\definecolor{memoryB}{HTML}{F5A3A3}
+\definecolor{memoryC}{HTML}{C9CDD2}
+\definecolor{mixed}{HTML}{9FC5EF}
+\begin{document}
+\begin{tikzpicture}[font=\sffamily\small, text=vnink, x=1cm, y=1cm]
+% a column of four cells: left edge, fill color
+\newcommand{\memory}[2]{%
+  \foreach \r in {0,1,2,3} {%
+    \draw[draw=vnink, line width=0.7pt, fill=#2] (#1,0.55*\r) rectangle ++(0.55,0.55);}}
+% the memory matrix X
+\memory{0}{memoryA}\memory{0.55}{memoryB}\memory{1.10}{memoryC}
+\node[anchor=south] at (0.275,2.25) {$\mathbf{m}_1$};
+\node[anchor=south] at (0.825,2.25) {$\mathbf{m}_2$};
+\node[anchor=south] at (1.375,2.25) {$\mathbf{m}_3$};
+% the probability vector p
+\foreach \r/\k in {0/3,1/2,2/1} {%
+  \draw[draw=vnink, line width=0.7pt, fill=white] (2.05,0.275+0.55*\r) rectangle ++(0.55,0.55);
+  \node at (2.325,0.55+0.55*\r) {$p_{\k}$};}
+\node at (3.05,1.1) {$=$};
+% the weighted sum of the memories
+\node at (3.62,1.1) {$p_1$}; \memory{3.90}{memoryA}
+\node at (4.82,1.1) {$+$};
+\node at (5.24,1.1) {$p_2$}; \memory{5.52}{memoryB}
+\node at (6.44,1.1) {$+$};
+\node at (6.86,1.1) {$p_3$}; \memory{7.14}{memoryC}
+\node at (8.14,1.1) {$=$};
+% the new state
+\memory{8.60}{mixed}
+% names of the three objects
+\node[anchor=north] at (0.825,-0.12) {memories $\mathbf{X}$};
+\node[anchor=north] at (2.325,-0.12) {$\mathbf{p}$};
+\node[anchor=north] at (5.80,-0.12) {weighted memories};
+\node[anchor=north] at (8.875,-0.12) {new state $\mathbf{s}'$};
+\end{tikzpicture}
+\end{document}

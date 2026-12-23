@@ -1,0 +1,412 @@
+% L7a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. Both figures are converted from the lecture's SVGs in ../figs by `make figures`.
+%
+% Notation follows the lecture: the parameters theta = {W, b}, the data distribution
+% p-hat_data, the model distribution p_theta, the average log-likelihood L(theta),
+% the energy E_theta(v, h), the normalizing constant Z_theta, the feature f_k of the
+% parameter theta_k, and, for a restricted machine, the visible states v with biases
+% a and the hidden states h with biases b. Two differences: the deck writes M for the
+% number of training patterns, because m is the number of hidden units, and the deck
+% writes h-bar_j = 2 p_j - 1 for the average state of a hidden unit with states -1, 1.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L7a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-07}
+\newcommand{\lecturelink}{\repolink/L7a/CHEME-5820-L7a-Lecture-RestrictedBoltzmannMachines-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L7a/CHEME-5820-L7a-Example-TrainingSmallBoltzmannMachine-Spring-2027.ipynb}
+\newcommand{\traininglink}{\repolink/L7a/CHEME-5820-L7a-Advanced-TrainingBoltzmannMachines-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L7b/CHEME-5820-L7b-Lab-RBMContrastiveDivergence-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L7a lecture: Restricted Boltzmann Machines.}\par
+  #1\par[/Sources]}}
+\newcommand{\vv}{\mathbf v}
+\newcommand{\hh}{\mathbf h}
+\newcommand{\pdata}{\hat p_{\mathrm{data}}}
+\newcommand{\given}{\mid}
+\newcommand{\hbarp}{\bar{\mathbf h}^{+}}
+\newcommand{\hbarm}{\bar{\mathbf h}^{-}}
+
+\title{\texorpdfstring{{\vnheavy L7a}: Restricted\\Boltzmann Machines}{L7a: Restricted Boltzmann Machines}}
+\subtitle{\texorpdfstring{Remove connections, then train with short sampling runs\\[3pt]CHEME 5820 Cornell University}{Remove connections, then train with short sampling runs; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we choose the weights and the biases of a Boltzmann machine from data?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Training objective}: maximize the log-likelihood of the data. The
+      gradient compares a data average with a model average.
+    \item \hilite{Restricted Boltzmann machine (RBM)}: remove the connections within each
+      layer, and update a whole layer at once.
+    \item \hilite{Contrastive divergence}: approximate the model average with a few
+      sampling steps that start from the data.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Restricted Boltzmann Machines}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Restricted Boltzmann Machines}
+
+  Previously, we took the weights and the biases of a Boltzmann machine as given, and drew
+  samples. Today, we'll learn these parameters from data.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Training a small Boltzmann machine}
+
+  We'll train a machine with three nodes by gradient ascent. Then we'll see how the
+  training patterns shape the distribution that the machine learns.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{Review: A Boltzmann Machine}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Boltzmann-Machine-Schematic.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Every pair of nodes has a weight, and node $i$ has a state $s_{i}$ and a bias $b_{i}$. The
+  visible nodes hold the data, and the
+  hidden nodes capture structure in the data.
+  \lecturesource{The first figure, and Review: Boltzmann Machines.
+    Figure: ../figs/Fig-Boltzmann-Machine-Schematic.svg.}
+\end{frame}
+
+\begin{frame}{What Should Training Do?}
+  We have $M$ training patterns $\mathbf x^{(1)},\dots,\mathbf x^{(M)}$. Let $\theta$ hold the
+  weights and the biases. Training should choose $\theta$ to give these patterns a high
+  probability.
+
+  \vspace{0.5em}
+  We'll compare two distributions over the states $\vv$ of the visible nodes:
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Data.}} The empirical distribution $\pdata(\vv)$ is the
+      fraction of the training patterns that equal $\vv$.
+    \item \textbf{\ink{Model.}} The machine gives the pattern $\vv$ the probability
+      $p_{\theta}(\vv)$.
+  \end{itemize}
+
+  \vspace{0.5em}
+  After training, the two distributions should be close.
+  \lecturesource{Theory: Training Boltzmann Machines: the goal, the dataset, and the empirical distribution.}
+\end{frame}
+
+\begin{frame}{The Training Objective}
+  The \hilite{Kullback--Leibler (KL) divergence} measures how far the model
+  distribution is from the data distribution:
+  \begin{align*}
+    D_{\mathrm{KL}}(\pdata\,\|\,p_{\theta})
+      &=\sum_{\vv}\pdata(\vv)\log\frac{\pdata(\vv)}{p_{\theta}(\vv)}\\
+      &=\underbrace{\sum_{\vv}\pdata(\vv)\log\pdata(\vv)}_{\text{depends only on the data}}
+        -\underbrace{\sum_{\vv}\pdata(\vv)\log p_{\theta}(\vv)}_{\text{average log-likelihood }\mathcal L(\theta)}
+  \end{align*}
+  The first term does not depend on $\theta$. Minimizing the KL divergence is the
+  same as \hilite{maximizing the average log-likelihood} $\mathcal L(\theta)$.
+  \lecturesource{Theory: Training Boltzmann Machines: the KL divergence, its expansion, and the equivalence box.}
+\end{frame}
+
+\begin{frame}{Energy and Probability}
+  Let $\vv$ hold the visible states, let $\hh$ hold the hidden states, and let
+  $\mathbf s=(\vv,\hh)$. The symmetric weights $w_{ij}$ and the biases $b_{i}$, collected in
+  $\theta=\{\mathbf W,\mathbf b\}$, set the energy:
+  \[
+    E_{\theta}(\vv,\hh)=-\frac12\sum_{i\neq j}w_{ij}s_{i}s_{j}-\sum_{i}b_{i}s_{i}
+  \]
+  With an inverse temperature $\beta>0$, a lower energy means a higher probability:
+  \[
+    p_{\theta}(\vv,\hh)=\frac{1}{Z_{\theta}}\,e^{-\beta E_{\theta}(\vv,\hh)},
+    \qquad
+    Z_{\theta}=\sum_{\vv,\hh}e^{-\beta E_{\theta}(\vv,\hh)}
+  \]
+  The normalizing constant $Z_{\theta}$ adds one term for every configuration of the machine.
+  \lecturesource{Theory: Training Boltzmann Machines: the energy of a joint configuration, the Boltzmann distribution, and the normalizing constant.}
+\end{frame}
+
+\begin{frame}{The Log-Likelihood of One Pattern}
+  We never observe the hidden states, and we sum over them:
+  $p_{\theta}(\vv)=\sum_{\hh}p_{\theta}(\vv,\hh)$. The log has two terms:
+  \[
+    \log p_{\theta}(\vv)=\log\sum_{\hh}e^{-\beta E_{\theta}(\vv,\hh)}-\log Z_{\theta}
+  \]
+  The derivative of each term is $-\beta$ times an average $\mathbb E$ of the energy gradient,
+  from the rule $\frac{d}{d\theta}\log f=f'/f$:
+  \begin{align*}
+    \frac{\partial}{\partial\theta}\log\sum_{\hh}e^{-\beta E_{\theta}(\vv,\hh)}
+      &=-\beta\,\mathbb E_{p_{\theta}(\hh\given\vv)}\!\left[\frac{\partial E_{\theta}}{\partial\theta}\right]\\
+    \frac{\partial}{\partial\theta}\log Z_{\theta}
+      &=-\beta\,\mathbb E_{p_{\theta}(\vv,\hh)}\!\left[\frac{\partial E_{\theta}}{\partial\theta}\right]
+  \end{align*}
+  \lecturesource{Theory: Training Boltzmann Machines: the sum over the hidden configurations, the log of the visible probability, and the derivatives of its two terms.}
+\end{frame}
+
+\begin{frame}{The Gradient Has Two Phases}
+  Subtract the derivative of $\log Z_{\theta}$ from the derivative of the first term:
+  \[
+    \frac{\partial\log p_{\theta}(\vv)}{\partial\theta}
+      =\underbrace{-\beta\,\mathbb E_{p_{\theta}(\hh\given\vv)}\!\left[\frac{\partial E_{\theta}}{\partial\theta}\right]}_{\text{positive phase}}
+      +\underbrace{\beta\,\mathbb E_{p_{\theta}(\vv,\hh)}\!\left[\frac{\partial E_{\theta}}{\partial\theta}\right]}_{\text{negative phase}}
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Positive phase}: hold the visible states at the training pattern $\vv$, and average
+      over the hidden states. This phase reflects the data.
+    \item \hilite{Negative phase}: average over all configurations of the machine. This
+      phase reflects what the model currently believes.
+  \end{itemize}
+  \lecturesource{Theory: Training Boltzmann Machines: the gradient for a single training pattern and the two phase bullets.}
+\end{frame}
+
+\begin{frame}{Data Average Minus Model Average}
+  The energy is linear in the parameters, $E_{\theta}(\mathbf s)=-\sum_{k}\theta_{k}f_{k}(\mathbf s)$.
+  Each parameter $\theta_{k}$ has a feature $f_{k}$: the product $s_{i}s_{j}$ for a weight
+  $w_{ij}$, and the state $s_{i}$ for a bias $b_{i}$. The gradient becomes:
+  \[
+    \boxed{\;\frac{\partial\log p_{\theta}(\vv)}{\partial\theta_{k}}
+      =\beta\bigl(\langle f_{k}\rangle_{\text{data}}-\langle f_{k}\rangle_{\text{model}}\bigr)\;}
+  \]
+  Here, $\langle\cdot\rangle$ is an average. The data average holds the visible states at the
+  pattern $\vv$.
+
+  \vspace{0.4em}
+  Gradient ascent raises $\theta_{k}$ when the data average is larger, and lowers
+  $\theta_{k}$ when the model average is larger. When the two averages agree over the
+  training set, the gradient of $\mathcal L(\theta)$ is zero.
+  \lecturesource{Theory: Training Boltzmann Machines: the linear energy, the feature functions, the simplified gradient, and the training story box.}
+\end{frame}
+
+\begin{frame}{The Catch: The Model Average}
+  In a large machine, we must estimate $\langle f_{k}\rangle_{\text{model}}$ by sampling, and
+  sampling is slow:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Gibbs sampling may need many turns to approach the distribution $p_{\theta}(\vv,\hh)$.
+    \item Each update of the parameters changes $p_{\theta}(\vv,\hh)$, and we must sample
+      the machine again.
+    \item With connections between all nodes, Gibbs sampling updates one node at a time, given
+      the states of the other nodes.
+  \end{itemize}
+
+  \vspace{0.6em}
+  A simpler structure would let us update many nodes at the same time.
+  \slidenote{Advanced:}{\href{\traininglink}{Training Boltzmann machines}}
+  \lecturesource{Theory: Training Boltzmann Machines: the catch paragraph. One node at a time: Sampling an RBM, first paragraph.}
+\end{frame}
+
+\begin{frame}{Example: Training a Machine with Three Nodes}
+  A machine with three nodes is small enough to train by gradient ascent, with long
+  sampling runs for the model average:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Train on two opposite patterns. Their total probability grows from about $0.25$ to
+      about $0.98$.
+    \item Train on three different patterns, with one pattern included twice. The repeated pattern
+      gets about twice the probability of each other pattern.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  Training moves the model distribution toward the distribution of the training
+  patterns, including their counts.
+  \slidenote{Example:}{\href{\examplelink}{Training a small Boltzmann machine}}
+  \lecturesource{The worked example box. Companion example: Tasks 1 and 2 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{A Restricted Boltzmann Machine}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Restricted-Boltzmann-Machine-Schematic.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Each edge connects a visible node to a hidden node. No edge connects two nodes, or units,
+  in the same layer.
+  \lecturesource{The second figure and Restricted Boltzmann Machines (RBMs).
+    Figure: ../figs/Fig-Restricted-Boltzmann-Machine-Schematic.svg.}
+\end{frame}
+
+\begin{frame}{Restricted Boltzmann Machines}
+  A \hilite{restricted Boltzmann machine} $\mathcal R=(\mathcal V,\mathcal H,\mathbf W,\mathbf a,\mathbf b)$
+  has two layers of units:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \textbf{\ink{Visible layer $\mathcal V$.}} There are $n$ units with states
+      $v_{i}\in\{-1,1\}$ and biases $a_{i}\in\mathbb R$.
+    \item \textbf{\ink{Hidden layer $\mathcal H$.}} There are $m$ units with states
+      $h_{j}\in\{-1,1\}$ and biases $b_{j}\in\mathbb R$.
+    \item \textbf{\ink{Weights.}} The matrix $\mathbf W\in\mathbb R^{n\times m}$ holds one weight
+      $w_{ij}$ for each pair of a visible unit $i$ and a hidden unit $j$.
+  \end{itemize}
+
+  \vspace{0.5em}
+  No two units of the same layer are connected, which gives the machine its name. The
+  parameters are now $\theta=\{\mathbf W,\mathbf a,\mathbf b\}$.
+  \lecturesource{Restricted Boltzmann Machines (RBMs): the tuple, the three bullets, and the restriction paragraph.}
+\end{frame}
+
+\begin{frame}{Conditional Independence Within a Layer}
+  Hold the visible layer fixed. No hidden unit affects another hidden unit, and each
+  hidden unit has its own probability of turning on:
+  \[
+    P(h_{j}=1\given\vv)=\frac{1}{1+\exp\bigl(-2\beta\,[(\mathbf W^{\top}\vv)_{j}+b_{j}]\bigr)}
+  \]
+  Hold the hidden layer fixed, and the same is true of the visible units:
+  \[
+    P(v_{i}=1\given\hh)=\frac{1}{1+\exp\bigl(-2\beta\,[(\mathbf W\hh)_{i}+a_{i}]\bigr)}
+  \]
+  The term in square brackets is the input to the unit. We can update
+  all units of one layer at the same time, which is called \hilite{block Gibbs sampling}.
+  \lecturesource{Sampling an RBM (Block Gibbs): conditional independence, the inputs, and the two conditional probabilities.}
+\end{frame}
+
+\begin{frame}{Block Gibbs Sampling}
+  \textbf{\ink{Initialize:}} Given the parameters $\mathbf W$, $\mathbf a$, and $\mathbf b$,
+  an inverse temperature $\beta>0$, and the number of turns $T$, choose an initial
+  visible state $\vv^{(0)}\in\{-1,1\}^{n}$.
+
+  \vspace{0.5em}
+  \textbf{\ink{For}} $t=1,2,\dots,T$:
+  \begin{enumerate}\setlength{\itemsep}{0.35em}
+    \item Sample all hidden units: draw $\hh^{(t)}$ from $P(\hh\given\vv^{(t-1)})$.
+    \item Sample all visible units: draw $\vv^{(t)}$ from $P(\vv\given\hh^{(t)})$.
+    \item Store the states $(\vv^{(t)},\hh^{(t)})$.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  \textbf{\ink{Output:}} The sampled states. As $T$ grows, the distribution of
+  $(\vv^{(T)},\hh^{(T)})$ approaches the model distribution $p_{\theta}(\vv,\hh)$.
+  \lecturesource{Algorithm (Block Gibbs Sampling) and the convergence sentence.}
+\end{frame}
+
+\begin{frame}{Contrastive Divergence (CD-$k$)}
+  Block Gibbs sampling is faster, but running the sampler to convergence at every update
+  is still expensive. Hinton's idea was to stop early:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Start at the data.}} Set the visible layer to a training pattern.
+    \item \textbf{\ink{Take only $k$ steps.}} Run $k$ block Gibbs steps, and use the
+      result in place of a sample from the model.
+  \end{itemize}
+
+  \vspace{0.3em}
+  For $\beta=1$ and a learning rate $\eta$, the update of the weights becomes:
+  \[
+    \Delta\mathbf W=\eta\bigl(\langle\vv\hh^{\top}\rangle^{+}-\langle\vv\hh^{\top}\rangle^{-}\bigr)
+  \]
+  The average $\langle\cdot\rangle^{+}$ uses the training pattern, and
+  $\langle\cdot\rangle^{-}$ uses the states after $k$ steps.
+  \lecturesource{Contrastive Divergence (CD-k): the opening paragraph and the approximate weight update.}
+\end{frame}
+
+\begin{frame}{The Average State of a Hidden Unit}
+  Each phase uses the average state $\bar h_{j}$ of each hidden unit, given the visible states.
+  Let $p_{j}=P(h_{j}=1\given\vv)$. The states are $1$ and $-1$, which gives:
+  \[
+    \bar h_{j}=(1)\,p_{j}+(-1)(1-p_{j})=2p_{j}-1
+  \]
+
+  \vspace{0.2em}
+  The two averages for the weight $w_{ij}$ are:
+  \[
+    \langle v_{i}h_{j}\rangle^{+}=v_{i}^{(0)}\,\bar h_{j}^{+},\qquad
+    \langle v_{i}h_{j}\rangle^{-}=v_{i}^{(k)}\,\bar h_{j}^{-}
+  \]
+  Here, $\bar h_{j}^{+}$ comes from the training pattern $\vv^{(0)}$, and
+  $\bar h_{j}^{-}$ comes from the visible states $\vv^{(k)}$ after $k$ block Gibbs steps.
+  \lecturesource{Algorithm (CD-k), steps 1 and 2. For units with the states -1 and 1, the average state is 2p - 1.}
+\end{frame}
+
+\begin{frame}{Training with CD-$k$}
+  \textbf{\ink{Initialize:}} Set $\mathbf W$, $\mathbf a$, and $\mathbf b$ to small random
+  values. Choose a learning rate $\eta>0$ and a number of steps $k\geq1$, and set $\beta=1$.
+
+  \vspace{0.4em}
+  \textbf{\ink{For}} each epoch, go through all training patterns $\mathbf x^{(r)}$, with
+  $r=1,\dots,M$:
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \textbf{\ink{Positive phase.}} Set $\vv^{(0)}=\mathbf x^{(r)}$. Compute
+      $\hbarp$ from $\vv^{(0)}$, and sample $\hh^{(0)}$.
+    \item \textbf{\ink{Negative phase.}} For $t=1,\dots,k$, sample $\vv^{(t)}$ given
+      $\hh^{(t-1)}$, and then sample $\hh^{(t)}$ given $\vv^{(t)}$. Compute $\hbarm$ from $\vv^{(k)}$.
+    \item \textbf{\ink{Update.}} Use the difference between the two phases:
+      \begin{gather*}
+        \mathbf W\leftarrow\mathbf W+\eta\bigl(\vv^{(0)}(\hbarp)^{\top}-\vv^{(k)}(\hbarm)^{\top}\bigr)\\
+        \mathbf a\leftarrow\mathbf a+\eta\bigl(\vv^{(0)}-\vv^{(k)}\bigr),\qquad
+        \mathbf b\leftarrow\mathbf b+\eta\bigl(\hbarp-\hbarm\bigr)
+      \end{gather*}
+  \end{enumerate}
+  \lecturesource{Algorithm (CD-k): the initialization and steps 1 to 3, with the average states of the hidden units.}
+\end{frame}
+
+\begin{frame}{When Does Training Stop?}
+  There are three stopping rules. The first two use a tolerance $\epsilon>0$:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Parameter change}: the updates of $\mathbf W$, $\mathbf a$, and
+      $\mathbf b$ all have a norm less than $\epsilon$.
+    \item \hilite{Correlation matching}: the averages of the two phases differ by less
+      than $\epsilon$ for every weight and bias.
+    \item \hilite{Fixed budget}: the training reaches the maximum number of epochs.
+  \end{itemize}
+
+  \vspace{0.6em}
+  CD-$k$ trades exactness for speed. After only $k$ steps, the samples generally do not follow
+  the model distribution, and the gradient estimate is biased. In practice, even $k=1$ often
+  works well.
+  \lecturesource{Stopping Criteria and the box on exactness and speed.}
+\end{frame}
+
+\begin{frame}{Lab: An RBM for Handwritten Digits}
+  In the lab, we'll use an RBM that was trained on images of handwritten digits with
+  contrastive divergence:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Sample the hidden layer from an image, and then sample an image from the
+      hidden layer.
+    \item Corrupt some of the pixels in an image of a digit, and let the trained machine
+      reconstruct the image.
+    \item Count the wrong pixels in the reconstructions.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  We'll compare the trained machine with a machine that has random parameters.
+  \slidenote{Lab:}{\href{\lablink}{Sampling and training a restricted Boltzmann machine}}
+  \lecturesource{Lab section. The three steps: Tasks 2 to 4 of the L7b lab.}
+\end{frame}
+
+\begin{frame}{Summary}
+  We derived the gradient that trains a Boltzmann machine, and made the training
+  practical with a restricted structure.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Training.}} The goal is to maximize the log-likelihood of the data.
+      The gradient compares a data average with a model average.
+    \item \textbf{\ink{Restricted structure.}} Without connections inside a layer, all
+      units of the layer update at the same time.
+    \item \textbf{\ink{Contrastive divergence.}} A few block Gibbs steps from a training
+      pattern replace a long sampling run. The estimate is generally biased, but useful.
+  \end{itemize}
+
+  \vspace{0.4em}
+  An RBM can learn a representation of an image from its raw pixel values.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}

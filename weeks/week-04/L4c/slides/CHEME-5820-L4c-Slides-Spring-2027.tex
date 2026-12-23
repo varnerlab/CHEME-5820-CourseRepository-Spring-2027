@@ -1,0 +1,357 @@
+% L4c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figures come from ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the kernel k, the kernel (Gram) matrix K with entries K_ij,
+% the feature map phi, the centered data matrix X-tilde, the empirical covariance
+% Sigma-hat, the augmented data matrix X-hat (n examples, p = m+1 columns), the ridge
+% parameters theta-hat_lambda, the weights alpha of the dual form, the regularization
+% parameter lambda, and a new point z (augmented: z-hat).
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L4c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-04}
+\newcommand{\lecturelink}{\repolink/L4c/CHEME-5820-L4c-Lecture-KernelFunctions-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L4c/CHEME-5820-L4c-Example-FirmSimilarityScores-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L4d/CHEME-5820-L4d-Lab-KernelRegression-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L4c lecture: Kernel Functions and Kernel Regression.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\z}{\mathbf z}
+\newcommand{\vv}{\mathbf v}
+\newcommand{\Xh}{\hat{\mathbf X}}
+\newcommand{\xh}{\hat{\mathbf x}}
+\newcommand{\zh}{\hat{\mathbf z}}
+\newcommand{\K}{\mathbf K}
+\newcommand{\I}{\mathbf I}
+\newcommand{\y}{\mathbf y}
+\newcommand{\bal}{\symbfit{\alpha}}
+\newcommand{\bth}{\symbfit{\theta}}
+\newcommand{\R}{\mathbb R}
+
+\title{\texorpdfstring{{\vnheavy L4c}: Kernel Functions\\and Kernel Regression}{L4c: Kernel Functions and Kernel Regression}}
+\subtitle{\texorpdfstring{Similarity functions and our first kernel machine\\[3pt]CHEME 5820 Cornell University}{Similarity functions and our first kernel machine; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a linear method fit a nonlinear relationship?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Kernel functions}: measure the similarity of two vectors with one number,
+      and check that the function is a valid kernel.
+    \item \hilite{The kernel trick}: replace inner products with kernel values, and work in a
+      feature space that we never construct.
+    \item \hilite{Kernel ridge regression}: rewrite ridge regression with one weight for each
+      training example, and predict with a weighted sum of kernels.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Kernel Functions and Kernel Regression}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Kernel Functions and Kernel Regression}
+
+  We'll define kernel functions, and rewrite ridge regression so that the training features
+  appear only in inner products. Then we'll replace each inner product with a kernel.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Can we estimate the similarity of different firms?}
+
+  We'll measure the similarity of S\&P 500 firms from their daily growth rates, with the
+  covariance matrix and with a nonlinear kernel.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{We Have Already Used a Kernel}
+  Previously, principal component analysis used the empirical covariance matrix. The centered data
+  matrix $\tilde{\mathbf X}$ has $n$ rows (examples) and one column for each feature:
+  \[
+    \hat{\symbf{\Sigma}}=\frac{1}{n-1}\tilde{\mathbf X}^{\top}\tilde{\mathbf X}
+  \]
+  Each entry is the inner product of two centered feature columns, divided by $n-1$. The inner
+  product is the \hilite{linear kernel}, $k(\mathbf a,\mathbf b)=\mathbf a^{\top}\mathbf b$.
+
+  \vspace{0.5em}
+  A matrix of the inner products of a set of vectors is a \hilite{Gram matrix}. What happens if we
+  replace the linear kernel with a nonlinear kernel?
+  \lecturesource{Introduction. Companion derivation: The Empirical Covariance Matrix as a Kernel Gram Matrix.}
+\end{frame}
+
+\begin{frame}{Kernel Functions}
+  A \hilite{kernel function} $k$ gives a similarity score to two vectors $\z_{i},\z_{j}\in\R^{m}$:
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{1.3em}}l@{\hspace{1.3em}}l@{}}
+      \textbf{\ink{Kernel}} & $k(\z_{i},\z_{j})$ & \textbf{\ink{When to use the kernel}}\\
+      \hline
+      Linear & $\z_{i}^{\top}\z_{j}$ & linear relationships\\
+      Polynomial, $d=1,2,\dots$ & $(1+\z_{i}^{\top}\z_{j})^{d}$ & polynomial interactions\\
+      RBF, $\gamma>0$ & $\exp\bigl(-\gamma\,\|\z_{i}-\z_{j}\|_{2}^{2}\bigr)$ & complex or unknown relationships
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  The radial basis function (RBF) kernel equals one when the two vectors are equal. A larger $\gamma$
+  makes the kernel fall toward zero faster as the vectors move apart.
+  \lecturesource{Kernel Functions: the definition box and the three common kernels.}
+\end{frame}
+
+\begin{frame}{Kernels Are Inner Products}
+  Every valid kernel is an inner product in some \hilite{feature space}. There is a
+  transformation $\phi$, called a feature map, such that:
+  \[
+    \boxed{\;k(\x,\z)=\bigl\langle\phi(\x),\phi(\z)\bigr\rangle\;}
+  \]
+  The feature space can have many more dimensions than the vectors $\x$ and $\z$. For the RBF
+  kernel, the feature space has infinitely many dimensions.
+
+  \vspace{0.5em}
+  We evaluate the kernel $k(\x,\z)$ directly, and never compute the coordinates $\phi(\x)$.
+  \lecturesource{Kernels correspond to inner products in feature spaces. Companion advanced notebook: Mercer's Theorem, for the RBF kernel.}
+\end{frame}
+
+\begin{frame}{Example: The Quadratic Kernel}
+  For two numbers $v_{i}$ and $v_{j}$, expand the kernel $k(v_{i},v_{j})=(1+v_{i}v_{j})^{2}$:
+  \begin{align*}
+    (1+v_{i}v_{j})^{2} &= 1+2v_{i}v_{j}+v_{i}^{2}v_{j}^{2}\\
+      &= 1\cdot1+\bigl(\sqrt2\,v_{i}\bigr)\bigl(\sqrt2\,v_{j}\bigr)+\bigl(v_{i}^{2}\bigr)\bigl(v_{j}^{2}\bigr)\\
+      &= \bigl\langle\phi(v_{i}),\phi(v_{j})\bigr\rangle,
+      \qquad \phi(v)=\bigl(1,\ \sqrt2\,v,\ v^{2}\bigr)^{\top}
+  \end{align*}
+  The feature map $\phi$ takes one number to three features. We evaluate $(1+v_{i}v_{j})^{2}$ directly, and
+  never compute the three features.
+  \lecturesource{Kernels correspond to inner products in feature spaces: the quadratic kernel and its takeaway.}
+\end{frame}
+
+\begin{frame}{What Makes a Kernel Valid?}
+  Not every similarity function is a valid kernel. Take any finite set of vectors
+  $\vv_{1},\dots,\vv_{n}$, and form the kernel matrix $K_{ij}=k(\vv_{i},\vv_{j})$. The kernel is
+  valid when every such matrix has two properties:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Symmetric}: the similarity does not depend on the order, $K_{ij}=K_{ji}$.
+    \item \hilite{Positive semidefinite}: $\mathbf c^{\top}\K\,\mathbf c\ge0$ for every vector
+      $\mathbf c\in\R^{n}$. Equivalently, no eigenvalue of $\K$ is negative.
+  \end{itemize}
+
+  \vspace{0.5em}
+  The linear, polynomial, and RBF kernels are all valid.
+  \lecturesource{Can any function be a kernel function: the rules for a valid kernel function.}
+\end{frame}
+
+\begin{frame}{Two Gram Matrices from the Same Data}
+  The data matrix $\mathbf X\in\R^{n\times m}$ holds $n$ samples with $m$ features. The linear kernel
+  gives two different Gram matrices:
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}l@{\hspace{1.8em}}l@{}}
+      & \textbf{\ink{Matrix}} & \textbf{\ink{Similarity between}}\\
+      \hline
+      \textbf{\ink{Sample Gram matrix}} & $\K=\mathbf X\mathbf X^{\top}\in\R^{n\times n}$ & pairs of samples\\
+      \textbf{\ink{Feature Gram matrix}} & $\mathbf C=\mathbf X^{\top}\mathbf X\in\R^{m\times m}$ & pairs of features
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  Kernel regression uses the sample Gram matrix $\K$. For centered data, the feature Gram matrix
+  $\mathbf C$ is proportional to the covariance matrix.
+  \lecturesource{Can any function be a kernel function: Sample vs. Feature Gram Matrices.}
+\end{frame}
+
+\begin{frame}{Example: Measuring Firm Similarity}
+  The data are the daily growth rates of 424 tickers, S\&P 500 firms and a few funds, from 2014 to 2024:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Compute the covariance matrix of the growth rates.
+    \item Center the rates, and compute the RBF kernel ($\gamma=1/2$) of every pair of tickers.
+    \item Rank the tickers by the absolute values of their entries in one eigenvector.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  In the eigenvector of the third-largest eigenvalue, information technology firms fill seven of the top ten
+  places for the covariance matrix, and all ten for the RBF kernel.
+  \slidenote{Example:}{\href{\examplelink}{Can we estimate the similarity of different firms?}}
+  \lecturesource{The example box. Companion example: Tasks 1--2 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{Ridge Regression}
+  The dataset $\mathcal D=\{(\x_{i},y_{i})\mid i=1,\dots,n\}$ has features $\x_{i}\in\R^{m}$ and
+  targets $y_{i}\in\R$. With a $1$ appended, $\xh_{i}$ has $p=m+1$ entries, and $\xh_{i}^{\top}$ is row $i$ of $\Xh$.
+
+  \vspace{0.4em}
+  Previously, we derived the parameters of \hilite{ridge regression}, with regularization $\lambda>0$:
+  \[
+    \hat{\bth}_{\lambda}=\bigl(\Xh^{\top}\Xh+\lambda\,\I_{p}\bigr)^{-1}\Xh^{\top}\y
+  \]
+  The vector $\y$ holds the $n$ targets, and $\I_{p}$ is the $p\times p$ identity matrix.
+
+  \vspace{0.4em}
+  Next, we'll write the same parameters as a weighted sum of the $n$ training examples.
+  \lecturesource{Kernel regression: the dataset, the linear model, and the ridge solution.}
+\end{frame}
+
+\begin{frame}{The Push-Through Identity}
+  Expanding both sides shows that:
+  \[
+    \Xh^{\top}\bigl(\Xh\Xh^{\top}+\lambda\,\I_{n}\bigr)
+      =\Xh^{\top}\Xh\Xh^{\top}+\lambda\,\Xh^{\top}
+      =\bigl(\Xh^{\top}\Xh+\lambda\,\I_{p}\bigr)\Xh^{\top}
+  \]
+  For $\lambda>0$, both matrices in parentheses have inverses. Multiply on the left by the $p\times p$ inverse,
+  and on the right by the $n\times n$ inverse:
+  \[
+    \boxed{\;\bigl(\Xh^{\top}\Xh+\lambda\,\I_{p}\bigr)^{-1}\Xh^{\top}
+      =\Xh^{\top}\bigl(\Xh\Xh^{\top}+\lambda\,\I_{n}\bigr)^{-1}\;}
+  \]
+  The left side appears in the ridge solution. The right side needs only the $n\times n$ inverse.
+  \lecturesource{The dual form of ridge regression: the push-through identity.}
+\end{frame}
+
+\begin{frame}{The Dual Form}
+  Substitute the identity into the ridge solution, and write $\K=\Xh\Xh^{\top}$:
+  \[
+    \boxed{\;\hat{\bth}_{\lambda}=\Xh^{\top}\bal=\sum_{i=1}^{n}\alpha_{i}\,\xh_{i},
+      \qquad \bal=\bigl(\K+\lambda\,\I\bigr)^{-1}\y\;}
+  \]
+  The \hilite{dual form} has one weight $\alpha_{i}$ for each training example. The prediction at a
+  new point $\zh$ is also a sum over the training examples:
+  \[
+    \hat y=\zh^{\top}\hat{\bth}_{\lambda}=\sum_{i=1}^{n}\alpha_{i}\,\langle\zh,\xh_{i}\rangle
+  \]
+  The weights and the prediction use the training features only through inner products,
+  $K_{ij}=\langle\xh_{i},\xh_{j}\rangle$ and $\langle\zh,\xh_{i}\rangle$.
+  \lecturesource{The dual form of ridge regression: the weights and the prediction.}
+\end{frame}
+
+\begin{frame}{Which Linear System Should We Solve?}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{\hspace{2em}}l@{}}
+      & \textbf{\ink{Ridge solution}} & \textbf{\ink{Dual form}}\\
+      \hline
+      Unknowns & parameters $\hat{\bth}_{\lambda}\in\R^{p}$ & weights $\bal\in\R^{n}$\\
+      Linear system & $p\times p$ & $n\times n$\\
+      Usually cheaper when & $n\gg p$ & $p\gg n$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  Both systems give the same predictions. The dual form never inverts $\K$ itself, which is singular
+  whenever $n>p$. The term $\lambda\,\I$ makes the system solvable.
+  \lecturesource{The dual form of ridge regression: Understanding the key transformation step, and the note on the singular matrix.}
+\end{frame}
+
+\begin{frame}{Kernel Ridge Regression}
+  \hilite{Kernel ridge regression} replaces every inner product in the dual form with a kernel:
+  \[
+    \boxed{\;\hat y=\sum_{i=1}^{n}\alpha_{i}\,k(\zh,\xh_{i}),
+      \qquad \bal=\bigl(\K+\lambda\,\I\bigr)^{-1}\y,
+      \qquad K_{ij}=k(\xh_{i},\xh_{j})\;}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Training}: compute the $n\times n$ kernel matrix $\K$, and solve for the weights
+      $\bal$.
+    \item \hilite{Prediction}: compute the kernel between the new point and every training example.
+      We keep the training examples as the memory of the model.
+  \end{itemize}
+  \lecturesource{Kernel ridge regression: the prediction, the kernel matrix, and the weights.}
+\end{frame}
+
+\begin{frame}{A Prediction Is a Weighted Sum of Kernels}
+  \centering
+  \includegraphics[width=\textwidth,height=0.60\paperheight,keepaspectratio]{assets/Fig-Kernel-Sum.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Each training point carries one RBF kernel, scaled by its weight $\alpha_{i}$. At the new
+  point $z$, the two nearest kernels contribute the most.
+  \lecturesource{Kernel ridge regression: the figure and its caption.
+    Figure: ../figs/Fig-Kernel-Sum/Fig-Kernel-Sum.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{The Regularization Parameter}
+  The parameter $\lambda$ sets how closely the predictions follow the training targets:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Smaller $\lambda$}: the solution puts more emphasis on fitting the training data. Typically,
+      the bias decreases and the variance increases.
+    \item \hilite{Larger $\lambda$}: the weights $\bal$ shrink toward zero. Typically, the bias increases and
+      the variance decreases.
+  \end{itemize}
+
+  \vspace{0.6em}
+  We typically select $\lambda$ by cross-validation. In practice, we solve the linear system
+  $(\K+\lambda\,\I)\,\bal=\y$ directly, and do not compute the inverse.
+  \lecturesource{Kernel ridge regression: the regularization intuition and the implementation note.}
+\end{frame}
+
+\begin{frame}{The Kernel Trick}
+  The \hilite{kernel trick} has two steps:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Write the method so that the input vectors appear only in inner products.
+    \item Replace every inner product with a kernel value.
+  \end{enumerate}
+  \[
+    \langle\zh,\xh_{i}\rangle\quad\longrightarrow\quad k(\zh,\xh_{i})
+  \]
+  The algorithm stays the same, and only the similarity function changes. The linear kernel gives back ridge
+  regression. The RBF kernel can fit a nonlinear relationship.
+  \lecturesource{The Kernel Trick.}
+\end{frame}
+
+\begin{frame}{Lab: Kernel Regression in Finance}
+  In the lab, we'll apply kernel ridge regression to financial data:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Build features from the growth rate of a fund that tracks the stock market.
+    \item Predict the growth rate of a ticker, and measure the error on days that were not used in
+      training.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  This model is a nonlinear alternative to a linear model with one market factor.
+  \slidenote{Lab:}{\href{\lablink}{Kernel regression in finance}}
+  \lecturesource{Lab section.}
+\end{frame}
+
+\begin{frame}{Summary}
+  Kernel functions let a linear method model nonlinear relationships.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Kernels.}} The covariance matrix of principal component analysis is a scaled Gram
+      matrix of the linear kernel.
+    \item \textbf{\ink{Kernel trick.}} A valid kernel is an inner product in a feature space. We compute
+      the kernel, and never construct the feature space.
+    \item \textbf{\ink{Memory.}} Kernel ridge regression predicts with a weighted sum of kernels, one for
+      each stored training example.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Support vector machines and Gaussian process models also build on kernels.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}

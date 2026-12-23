@@ -1,0 +1,410 @@
+% L15c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the light TikZ PDF in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the vector s from the reader with d entries, the
+% question q with K options, the weights w_k and the constant b_k of option k, the
+% inverse temperature beta, the reported probability p_k, the true probability pi_k,
+% and y_k, which is one for the true option and zero for the others.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L15c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-15}
+\newcommand{\lecturelink}{\repolink/L15c/CHEME-5820-L15c-Lecture-DecisionModels-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L15c/CHEME-5820-L15c-Example-ShiftLogDecisions-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L15c lecture: System One: Let's Build Our Own Decision Model.}\par
+  #1\par[/Sources]}}
+\newcommand{\s}{\mathbf s}
+\newcommand{\w}{\mathbf w}
+
+\title{\texorpdfstring{{\vnheavy L15c}: System One:\\Let's Build Our Own\\Decision Model}{L15c: System One: Let's Build Our Own Decision Model}}
+\subtitle{\texorpdfstring{Read once, answer with probabilities\\[3pt]CHEME 5820 Cornell University}{Read once, answer with probabilities; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we turn a sentence into a decision, and when can we trust the decision?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Typed questions}: write a decision as a question with a fixed set of
+      answers, and give a probability to every answer.
+    \item \hilite{Decision models}: represent a text with a fixed pretrained reader, and
+      train a small head to answer each question.
+    \item \hilite{Calibration}: adjust the confidence of the model, and find out why the
+      adjustment can fail when the texts change.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{System One: Let's Build Our Own Decision Model}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{System One: Let's Build Our Own Decision Model}
+
+  We'll build a decision model from a frozen language model and a few small heads. The
+  model reads the shift log of a polymerization reactor.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Typed answers from a shift log}
+
+  We'll train heads on a small reader of our own and on a large pretrained reader. We'll
+  test both on wording that the heads never saw.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{An Entry in the Shift Log}
+  An operator writes:
+
+  \vspace{0.3em}
+  \begin{center}
+    \hilite{``The flow through the dosing line is through the roof.''}
+  \end{center}
+
+  \vspace{0.3em}
+  Which process variable does the operator mean? How high is it?
+
+  \vspace{0.6em}
+  A \hilite{decision model} reads the entry once, and gives each possible answer a
+  probability.
+
+  \vspace{0.6em}
+  Daniel Kahneman described two ways of thinking. \textbf{\ink{System 1}} is fast and
+  automatic, and \textbf{\ink{System 2}} is slow and deliberate. Our decision model plays
+  the part of System 1.
+  \lecturesource{Introduction: the shift log entry, the decision model, and System 1 and
+    System 2.}
+\end{frame}
+
+\begin{frame}{Three Types of Questions}
+  We'll use three question types from Jev, a commercial decision model of
+  \href{https://docs.typesafe.ai/introduction}{TypeSafe AI}:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Noul}: Is a statement true? The answer is the probability that the
+      statement is true.
+    \item \hilite{Choice}: Which of these options fits? The answer is a probability for
+      each option.
+    \item \hilite{Score}: Which level fits? The answer is a probability for each level
+      of the scale.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Jev reads a \hilite{state}, such as a text, and answers all questions in one request.
+  \lecturesource{Typed Questions: the first paragraph and the three types of questions.}
+\end{frame}
+
+\begin{frame}{One Form for All Three Types}
+  A Noul is a Choice with the two options ``true'' and ``false''. A Score is a Choice whose
+  options have an order. One kind of model can answer all three types.
+
+  \vspace{0.7em}
+  \textbf{\ink{Why not ask a chatbot?}}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item A chatbot writes: ``I'm fairly confident that the feed rate is high.''
+    \item A decision model gives a probability for the same statement. We can compare this
+      number with a threshold.
+  \end{itemize}
+  \lecturesource{Typed Questions: the same mathematical form, and Why not ask a chatbot?}
+\end{frame}
+
+\begin{frame}{Demonstration: Ask Jev about Our Shift Log}
+  Together, we'll send a few entries of our synthetic reactor shift log to Jev, and look at
+  its answers.
+
+  \vspace{0.7em}
+  \hilite{As you watch}, write down one question of each type that you would ask about a
+  polymerization batch:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{\ink{Noul}}: Is a statement true?
+    \item \textbf{\ink{Choice}}: Which of these options fits?
+    \item \textbf{\ink{Score}}: Which level of a scale fits?
+  \end{itemize}
+  \lecturesource{Typed Questions, Demonstration: the visible text. The slide quotes no
+    Jev results, because the lecture quotes none.}
+\end{frame}
+
+\begin{frame}{Separate Reading from Answering}
+  The Jev documentation does not describe the architecture. We can still build a model that
+  does the same job, with two parts:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item The \hilite{reader} is a pretrained language model with fixed parameters. It
+      turns a text into a vector $\s\in\mathbb R^{d}$ of $d$ numbers.
+    \item Each question has its own \hilite{decision head}. The head turns the vector $\s$
+      into a probability for each option of the question.
+  \end{itemize}
+
+  \vspace{0.6em}
+  We train only the heads.
+  \lecturesource{Typed Questions: the paragraph on what TypeSafe describes. A Decision
+    Model: the reader and the decision heads.}
+\end{frame}
+
+\begin{frame}{The Decision Head}
+  A question with $K$ options has a weight vector $\w_{k}\in\mathbb R^{d}$ and a constant
+  $b_{k}$ for each option $k$. The probability of option $k$ is:
+  \[
+    \boxed{\;p_{k}(\s)=\frac{\exp\bigl(\beta\,(\w_{k}^{\top}\s+b_{k})\bigr)}
+      {\sum_{l=1}^{K}\exp\bigl(\beta\,(\w_{l}^{\top}\s+b_{l})\bigr)}\;}
+  \]
+
+  \vspace{0.2em}
+  where $\beta>0$ is an inverse temperature. We train the weights and the constants with
+  $\beta=1$, and adjust $\beta$ afterward.
+
+  \vspace{0.4em}
+  This formula is softmax regression on the features $\s$. Without the constants $b_{k}$, it
+  is also the first half of a retrieval step in a modern Hopfield network. The query is
+  $\s$, and the stored memories are the $\w_{k}$.
+  \lecturesource{A Decision Model: the decision model box and the paragraph after the box.}
+\end{frame}
+
+\begin{frame}{Read Once, Answer Many Times}
+  \centering
+  \includegraphics[width=\textwidth,height=0.6\paperheight,keepaspectratio]{assets/Fig-Decision-Model.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  From top to bottom, the red bars show a probability of $0.99$ for above normal, $0.79$ for
+  feed rate, and $0.96$ for level~4, the highest of the four levels.
+  \lecturesource{A Decision Model: the figure and Read once, answer many times. Figure:
+    ../figs/Fig-Decision-Model/Fig-Decision-Model.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Why Split the Model?}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Speed}: the reader runs once per text, however many questions we ask.
+    \item \hilite{Few labels}: we train only the heads. In our example, 336 labeled entries
+      are enough for three questions.
+    \item \hilite{Separate heads}: each head reads only the vector $\s$. We can add another
+      head without changing the existing answers.
+  \end{itemize}
+
+  \vspace{0.6em}
+  A new question needs a new head. Other designs avoid this step, because they also read
+  the text of each question and option.
+  \slidenote{Example:}{\href{https://arxiv.org/abs/2610.25553}{Antunes and coauthors (2026)},
+    Narrow Decision Models}
+  \lecturesource{A Decision Model: the three advantages and the paragraph on other designs.}
+\end{frame}
+
+\begin{frame}{Two Scores for a Decision}
+  Let $y_{k}$ be one for the true option, and zero for the other options. We score the
+  reported probabilities $p_{1},\dots,p_{K}$ of one decision in two ways:
+  \[
+    \boxed{\;\text{log loss}=-\sum_{k=1}^{K}y_{k}\log p_{k},\qquad
+      \text{Brier score}=\sum_{k=1}^{K}(p_{k}-y_{k})^{2}\;}
+  \]
+
+  \vspace{0.2em}
+  Lower is better for both scores. We train each head on their sum.
+
+  \vspace{0.4em}
+  The log loss punishes a confident mistake without limit. The Brier score of a decision is
+  never above two.
+  \lecturesource{Train for Honest Probabilities: the two scores and the training loss.}
+\end{frame}
+
+\begin{frame}{Both Scores Reward Honesty}
+  Suppose option $k$ is the true answer with probability $\pi_{k}$. The mean Brier score
+  over the true answers is:
+  \[
+    \mathbb E\Bigl[\sum_{k}(p_{k}-y_{k})^{2}\Bigr]
+      =\underbrace{\sum_{k}(p_{k}-\pi_{k})^{2}}_{\text{zero when }p_{k}=\pi_{k}}
+      +\underbrace{\sum_{k}\pi_{k}(1-\pi_{k})}_{\text{does not depend on the model}}
+  \]
+
+  \vspace{0.2em}
+  The mean score is lowest when the model reports the true probabilities,
+  $p_{k}=\pi_{k}$. The mean log loss has the same minimizer.
+
+  \vspace{0.4em}
+  A loss with this property is called a \hilite{proper scoring rule}.
+  \lecturesource{Train for Honest Probabilities: Both scores reward honesty.}
+\end{frame}
+
+\begin{frame}{Do We Need Reinforcement Learning?}
+  TypeSafe says that it trains Jev with reinforcement learning. Whether we need it depends
+  on what we observe:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{We learn the true option}: we can score every option, and gradient descent
+      on a proper scoring rule is enough. This is our case.
+    \item \hilite{We learn only the result of our choice}: if we send a batch to team A, we
+      never learn how team B would have done. This is a bandit problem, and we must
+      explore other options.
+  \end{itemize}
+  \lecturesource{Train for Honest Probabilities: Do we need reinforcement learning? Typed
+    Questions: how TypeSafe trains the model.}
+\end{frame}
+
+\begin{frame}{Example: Typed Answers from a Shift Log}
+  We ask three questions about each entry. Is the reading above normal? Which of six topics
+  does it describe? Which of four levels does it report?
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Train the heads on 336 labeled entries, for each of two frozen readers.
+    \item Compare the accuracy on familiar wording and on new wording.
+    \item Calibrate the heads of the pretrained reader with two sets of entries.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  \textbf{\ink{Readers:}} NanoGPT, which we trained on 6,000 shift notes, has about 120,000
+  parameters. The pretrained reader has about 600 million.
+  \slidenote{Example:}{\href{\examplelink}{Typed answers from a shift log}}
+  \lecturesource{What Does the Reader Bring?: the first two paragraphs. Companion example:
+    its tasks.}
+\end{frame}
+
+\begin{frame}{What Does the Reader Bring?}
+  We test the heads on 60 familiar and 144 new entries. The table shows the accuracy:
+
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}c@{\hspace{1.1em}}c@{\hspace{2em}}c@{\hspace{1.1em}}c@{}}
+      & \multicolumn{2}{c@{\hspace{2em}}}{\textbf{\ink{NanoGPT}}} & \multicolumn{2}{c@{}}{\textbf{\ink{Pretrained}}}\\
+      \textbf{\ink{Wording}} & familiar & new & familiar & new\\
+      \hline
+      Noul: above normal? & 95\% & 67\% & 100\% & 93\%\\
+      Choice: which topic? & 100\% & \hilite{26\%} & 100\% & \hilite{90\%}\\
+      Score: which level? & 85\% & 32\% & 98\% & 73\%
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  The training entries never use the word ``dosing''. The head on the pretrained reader
+  still gives feed rate as the most likely topic of our entry.
+  \lecturesource{What Does the Reader Bring?: the accuracy table and the two paragraphs after
+    the table.}
+\end{frame}
+
+\begin{frame}{When Can We Trust the Probabilities?}
+  The \hilite{confidence} of an answer is the probability of its most probable option. A model
+  is \hilite{calibrated} when its accuracy matches its confidence at every confidence level.
+  For example, about 80\% of the answers with a confidence near $0.8$ are correct.
+
+  \vspace{0.6em}
+  Calibration describes many decisions. It says nothing certain about any single answer.
+
+  \vspace{0.6em}
+  The inverse temperature $\beta$ adjusts the confidence. We try many values of $\beta$, and
+  keep the value with the lowest log loss on labeled \hilite{calibration entries}. We do
+  not train on these entries.
+  \lecturesource{When Can We Trust the Probabilities?: the definition and the inverse
+    temperature.}
+\end{frame}
+
+\begin{frame}{Which Entries Should We Use to Calibrate?}
+  For the pretrained reader, we fit $\beta$ once on familiar wording and once on new wording.
+  The table shows the log loss on 96 other entries with new wording:
+
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}c@{\hspace{1.6em}}c@{\hspace{1.6em}}c@{}}
+      & \textbf{\ink{No calibration}} & \textbf{\ink{$\beta$ from familiar}} & \textbf{\ink{$\beta$ from new}}\\
+      \hline
+      Noul & 0.16 & \hilite{2.22} & 0.17\\
+      Choice & 0.31 & 0.32 & 0.21\\
+      Score & 0.59 & \hilite{7.85} & 0.57
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  Lower is better. The heads get every familiar calibration entry right, and the search picks
+  its largest value, $\beta=20$. The heads are then too confident on new wording.
+  \lecturesource{When Can We Trust the Probabilities?: Which entries should we use? and the
+    log loss table.}
+\end{frame}
+
+\begin{frame}{Calibration Belongs to a Model and Its Data}
+  A model that is calibrated on one collection of texts can be badly calibrated on another:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The calibration entries must look like the entries that the model will read.
+    \item We must check the calibration again when the entries change.
+  \end{itemize}
+
+  \vspace{0.6em}
+  A confidence threshold can fail in the same way.
+  \href{https://arxiv.org/abs/2610.36311}{Brom and Weigang (2026)} set a confidence threshold for
+  Jev on English texts, which promised 95\% accuracy above the threshold. Jev kept this
+  promise in only 8 of 51 languages and regions.
+  \lecturesource{When Can We Trust the Probabilities?: Calibration belongs to a model and its
+    data, and the audit of Brom and Weigang.}
+\end{frame}
+
+\begin{frame}{Algorithm: Build a Decision Model}
+  \textbf{\ink{Initialize:}} Start with a frozen reader, typed questions, and labeled texts
+  for training. Set aside other labeled texts, like those in use, for calibration.
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \textbf{\ink{Read}}: compute the vector $\s$ of every text once.
+    \item \textbf{\ink{Train}}: for each question, fit the head with $\beta=1$, on the sum
+      of the log loss and the Brier score.
+    \item \textbf{\ink{Calibrate}}: for each question, try many values of $\beta$, and keep
+      the one with the lowest log loss on the calibration texts.
+    \item \textbf{\ink{Monitor}}: label a sample of new texts from time to time. If the
+      confidence and the accuracy differ, calibrate again.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} One head and one $\beta$ for each question.
+  \lecturesource{When Can We Trust the Probabilities?: Algorithm: Build a Decision Model.}
+\end{frame}
+
+\begin{frame}{Fast Decisions and Slow Decisions}
+  Our decision model answers in a single pass, and does not look ahead.
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Good tasks for System 1}: sort shift notes by topic, or flag a batch that
+      needs attention. The text holds the answer, and a mistake is cheap to correct.
+    \item \hilite{Poor tasks for System 1}: choose a feed schedule for the rest of a batch.
+      Adding monomer now changes the heat that the reactor must remove later.
+  \end{itemize}
+
+  \vspace{0.5em}
+  When the model is confident and well calibrated, we act on its answer. Otherwise, we pass
+  the question to a slower method or to a person.
+  \lecturesource{Fast Decisions and Slow Decisions.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A decision model reads a text once, and answers typed questions with probabilities.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Typed questions.}} Each head gives probabilities to a fixed set of
+      answers, and we can use these numbers to decide.
+    \item \textbf{\ink{Reader.}} The pretrained reader was more accurate than our small reader
+      on new wording, for all three questions.
+    \item \textbf{\ink{Calibration.}} Calibration on familiar wording made all three heads too
+      confident on new wording. Check every head on texts like the ones in use.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Before you trust a probability, ask which data it was checked on.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}

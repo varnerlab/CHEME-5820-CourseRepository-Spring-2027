@@ -1,0 +1,361 @@
+% L5c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figures come from ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the neuron states n_j in {0,1} of the McCulloch-Pitts model,
+% the weights w_kj and the bias b_k, the network state s in {-1,1}^N, the weight matrix W
+% with entries w_ij, the stored memories xi^mu for mu = 1,...,K, the energy E(s), the local
+% field h_i(s), the crosstalk eta_i^nu, and the margin m_i^nu.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L5c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-05}
+\newcommand{\lecturelink}{\repolink/L5c/CHEME-5820-L5c-Lecture-ClassicalHopfieldNetworks-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L5c/CHEME-5820-L5c-Example-ClassicalHopfieldNetworks-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L5d/CHEME-5820-L5d-Lab-HopfieldClassifier-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L5c lecture: Introduction to Classical Hopfield Networks.}\par
+  #1\par[/Sources]}}
+\newcommand{\s}{\mathbf s}
+\newcommand{\W}{\mathbf W}
+\newcommand{\bxi}{\symbfit{\xi}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\sign}{\operatorname{sign}}
+
+\title{\texorpdfstring{{\vnheavy L5c}: Introduction to\\Classical Hopfield Networks}{L5c: Introduction to Classical Hopfield Networks}}
+\subtitle{\texorpdfstring{Store binary patterns, and recover them from partial inputs\\[3pt]CHEME 5820 Cornell University}{Store binary patterns, and recover them from partial inputs; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network of simple neurons store a pattern and recall it later?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{McCulloch-Pitts neurons}: compare a weighted sum of binary inputs with a
+      threshold, and output zero or one.
+    \item \hilite{Classical Hopfield networks}: store binary patterns in the weights of a
+      fully connected network with the Hebbian rule.
+    \item \hilite{Memory retrieval}: update one neuron at a time, so that the energy never
+      increases, until no neuron changes.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Introduction to Classical Hopfield Networks}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Introduction to Classical Hopfield Networks}
+
+  Hopfield networks are our first neural networks. John Hopfield shared the 2024 Nobel Prize in
+  Physics for work on associative memory: a network that recalls a whole pattern from a part of the pattern.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Analyze a classical Hopfield network}
+
+  We'll store black-and-white images in a Hopfield network. Then we'll try to recover one of the
+  images from a corrupted copy.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{The McCulloch-Pitts Neuron}
+  \centering
+  \includegraphics[width=\textwidth,height=0.60\paperheight,keepaspectratio]{assets/Fig-McCulloch-Pitts-Neuron-Schematic.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  In 1943, McCulloch and Pitts proposed a highly simplified model of a neuron. Neuron $k$ reads the
+  binary states of $m$ other neurons, and computes its next state.
+  \lecturesource{Origin story: McCulloch-Pitts Neurons: the first paragraph and the figure.
+    Figure: ../figs/Fig-McCulloch-Pitts-Neuron-Schematic.svg.}
+\end{frame}
+
+\begin{frame}{The State of a Neuron}
+  The state of neuron $k$ at time $t+1$ depends on the states $n_{j}(t)\in\{0,1\}$ of its inputs:
+  \[
+    \boxed{\;n_{k}(t+1)=\sigma\Bigl(\sum_{j=1}^{m}w_{kj}\,n_{j}(t)-b_{k}\Bigr)\;}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Weights}: the weight $w_{kj}\in\R$ sets the strength and the sign of the influence of
+      neuron $j$ on neuron $k$.
+    \item \hilite{Bias}: the threshold $b_{k}\in\R$ sets how much input the neuron needs to fire.
+    \item \hilite{Activation function}: $\sigma$ is a step function. The neuron outputs $1$ when the
+      weighted sum reaches the threshold $b_{k}$, and $0$ otherwise.
+  \end{itemize}
+  \lecturesource{Origin story: McCulloch-Pitts Neurons: the state equation, the activation function, and the parameters.}
+\end{frame}
+
+\begin{frame}{From One Neuron to Many}
+  One neuron computes a simple function. A network of many simple neurons can compute complex
+  functions.
+
+  \vspace{0.6em}
+  The McCulloch-Pitts neuron underpins three models:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{The perceptron} is the linear classifier that Rosenblatt introduced in 1957.
+    \item \hilite{Hopfield networks} store and recall patterns.
+    \item \hilite{Boltzmann machines} are the models that we'll study after Hopfield networks.
+  \end{itemize}
+  \lecturesource{Origin story: McCulloch-Pitts Neurons: the last two paragraphs. Introduction: the order of the models.}
+\end{frame}
+
+\begin{frame}{Classical Hopfield Networks}
+  A \hilite{classical Hopfield network} is a fully connected, undirected graph of $N$ neurons:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{States}: each neuron has a binary state $s_{i}=\pm1$. The state of the network is the
+      vector $\s=(s_{1},\dots,s_{N})$.
+    \item \hilite{Connections}: each neuron connects to every other neuron, but not to itself. The network
+      has $N(N-1)/2$ edges.
+    \item \hilite{Weights}: the weight $w_{ij}$ of an edge is the same in both directions,
+      $w_{ij}=w_{ji}$.
+  \end{itemize}
+
+  \vspace{0.6em}
+  The network is recurrent. The output of each neuron is an input to every other neuron.
+  \lecturesource{Classical Hopfield Networks: the definition, and the recurrent bullet of the Hebbian learning box.}
+\end{frame}
+
+\begin{frame}{Hebbian Learning}
+  Donald Hebb proposed in 1949 that the connection between two neurons gets stronger when both neurons
+  are active together: \hilite{fire together, wire together}.
+
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{No search}: the memories that we want to store completely specify the weights. We compute
+      the weights directly, with no training iterations.
+    \item \hilite{Local}: the weight $w_{ij}$ depends only on the values of neurons $i$ and $j$ in the memories
+      that we store.
+  \end{itemize}
+
+  \vspace{0.6em}
+  In logistic regression, we had to search for the parameters step by step.
+  \lecturesource{Classical Hopfield Networks: the Hebbian learning box.}
+\end{frame}
+
+\begin{frame}{Encoding Memories}
+  Suppose we store $K$ images with one neuron for each pixel. Memory $\mu$ is the vector
+  $\bxi^{\mu}\in\{-1,1\}^{N}$, with $1$ for a white pixel and $-1$ for a black pixel.
+
+  \vspace{0.4em}
+  The \hilite{Hebbian learning rule} adds up the outer products $\bxi^{\mu}(\bxi^{\mu})^{\top}$ of the memories, and sets
+  the diagonal to zero:
+  \[
+    \boxed{\;w_{ij}=\frac1N\sum_{\mu=1}^{K}\xi_{i}^{\mu}\,\xi_{j}^{\mu}\quad(i\ne j),
+      \qquad w_{ii}=0\;}
+  \]
+  The product $\xi_{i}^{\mu}\xi_{j}^{\mu}$ is $+1$ when pixels $i$ and $j$ match in memory $\mu$, and
+  $-1$ when the two pixels differ. The weight is positive when the pixels match in most memories.
+  \lecturesource{Encoding memories into a Hopfield network: the pixel rule and the Hebbian weights.}
+\end{frame}
+
+\begin{frame}{How Many Memories Can We Store?}
+  With the Hebbian rule, the storage limit grows with the number of neurons $N$:
+  \[
+    \boxed{\;K_{\max}\approx0.138\,N\;}
+  \]
+  A network can store a number of patterns equal to about 14\% of its neurons before retrieval errors become
+  significant. For images with $28\times28=784$ pixels, $K_{\max}\approx108$.
+
+  \vspace{0.5em}
+  This estimate allows a few wrong pixels, and is for a large network with random, uncorrelated patterns. Correlated
+  memories can interfere more, and wrong recall is more likely.
+  \lecturesource{Encoding memories into a Hopfield network: How many memories can we store. Practical failure modes: correlated memories. Companion example: Task 1.}
+\end{frame}
+
+\begin{frame}{The Energy of the Network}
+  Each state $\s$ of the network has an \hilite{energy}:
+  \[
+    \boxed{\;E(\s)=-\frac12\sum_{i=1}^{N}\sum_{j=1}^{N}w_{ij}\,s_{i}s_{j}-\sum_{i=1}^{N}b_{i}s_{i}\;}
+  \]
+  The bias $b_{i}$ is typically zero, and acts as a threshold of $-b_{i}$. A positive weight $w_{ij}$ favors equal
+  states, $s_{i}=s_{j}$. A negative weight favors opposite states.
+
+  \vspace{0.4em}
+  At a \hilite{local minimum}, no flip of a single neuron lowers the energy. The Hebbian rule is meant to make each
+  memory a local minimum. Retrieval then moves downhill from the starting state.
+  \lecturesource{Algorithm: Memory retrieval: the first paragraph and the energy.}
+\end{frame}
+
+\begin{frame}{The Energy Landscape}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Hopfield-Convergence-Landscape-Schematic.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  In this sketch, the memories are local minima of the energy. The updates move the state downhill from a partial
+  memory.
+  \lecturesource{Algorithm: Memory retrieval: the figure and the first paragraph.
+    Figure: ../figs/Fig-Hopfield-Convergence-Landscape-Schematic.svg.}
+\end{frame}
+
+\begin{frame}{Updating One Neuron}
+  The \hilite{local field} of neuron $i$ is the weighted sum of the other neurons, plus the bias:
+  \[
+    h_{i}(\s)=\sum_{j=1}^{N}w_{ij}s_{j}+b_{i}
+  \]
+  An \hilite{asynchronous update} changes at most one neuron. Choose a neuron $i$ at random, and set its state to
+  the sign of its local field:
+  \[
+    \boxed{\;s_{i}'=\sign\bigl(h_{i}(\s)\bigr)\;}
+  \]
+  When $h_{i}(\s)=0$, the neuron keeps its current state.
+  \lecturesource{Algorithm: Memory retrieval: the local field and step 2 of the pseudocode.}
+\end{frame}
+
+\begin{frame}{Algorithm: Memory Retrieval}
+  \textbf{\ink{Initialize:}} Compute the weight matrix $\W=[w_{ij}]$ with the Hebbian rule. Set $\s$ to the starting state, such
+  as a corrupted image. Set $t\gets1$, and choose an iteration limit.
+
+  \vspace{0.5em}
+  \textbf{\ink{Repeat}} until the algorithm stops:
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \textbf{\ink{Choose:}} pick a random neuron $i$, and compute its local field $h_{i}(\s)$.
+    \item \textbf{\ink{Update:}} set $s_{i}\gets\sign(h_{i}(\s))$. Keep $s_{i}$ when $h_{i}(\s)=0$.
+    \item \textbf{\ink{Check:}} stop if the state $\s$ passes the stopping test. Otherwise, stop with a warning
+      when $t$ reaches the iteration limit.
+    \item \textbf{\ink{Count:}} set $t\gets t+1$.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  \textbf{\ink{Output:}} Return the final state $\s$.
+  \lecturesource{Algorithm: Memory retrieval: the pseudocode.}
+\end{frame}
+
+\begin{frame}{When Should Retrieval Stop?}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Fixed-point check}: compute the local field of every neuron. The network has converged when no
+      update would change a neuron.
+    \item \hilite{State stability}: stop when the state has not changed for a set number of updates, the
+      \hilite{patience}. The random updates may have missed an unstable neuron.
+    \item \hilite{Memory match}: stop when the state equals a stored memory. A stored memory is not always a fixed
+      point.
+  \end{itemize}
+
+  \vspace{0.6em}
+  We compare two states with the \hilite{Hamming distance}, the number of neurons whose states differ.
+  \lecturesource{Algorithm: Memory retrieval: step 5 of the pseudocode, the patience parameter, and the Hamming distance.}
+\end{frame}
+
+\begin{frame}{The Energy Never Increases}
+  Suppose the weights are symmetric, $w_{ij}=w_{ji}$, with $w_{ii}=0$. An update changes only neuron $i$, and only
+  the terms with $s_{i}$ change in the energy:
+  \begin{align*}
+    E(\s')-E(\s) &= -(s_{i}'-s_{i})\Bigl(\sum_{j=1}^{N}w_{ij}s_{j}+b_{i}\Bigr)
+      && \text{terms with }s_{i}\\
+      &= \boxed{\,-(s_{i}'-s_{i})\,h_{i}(\s)\le0\,}
+      && s_{i}'\,h_{i}(\s)=|h_{i}(\s)|
+  \end{align*}
+  Every update that flips a neuron lowers the energy. With only $2^{N}$ states, the number of flips is finite.
+
+  \vspace{0.4em}
+  If the updates keep visiting every neuron, the network reaches a fixed point.
+  \lecturesource{Convergence and Retrieval Guarantees: the convergence theorem. Companion advanced notebook: Why Classical Hopfield Networks Converge.}
+\end{frame}
+
+\begin{frame}{Is a Stored Memory a Fixed Point?}
+  Convergence does not mean that the network recalls the right memory. Set the state to one stored memory
+  $\nu$, $\s=\bxi^{\nu}$, with zero bias. The local field splits into two terms:
+  \[
+    h_{i}(\bxi^{\nu})=\underbrace{\frac{N-1}{N}\,\xi_{i}^{\nu}}_{\text{signal}}
+      +\underbrace{\frac1N\sum_{\mu\ne\nu}\xi_{i}^{\mu}\sum_{j\ne i}\xi_{j}^{\mu}\xi_{j}^{\nu}}_{\text{crosstalk }\eta_{i}^{\nu}}
+  \]
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Signal}: this term has the sign of the stored value $\xi_{i}^{\nu}$, and favors the memory.
+    \item \hilite{Crosstalk}: this term comes from the overlap of memory $\nu$ with the other memories, and can flip
+      the neuron.
+  \end{itemize}
+  \lecturesource{Convergence and Retrieval Guarantees: the retrieval stability theorem, the local field.}
+\end{frame}
+
+\begin{frame}{The Stability Margin}
+  Multiply the local field by the stored value $\xi_{i}^{\nu}$ to get the \hilite{margin} of neuron $i$:
+  \[
+    \boxed{\;m_{i}^{\nu}=\xi_{i}^{\nu}\,h_{i}(\bxi^{\nu})=\frac{N-1}{N}+\xi_{i}^{\nu}\,\eta_{i}^{\nu}\;}
+  \]
+  If $m_{i}^{\nu}>0$ for every neuron $i$, the stored memory $\bxi^{\nu}$ is a fixed point of the updates.
+
+  \vspace{0.5em}
+  Convergence and stability do not guarantee recall. A noisy starting state can still converge to a state that is not the intended
+  memory.
+  \lecturesource{Convergence and Retrieval Guarantees: the signed margin and the closing paragraph.}
+\end{frame}
+
+\begin{frame}{How Retrieval Fails}
+  The network can converge to the wrong state:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Spurious states}: the network settles into a local minimum that we never stored. Interference
+      between the memories creates these minima.
+    \item \hilite{Wrong memories}: the network converges to a different stored memory. Correlated memories and
+      heavy noise make this more likely.
+    \item \hilite{Antipatterns}: the network converges to the inverse $-\bxi^{\mu}$ of a stored memory. With zero
+      bias, a state and its inverse have the same energy.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Interference between the memories generally increases as we store more patterns.
+  \lecturesource{Practical failure modes.}
+\end{frame}
+
+\begin{frame}{Example: Recovering a Corrupted Image}
+  The network has 784 neurons, one for each pixel of a $28\times28$ image:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Store ten black-and-white images with the Hebbian rule.
+    \item Keep the first 20\% of the pixels of one image, and set the rest to $-1$.
+    \item Run the retrieval algorithm from the corrupted image.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  In our run, the network recovers the stored image exactly, with a Hamming distance of zero. The example picks the
+  images at random, and a run can occasionally end at another state.
+  \slidenote{Example:}{\href{\examplelink}{Analyze a classical Hopfield network}}
+  \lecturesource{The example box. Companion example: Tasks 1--2.}
+\end{frame}
+
+\begin{frame}{Lab: A Hopfield Network Classifier}
+  In the lab, we'll classify images of handwritten digits with a classical Hopfield network:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Store images of the digits in the network.
+    \item Add noise to an image, and use the noisy image as the starting state.
+    \item Update one neuron at a time, and compare the final state with the original image.
+  \end{enumerate}
+  \slidenote{Lab:}{\href{\lablink}{Classical Hopfield network classifier}}
+  \lecturesource{Lab section.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A classical Hopfield network stores binary patterns in its weights, and lowers its energy to recall them.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Hebbian learning.}} The weights come directly from the stored patterns, with no iterative
+      training.
+    \item \textbf{\ink{Convergence.}} Each update keeps or lowers the energy. If the updates keep visiting every
+      neuron, the network reaches a fixed point.
+    \item \textbf{\ink{Limits.}} The fixed point can be a spurious state, an antipattern, or the wrong memory.
+      Retrieval degrades as $K$ approaches $0.138\,N$.
+  \end{itemize}
+
+  \vspace{0.4em}
+  An associative memory can recall a whole pattern from a partial input.
+  \lecturesource{Summary: the three key takeaways.}
+\end{frame}
+
+\end{document}

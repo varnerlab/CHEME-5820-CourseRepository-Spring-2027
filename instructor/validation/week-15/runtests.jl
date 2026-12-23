@@ -134,6 +134,24 @@ end
     @test JLD2.load(joinpath(WEEK15, "L15c", "data", "log-vectors.jld2"), "nanogpt_parameters") == 120_064
 end
 
+@testset "L15c inverse temperature search with a certain and correct head" begin
+
+    # One head with two options, whose scores differ by 30 on every entry. A larger inverse temperature
+    # always lowers the loss, although the probability of the true option rounds to one -
+    head = L15C_EXAMPLE.Flux.Dense(Float32[15 0; -15 0], false)
+    model = L15C_EXAMPLE.MyDecisionHeads([head])
+    X = Float32[1 -1 1; 0 0 0]
+    @test L15C_EXAMPLE.fit_inverse_temperature(model, X, [1, 2, 1], 1) ≈ 20.0
+
+    # The loss from the scores matches the loss from the probabilities when nothing rounds -
+    scores = [0.3 -1.2; 0.1 0.4; -0.5 0.9]
+    P = L15C_EXAMPLE.softmax(1.7 .* scores; dims = 1)
+    @test L15C_EXAMPLE.log_loss_from_scores(scores, [1, 3], 1.7) ≈ L15C_EXAMPLE.score_answers(P, [1, 3]).log_loss
+
+    # The three pretrained heads get every familiar calibration entry right -
+    @test all(L15C_EXAMPLE.calibration.β_familiar .≈ 20.0)
+end
+
 @testset "L15c reactor notes and the held-out example in the diagram" begin
 
     # Each topic has 19 familiar and six new expressions per level -

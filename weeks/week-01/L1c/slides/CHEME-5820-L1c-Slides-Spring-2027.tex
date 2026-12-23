@@ -1,0 +1,392 @@
+% L1c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The Lloyd figure is the light TikZ PDF in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: n points x_1, ..., x_n in R^m, K clusters C_1, ...,
+% C_K with centroids mu_1, ..., mu_K, the cluster c_i of point i, and the objective J.
+% The lecture writes mu_i and sigma_i for the mean and standard deviation of a
+% feature. The deck writes \bar x_k and \sigma_k for feature k, because mu_j is
+% already the centroid of cluster j. The vector \bar x is the mean of all points.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L1c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-01}
+\newcommand{\lecturelink}{\repolink/L1c/CHEME-5820-L1c-Lecture-KMeans-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L1c/CHEME-5820-L1c-Example-KMeansCustomerSpending-Spring-2027.ipynb}
+\newcommand{\silhouettelink}{\repolink/L1c/CHEME-5820-L1c-Advanced-SilhouetteScore-Spring-2027.ipynb}
+\newcommand{\chilink}{\repolink/L1c/CHEME-5820-L1c-Advanced-CHIScore-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L1c lecture: Unsupervised Learning and Clustering Approaches.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\muv}{\symbfit{\mu}}
+\newcommand{\Cj}{\mathcal C_{j}}
+
+\title{\texorpdfstring{{\vnheavy L1c}: Unsupervised Learning\\and Clustering Approaches}{L1c: Unsupervised Learning and Clustering Approaches}}
+\subtitle{\texorpdfstring{Find groups in unlabeled data with K-means\\[3pt]CHEME 5820 Cornell University}{Find groups in unlabeled data with K-means; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we find groups in a dataset when no example has a label?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Clustering}: organize data points into groups of similar points,
+      without labels.
+    \item \hilite{Lloyd's algorithm}: assign each point to its nearest cluster center,
+      move each center to the mean of its points, and repeat.
+    \item \hilite{Limits of K-means}: see when K-means works poorly, and how to
+      choose the number of clusters.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Unsupervised Learning and Clustering Approaches}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Unsupervised Learning and Clustering Approaches}
+
+  We'll develop the K-means algorithm, look at its limitations, and compare three ways
+  to choose the number of clusters.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{K-means clustering on a consumer spending dataset}
+
+  We'll cluster 200 mall customers by gender, age, income, and spending score. Then
+  we'll compare two scores for different numbers of clusters.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Unsupervised Learning and Clustering}
+  \hilite{Unsupervised learning} works with unlabeled data. The goal is to discover
+  patterns and structure without a target variable.
+
+  \vspace{0.8em}
+  \hilite{Clustering} is one of the most common unsupervised tasks. A clustering
+  method organizes data points into groups, called clusters, so that the points in one
+  cluster are similar. We do not know the groups in advance.
+
+  \vspace{0.8em}
+  Today, we'll study K-means, arguably the most straightforward clustering algorithm.
+  \lecturesource{Background: What is unsupervised learning and clustering? The opening paragraph, the clustering definition, and the closing paragraph.}
+\end{frame}
+
+\begin{frame}{Other Ways to Cluster}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Hierarchical clustering} builds a tree of nested clusters. It
+      merges single points into larger clusters, or splits one cluster into smaller
+      ones.
+    \item \hilite{DBSCAN} groups closely packed points. It can identify
+      outliers, and the clusters can have any shape.
+    \item \hilite{Gaussian mixture models} describe the data as a combination of
+      Gaussian distributions, each with its own mean and covariance.
+  \end{itemize}
+  \lecturesource{Background: What is unsupervised learning and clustering? The three bullets on hierarchical clustering, DBSCAN, and Gaussian mixture models.}
+\end{frame}
+
+\begin{frame}{The K-means Problem}
+  Suppose we have $n$ data points $\x_{1},\dots,\x_{n}\in\mathbb R^{m}$, each with $m$
+  features. K-means puts each point into one of $K$ clusters. The number
+  $c_{i}\in\{1,\dots,K\}$ is the cluster of point $i$.
+
+  \vspace{0.4em}
+  Each cluster $j$ has a \hilite{centroid} $\muv_{j}\in\mathbb R^{m}$. K-means looks
+  for the clusters and centroids with a small within-cluster sum of squared distances:
+  \[
+    \boxed{\;J=\sum_{i=1}^{n}\lVert\x_{i}-\muv_{c_{i}}\rVert_{2}^{2}\;}
+  \]
+  Each term is the squared distance from a point to the centroid of its own cluster.
+  For a fixed $K$, a smaller $J$ means tighter clusters.
+  \lecturesource{K-means clustering (Lloyd's algorithm): the first two paragraphs. The objective J: the convergence bullet of Practical considerations.}
+\end{frame}
+
+\begin{frame}{Distance Measures Similarity}
+  K-means treats points that are close together as similar. It uses the squared
+  Euclidean distance between two vectors:
+  \[
+    d(\x,\mathbf y)^{2}=\lVert\x-\mathbf y\rVert_{2}^{2}
+      =\sum_{k=1}^{m}(x_{k}-y_{k})^{2}
+  \]
+
+  \vspace{0.3em}
+  Squaring the distance does not change which centroid is nearest, and it avoids the
+  square root.
+
+  \vspace{0.6em}
+  Each feature adds one term to the sum. A feature with a large scale can dominate the
+  distance, and we'll come back to this problem.
+  \lecturesource{K-means clustering (Lloyd's algorithm): How does K-means measure similarity?, with the sum over features written out.}
+\end{frame}
+
+\begin{frame}{Vector Norms Measure Length}
+  The Euclidean distance comes from one member of a family of norms. For $1\leq p<\infty$, the
+  \hilite{p-norm} of $\mathbf v\in\mathbb R^{m}$ is
+  $\lVert\mathbf v\rVert_{p}=\bigl(\sum_{k=1}^{m}\lvert v_{k}\rvert^{p}\bigr)^{1/p}$.
+
+  \vspace{0.7em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}l@{\hspace{1.8em}}l@{}}
+      \textbf{\ink{Norm}} & \textbf{\ink{Formula}} & \textbf{\ink{Distance}}\\
+      \hline
+      Manhattan, $p=1$ & $\sum_{k}\lvert v_{k}\rvert$ & sum of absolute differences\\
+      Euclidean, $p=2$ & $\sqrt{\sum_{k}v_{k}^{2}}$ & straight line\\
+      Maximum, $p=\infty$ & $\max_{k}\lvert v_{k}\rvert$ & largest absolute difference
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  Each norm gives a distance $d(\x,\mathbf y)=\lVert\x-\mathbf y\rVert_{p}$.
+  \lecturesource{K-means clustering (Lloyd's algorithm): What is a vector norm?}
+\end{frame}
+
+\begin{frame}{One Iteration of Lloyd’s Algorithm}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-Lloyd-Steps.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  Each point joins the cluster of its nearest centroid. Then each centroid moves from
+  its old position $\hat{\muv}_{j}$ (open) to the mean $\muv_{j}$ of its points (filled).
+  \lecturesource{K-means clustering (Lloyd's algorithm): the figure and its caption.
+    Figure: ../figs/Fig-Lloyd-Steps/Fig-Lloyd-Steps.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Lloyd’s Algorithm}
+  \textbf{\ink{Initialize:}} Given the points $\x_{1},\dots,\x_{n}$, the number of
+  clusters $K$, a tolerance $\epsilon>0$, and a maximum number of iterations, choose
+  initial centroids $\muv_{1},\dots,\muv_{K}$.
+
+  \vspace{0.4em}
+  \textbf{\ink{Repeat}} until convergence, or until the maximum number of iterations:
+  \begin{enumerate}\setlength{\itemsep}{0.35em}
+    \item \hilite{Assign} each point to its nearest centroid:
+      $\;c_{i}\leftarrow\arg\min_{j}\lVert\x_{i}-\muv_{j}\rVert_{2}^{2}$.
+    \item \hilite{Update} the centroids. Store $\hat{\muv}_{j}\leftarrow\muv_{j}$, and
+      then compute the mean of the $\lvert\Cj\rvert$ points $\Cj=\{\x_{i}:c_{i}=j\}$ in
+      each nonempty cluster:
+      $\;\muv_{j}\leftarrow\frac{1}{\lvert\Cj\rvert}\sum_{\x\in\Cj}\x$.
+    \item \hilite{Check} the largest squared move:
+      $\Delta=\max_{j}\lVert\muv_{j}-\hat{\muv}_{j}\rVert_{2}^{2}$.
+      Stop if $\Delta<\epsilon$.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} The assignments $c_{1},\dots,c_{n}$ and the centroids
+  $\muv_{1},\dots,\muv_{K}$.
+  \lecturesource{K-means clustering (Lloyd's algorithm): Algorithm, Lloyd's K-means Clustering.}
+\end{frame}
+
+\begin{frame}{Why Does Lloyd’s Algorithm Converge?}
+  Neither step can increase the objective $J$:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Assign}: each point joins its nearest centroid. The squared distance
+      from the point to its centroid cannot grow.
+    \item \hilite{Update}: the mean of a cluster is the point with the smallest sum of
+      squared distances to the points in the cluster.
+  \end{itemize}
+
+  \vspace{0.6em}
+  Every time a centroid moves, $J$ falls. There are finitely many ways to divide $n$
+  points into $K$ clusters, and the centroids must stop moving, typically within 10 to
+  50 iterations. Another clustering may still have a smaller $J$.
+  \lecturesource{K-means clustering (Lloyd's algorithm): the convergence bullet of Practical considerations. Limitations: Sensitivity to initialization.}
+\end{frame}
+
+\begin{frame}{Where Should the Centroids Start?}
+  Different initial centroids can lead to different clusters. A poor start can end with
+  a large $J$. Two strategies help:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{K-means++}: choose the first centroid at random from the data points.
+      Choose each new centroid with a probability proportional to its squared distance
+      from the nearest centroid already chosen, which spreads the centroids apart.
+    \item \hilite{Multiple random starts}: run the algorithm 10 to 50 times from
+      different initial centroids. Keep the run with the smallest $J$.
+  \end{itemize}
+  \lecturesource{K-means clustering (Lloyd's algorithm): Initialization strategies, first two bullets. Limitations: Sensitivity to initialization.}
+\end{frame}
+
+\begin{frame}{Settings and Cost}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Tolerance}: for features with unit variance, typical values of
+      $\epsilon$ are $10^{-4}$ to $10^{-6}$.
+    \item \hilite{Maximum iterations}: 300 is a common default, and it leaves a large
+      safety margin.
+    \item \hilite{Cost}: each iteration computes the distance from $n$ points to $K$
+      centroids in $m$ dimensions. The cost of $t$ iterations is $O(nKm\cdot t)$.
+    \item \hilite{Mini-batches}: for a very large dataset, each iteration can use a
+      random sample of $B$ points instead of all $n$ points. We trade some accuracy
+      for speed.
+  \end{itemize}
+  \lecturesource{K-means clustering (Lloyd's algorithm): Initialization strategies, last two bullets, the convergence check, and the complexity bullet of Practical considerations.}
+\end{frame}
+
+\begin{frame}{What Are the Limitations of K-means?}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{We must choose $K$.} Too many clusters split natural groups, and too
+      few clusters merge distinct groups.
+    \item \hilite{The start matters.} Different initial centroids can give
+      different clusters.
+    \item \hilite{Outliers move the centroids.} A centroid is a mean, and one distant
+      point can pull the mean away from the other points.
+    \item \hilite{The boundaries are linear.} K-means works well for round,
+      well-separated clusters. It can fail for elongated, crescent-shaped, or
+      overlapping clusters.
+  \end{itemize}
+  \lecturesource{What are the limitations of K-means? The four issues.}
+\end{frame}
+
+\begin{frame}{Scale the Features First}
+  Suppose one feature is income in dollars, and another feature is age in years. The
+  income differences are usually much larger, and income can dominate the distance.
+
+  \vspace{0.4em}
+  A common fix is to \hilite{standardize} each feature $k$:
+  \[
+    \boxed{\;x_{k}^{\text{scaled}}=\frac{x_{k}-\bar x_{k}}{\sigma_{k}}\;}
+    \qquad k=1,2,\dots,m
+  \]
+  where $\bar x_{k}$ is the mean and $\sigma_{k}>0$ is the standard deviation of
+  feature $k$ over the dataset. Every scaled feature has zero mean and unit variance.
+
+  \vspace{0.4em}
+  Look for outliers before clustering, because they also distort the centroids.
+  \lecturesource{What are the limitations of K-means? Feature scaling and data preprocessing.}
+\end{frame}
+
+\begin{frame}{How Many Clusters Should We Choose?}
+  Run K-means for several values of $K$, and compare the results:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Elbow method}: plot $J$ against $K$. Look for the bend where more
+      clusters stop reducing $J$ by much. The choice is subjective.
+    \item \hilite{Silhouette method}: compare each point with its own cluster and with
+      the nearest other cluster.
+    \item \hilite{Calinski--Harabasz index}: compare the spread between the clusters
+      with the spread within the clusters.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Knowledge of the problem also matters. For example, marketing teams often prefer
+  three to five customer groups.
+  \lecturesource{What are the limitations of K-means? How many clusters should we choose?}
+\end{frame}
+
+\begin{frame}{The Silhouette Score}
+  For each point $i$, let $a(i)$ be the average distance to the other points in its own
+  cluster. Let $b(i)$ be the smallest average distance to the points in another
+  cluster. The silhouette score is:
+  \[
+    \boxed{\;s(i)=\frac{b(i)-a(i)}{\max\{a(i),b(i)\}}\;}
+    \qquad -1\leq s(i)\leq1
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Near $1$: the point is much closer to its own cluster.
+    \item Near $0$: the point is about as close to another cluster as to its own.
+    \item Near $-1$: the point may be in the wrong cluster.
+  \end{itemize}
+
+  \vspace{0.3em}
+  We average $s(i)$ over the points, and look for the $K$ with the highest average.
+  \slidenote{Advanced:}{\href{\silhouettelink}{Mathematical Foundations of the Silhouette Score}.
+    By convention, $s(i)=0$ for a point alone in its cluster.}
+  \lecturesource{Companion example: Silhouette method. Advanced notebook: Pointwise Silhouette Values and Aggregate Silhouette Score.}
+\end{frame}
+
+\begin{frame}{The Calinski–Harabasz Index}
+  Let $\bar{\x}$ be the mean of all $n$ points. The index compares two sums of squares:
+  \[
+    \boxed{\;\text{CHI}=\frac{B_{K}}{W_{K}}\times\frac{n-K}{K-1}\;}
+    \qquad 1<K<n
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Between clusters}:
+      $B_{K}=\sum_{j=1}^{K}\lvert\Cj\rvert\,\lVert\muv_{j}-\bar{\x}\rVert_{2}^{2}$ grows
+      as the centroids move apart.
+    \item \hilite{Within clusters}: $W_{K}=J$ is small when the clusters are tight.
+  \end{itemize}
+
+  \vspace{0.4em}
+  The second factor adjusts for the number of clusters. A higher index suggests tighter
+  and better separated clusters.
+  \slidenote{Advanced:}{\href{\chilink}{Mathematical Foundations of the Calinski-Harabasz Index}}
+  \lecturesource{Companion example: Calinski--Harabasz index (CHI). Advanced notebook: Variance Decomposition and The Calinski-Harabasz Index. The within-cluster sum of squares equals the objective J of the lecture.}
+\end{frame}
+
+\begin{frame}{Example: Clustering Mall Customers}
+  The dataset has 200 customers and four features: gender, age, annual income in
+  thousands of dollars, and a spending score from 1 to 100.
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Plot income against spending score. The plot suggests at least five groups.
+    \item Run Lloyd's algorithm with $K=5$ on the original features, without scaling.
+    \item Compute the silhouette score and the Calinski--Harabasz index for
+      $K=2,\dots,10$.
+  \end{enumerate}
+  \slidenote{Example:}{\href{\examplelink}{K-means clustering on a consumer spending dataset}}
+  \lecturesource{The example box. Companion example: Setup, Data, and Prerequisites, Constants, and Tasks 1--2.}
+\end{frame}
+
+\begin{frame}{Example: Five Groups of Customers}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{}r@{\hspace{2.2em}}r@{\hspace{2.2em}}r@{\hspace{2.2em}}l@{}}
+      \textbf{\ink{Customers}} & \textbf{\ink{Income}} & \textbf{\ink{Spending}}
+        & \textbf{\ink{Group}}\\
+      \hline
+      76 & 55 & 49 & middle income, middle spending\\
+      39 & 87 & 82 & high income, high spending\\
+      37 & 87 & 18 & high income, low spending\\
+      25 & 28 & 77 & low income, high spending\\
+      23 & 26 & 21 & low income, low spending
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  Each row shows the mean income, in thousands of dollars, and the mean spending score
+  of one group.
+
+  \vspace{0.4em}
+  In separate runs, with one start for each $K$, the silhouette score is highest at
+  $K=5$, and the Calinski--Harabasz index is highest at $K=9$. The scores can disagree.
+  \lecturesource{Companion example: Clustering, What is in each cluster?, Silhouette method, and Calinski--Harabasz index (CHI). The numbers are the output of the example code with its seed, 1234.}
+\end{frame}
+
+\begin{frame}{Summary}
+  K-means finds groups in unlabeled data by moving $K$ centroids.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Two steps.}} Lloyd's algorithm assigns each point to its nearest
+      centroid, and then moves each centroid to the mean of its points.
+    \item \textbf{\ink{Choosing $K$.}} We specify the number of clusters in advance. The
+      elbow, silhouette, and Calinski--Harabasz methods help us choose.
+    \item \textbf{\ink{Limitations.}} The start, outliers, and the feature scales can
+      change the clusters. K-means works best on round, separated clusters.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Scale the features first, and run K-means from several starts.
+  \lecturesource{Summary: the opening sentence and the three key takeaways.}
+\end{frame}
+
+\end{document}

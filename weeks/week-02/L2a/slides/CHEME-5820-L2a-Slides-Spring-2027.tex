@@ -1,0 +1,443 @@
+% L2a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The four TikZ figures are the light PDFs in ../figs, and the two rings are
+% the PNG in ../figs, all copied by `make figures`.
+%
+% Notation follows the lecture: n points x_1, ..., x_n in R^m, the weighted adjacency
+% matrix W, the degree matrix D, the Laplacian L = D - W, the normalized Laplacian
+% L_sym, and a vector f with one value for each vertex. A cluster is a set A_k of
+% vertices with the indicator vector 1_{A_k}. Lowercase k is also the neighbor count
+% of a k-nearest-neighbor graph, as in the lecture, and K is the number of clusters.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L2a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-02}
+\newcommand{\lecturelink}{\repolink/L2a/CHEME-5820-L2a-Lecture-SpectralClustering-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L2a/CHEME-5820-L2a-Example-SpectralClusteringCustomers-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L2a lecture: Spectral Clustering with the Graph Laplacian.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\f}{\mathbf f}
+\newcommand{\W}{\mathbf W}
+\newcommand{\D}{\mathbf D}
+\newcommand{\Lap}{\mathbf L}
+\newcommand{\Lsym}{\mathbf L_{\text{sym}}}
+\newcommand{\A}{\mathcal A}
+
+\title{\texorpdfstring{{\vnheavy L2a}: Spectral Clustering\\with the Graph Laplacian}{L2a: Spectral Clustering with the Graph Laplacian}}
+\subtitle{\texorpdfstring{Find clusters of any shape from a graph of neighbors\\[3pt]CHEME 5820 Cornell University}{Find clusters of any shape from a graph of neighbors; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we find clusters that are not compact or round?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Similarity graph}: join data points by edges, with weights that
+      measure how alike two points are.
+    \item \hilite{Graph Laplacian}: count the connected components of a graph from the
+      zero eigenvalues of a symmetric matrix.
+    \item \hilite{Spectral clustering}: build a matrix of Laplacian eigenvectors, and
+      run K-means on its rows.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Spectral Clustering with the Graph Laplacian}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Spectral Clustering with the Graph Laplacian}
+
+  We'll build a graph of neighbors from the data, compute the eigenvectors of its
+  Laplacian matrix, and use the eigenvectors to cluster the points.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Spectral clustering of a consumer spending dataset}
+
+  We'll cluster 200 customers by annual income and spending score. We'll choose the
+  number of clusters from the eigenvalues, and compare the result with K-means.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{When K-means Fails}
+  \centering
+  \includegraphics[width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-TwoRings-KMeans.png}
+
+  \vspace{0.2em}
+  \raggedright
+  The crosses mark the two centroids. K-means splits the points along a straight line,
+  and no straight line separates the inner ring from the outer ring.
+  \lecturesource{When K-means Fails: the opening paragraph, the figure, and its caption.
+    Figure: ../figs/Fig-TwoRings-KMeans.png.}
+\end{frame}
+
+\begin{frame}{The Similarity Graph}
+  We see two rings because each point lies close to its neighbors on the same ring. A
+  \hilite{similarity graph} records which points are neighbors.
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Vertices}: one vertex $i$ for each of the $n$ data points
+      $\x_{i}\in\mathbb R^{m}$ with $m$ features.
+    \item \hilite{Edges}: an edge joins two points that are alike. Its weight
+      $w_{ij}>0$ measures how alike the two points are.
+    \item \hilite{Weighted adjacency matrix}: $\W\in\mathbb R^{n\times n}$ holds the
+      weights, with zero where there is no edge. The matrix $\W$ is symmetric, and its
+      diagonal is zero.
+  \end{itemize}
+  \lecturesource{When K-means Fails: the closing paragraph. The Similarity Graph: the first two paragraphs.}
+\end{frame}
+
+\begin{frame}{The Gaussian Similarity}
+  The \hilite{Gaussian similarity} of two points decays with their squared Euclidean
+  distance:
+  \[
+    \boxed{\;w_{ij}=\exp\left(-\frac{\lVert\x_{i}-\x_{j}\rVert_{2}^{2}}{2\sigma^{2}}\right)\;}
+    \qquad i\neq j
+  \]
+
+  \vspace{0.2em}
+  The width $\sigma>0$ sets how fast the weight falls with distance. The weight is near
+  one for points much closer together than $\sigma$, and near zero for points much
+  farther apart than $\sigma$.
+
+  \vspace{0.5em}
+  Every pair of points gets a positive weight, and the graph is
+  \hilite{fully connected}.
+  \lecturesource{The Similarity Graph: the Gaussian similarity box and the fully connected graph.}
+\end{frame}
+
+\begin{frame}{The k-Nearest-Neighbor Graph}
+  A \hilite{k-nearest-neighbor graph} keeps only the edges between close neighbors. It
+  keeps the weight $w_{ij}$ when $\x_{j}$ is one of the $k$ nearest neighbors of
+  $\x_{i}$, or the other way around. All other weights are zero.
+
+  \vspace{0.7em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item One of the two conditions is enough, which keeps $\W$ symmetric.
+    \item For the two rings, we choose $k$ so that every edge stays on one ring, and each
+      ring stays in one piece. The graph then has two separate pieces, called
+      \hilite{connected components}.
+  \end{itemize}
+  \lecturesource{The Similarity Graph: the k-nearest-neighbor graph and its two bullets.}
+\end{frame}
+
+\begin{frame}{Degrees and the Graph Laplacian}
+  The \hilite{degree} of vertex $i$ is the total weight of its edges. The degree matrix
+  $\D$ holds the degrees on its diagonal:
+  \[
+    d_{i}=\sum_{j=1}^{n}w_{ij}\qquad\qquad\D=\text{diag}(d_{1},\dots,d_{n})
+  \]
+  The \hilite{graph Laplacian} is the difference between the degree matrix and the
+  weighted adjacency matrix:
+  \[
+    \boxed{\;\Lap=\D-\W\;}
+  \]
+  The Laplacian is symmetric, because $\D$ and $\W$ are symmetric. Each row of $\Lap$
+  sums to zero, because the degree cancels the edge weights.
+  \lecturesource{The Similarity Graph: the degree and the degree matrix. The Graph Laplacian: the definition and the first paragraph.}
+\end{frame}
+
+\begin{frame}{One Row for Each Vertex}
+  \centering
+  \includegraphics[width=\textwidth,height=0.56\paperheight,keepaspectratio]{assets/Fig-Laplacian-Matrices.pdf}
+
+  \vspace{0.6em}
+  \raggedright
+  Vertex 1 has two edges, with the weights 0.6 and 0.3, and its degree is 0.9. Row 1
+  of~$\Lap$ holds the degree, and the two weights with a minus sign:
+  $0.9-0.6-0.3=0$.
+  \lecturesource{The Graph Laplacian: the figure and its caption.
+    Figure: ../figs/Fig-Laplacian-Matrices/Fig-Laplacian-Matrices.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{What Does the Laplacian Measure?}
+  Let $\f\in\mathbb R^{n}$ assign a value $f_{i}$ to each vertex $i$. Then:
+  \begin{align*}
+    \f^{\top}\Lap\f
+      &=\sum_{i=1}^{n}d_{i}f_{i}^{2}-\sum_{i=1}^{n}\sum_{j=1}^{n}w_{ij}f_{i}f_{j}
+        && \text{expand $\f^{\top}(\D-\W)\f$}\\
+      &=\boxed{\,\frac12\sum_{i=1}^{n}\sum_{j=1}^{n}w_{ij}\left(f_{i}-f_{j}\right)^{2}\,}
+        && \text{use $d_{i}=\textstyle\sum_{j}w_{ij}$ and $w_{ij}=w_{ji}$}
+  \end{align*}
+
+  \vspace{0.2em}
+  The \hilite{quadratic form} multiplies each squared difference of $\f$ across an edge
+  by the edge weight, and adds the results. A difference across a strong edge counts
+  more than the same difference across a weak edge.
+  \lecturesource{The Graph Laplacian: What does the Laplacian measure? The lecture also shows the middle step.}
+\end{frame}
+
+\begin{frame}{Labels for Two Clusters}
+  Suppose $f_{i}=1$ for the vertices in one cluster, and $f_{i}=0$ for the vertices in
+  the other cluster. Then $\f^{\top}\Lap\f$ is the total weight of the edges between
+  the two clusters. For the graph with four vertices:
+
+  \vspace{0.7em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}l@{\hspace{1.8em}}l@{\hspace{1.8em}}l@{}}
+      \textbf{\ink{Labels $\f$}} & \textbf{\ink{Clusters}}
+        & \textbf{\ink{Edges between}} & \textbf{\ink{$\f^{\top}\Lap\f$}}\\
+      \hline
+      $(1,1,0,0)$ & $\{1,2\}$ and $\{3,4\}$ & $w_{13}$ & $0.3$\\
+      $(1,0,1,0)$ & $\{1,3\}$ and $\{2,4\}$ & $w_{12}$ and $w_{34}$ & $0.6+0.5=1.1$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  The first labels separate the clusters at the weakest edge, and give the smaller
+  value.
+  \lecturesource{The Graph Laplacian: Example, labels for two clusters. Why do we need a normalized Laplacian? The total weight of the edges between two clusters.}
+\end{frame}
+
+\begin{frame}{Properties of the Graph Laplacian}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Positive semidefinite}: $\f^{\top}\Lap\f\geq0$ for every vector $\f$.
+      The eigenvalues are real and nonnegative,
+      $0\leq\lambda_{1}\leq\lambda_{2}\leq\dots\leq\lambda_{n}$.
+    \item \hilite{A zero eigenvalue}: each row of $\Lap$ sums to zero. The vector of ones
+      satisfies $\Lap\mathbf 1=\mathbf 0$, and $\lambda_{1}=0$.
+    \item \hilite{Zero eigenvalues count the connected components}: a graph with $K$
+      components $\A_{1},\dots,\A_{K}$ has exactly $K$ zero eigenvalues.
+  \end{itemize}
+
+  \vspace{0.6em}
+  Each component $\A_{k}$ gives one eigenvector of the zero eigenvalue, its
+  \hilite{indicator vector} $\mathbf 1_{\A_{k}}$. Its entries are one for the vertices in
+  $\A_{k}$, and zero for all other vertices.
+  \lecturesource{The Graph Laplacian: Properties of the graph Laplacian.}
+\end{frame}
+
+\begin{frame}{Why Do Zero Eigenvalues Count Pieces?}
+  Suppose $\f$ is an eigenvector of the zero eigenvalue. Then:
+  \[
+    \f^{\top}\Lap\f=\frac12\sum_{i=1}^{n}\sum_{j=1}^{n}w_{ij}\left(f_{i}-f_{j}\right)^{2}=0
+  \]
+
+  \vspace{0.2em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item No term is negative, and every term must be zero. Vertices joined by an edge
+      have equal values, $f_{i}=f_{j}$.
+    \item We can reach every vertex of a connected component along its edges. The vector
+      $\f$ is constant on each component.
+    \item The vector $\f$ is a linear combination of the $K$ indicator vectors, and
+      $\Lap$ has exactly $K$ zero eigenvalues.
+  \end{enumerate}
+  \lecturesource{The Graph Laplacian: the argument for the third property, written as three steps.}
+\end{frame}
+
+\begin{frame}{One Piece or Two?}
+  \centering
+  \includegraphics[width=0.86\textwidth,height=0.54\paperheight,keepaspectratio]{assets/Fig-Components-Small.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  The rounded eigenvalues are $0$, $0.22$, $1.08$, and $1.50$ on the left, and $0$, $0$,
+  $1.0$, and $1.2$ on the right. The number of zeros equals the number of pieces.
+  \lecturesource{The Graph Laplacian: Example, one piece or two?
+    Figure: ../figs/Fig-Components-Small/Fig-Components-Small.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{The Lone Point Problem}
+  \centering
+  \includegraphics[width=\textwidth,height=0.54\paperheight,keepaspectratio]{assets/Fig-Lone-Point.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  The cheapest cut separates only the lone point: $0.1$ is less than $0.3$. The
+  normalized Laplacian $\Lsym$ scales the weights by the degrees, and the edge between
+  the two groups becomes the weakest edge.
+  \lecturesource{The Graph Laplacian: Why do we need a normalized Laplacian?, the figure, and What does the scaling change?
+    Figure: ../figs/Fig-Lone-Point/Fig-Lone-Point.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{The Normalized Laplacian}
+  The \hilite{normalized Laplacian} scales each edge weight by the degrees of its two
+  vertices:
+  \[
+    \boxed{\;\Lsym=\D^{-1/2}\,\Lap\,\D^{-1/2}=\mathbf I-\D^{-1/2}\,\W\,\D^{-1/2}\;}
+  \]
+  where $\mathbf I$ is the identity matrix, and
+  $\D^{-1/2}=\text{diag}(1/\sqrt{d_{1}},\dots,1/\sqrt{d_{n}})$. Every degree must be
+  positive.
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Entries}: one on the diagonal, and $-w_{ij}/\sqrt{d_{i}d_{j}}$ for
+      $i\neq j$.
+    \item \hilite{Lone point}: its degree is $0.1$, and the degree of its neighbor is
+      $0.9+0.9+0.1=1.9$. The scaled weight of its edge is $0.1/\sqrt{(0.1)(1.9)}\approx0.23$.
+  \end{itemize}
+  \lecturesource{The Graph Laplacian: the normalized Laplacian and What does the scaling change?}
+\end{frame}
+
+\begin{frame}{What Does the Normalized Laplacian Keep?}
+  The normalized Laplacian is symmetric and positive semidefinite. Its eigenvalues lie
+  between $0$ and $2$, with one zero eigenvalue for each connected component.
+
+  \vspace{0.6em}
+  Each component $\A_{k}$ gives one eigenvector of the zero eigenvalue, the
+  \hilite{scaled indicator vector}:
+  \[
+    \bigl(\D^{1/2}\,\mathbf 1_{\A_{k}}\bigr)_{i}=
+      \begin{cases}
+        \sqrt{d_{i}} & \text{if vertex $i$ is in $\A_{k}$}\\
+        0 & \text{otherwise}
+      \end{cases}
+  \]
+
+  \vspace{0.2em}
+  For the four-vertex graph in two pieces, the two vectors are:
+  \[
+    (\sqrt{0.6},\sqrt{0.6},0,0)\qquad\text{and}\qquad(0,0,\sqrt{0.5},\sqrt{0.5})
+  \]
+  \lecturesource{The Graph Laplacian: the last two paragraphs, on the properties and the scaled indicator vectors.}
+\end{frame}
+
+\begin{frame}{From Rings to Points}
+  \centering
+  \includegraphics[width=\textwidth,height=0.6\paperheight,keepaspectratio]{assets/Fig-Rings-Steps.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  The eigenvectors of $\Lsym$ give each point new coordinates, the
+  \hilite{spectral embedding}. Each separate ring becomes a single point. Weak edges
+  between the rings would give two tight groups instead.
+  \lecturesource{Spectral Clustering: the opening paragraph, the figure, and its caption.
+    Figure: ../figs/Fig-Rings-Steps/Fig-Rings-Steps.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{The Spectral Clustering Algorithm}
+  \textbf{\ink{Initialize:}} Given the points $\x_{1},\dots,\x_{n}$, choose the number of
+  clusters $K$ and the width $\sigma>0$, with the neighbor count $k$ for a
+  k-nearest-neighbor graph.
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.3em}
+    \item \hilite{Similarity graph}: compute $\W$ and the degrees $d_{1},\dots,d_{n}$.
+    \item \hilite{Laplacian}: form $\Lsym=\mathbf I-\D^{-1/2}\,\W\,\D^{-1/2}$.
+    \item \hilite{Eigenvectors}: place orthonormal eigenvectors of the $K$ smallest
+      eigenvalues of $\Lsym$ in the columns of $\mathbf V\in\mathbb R^{n\times K}$.
+    \item \hilite{Embedding}: scale each row $i$ of $\mathbf V$ to unit length, and call
+      it $\mathbf u_{i}$.
+    \item \hilite{Cluster}: run K-means with $K$ clusters on
+      $\mathbf u_{1},\dots,\mathbf u_{n}$.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} Each point $\x_{i}$ gets the cluster $c_{i}$ of its row
+  $\mathbf u_{i}$.
+  \slidenote{Source:}{\href{https://proceedings.neurips.cc/paper_files/paper/2001/hash/801272ee79cfde7fa5960571fee36b9b-Abstract.html}{Ng, Jordan, and Weiss (2001)}}
+  \lecturesource{Spectral Clustering: Algorithm, Normalized Spectral Clustering.}
+\end{frame}
+
+\begin{frame}{Choosing the Number of Clusters}
+  Let $\lambda_{1}\leq\dots\leq\lambda_{n}$ be the eigenvalues of $\Lsym$. With $K$
+  well-separated clusters, the first $K$ eigenvalues lie near zero, and the next is much
+  larger. The \hilite{eigengap heuristic} chooses the largest gap:
+  \[
+    \boxed{\;K=\arg\max_{\ell=1,\dots,J-1}\left(\lambda_{\ell+1}-\lambda_{\ell}\right)\;}
+  \]
+  where $J$ is the number of smallest eigenvalues that we examine, usually ten.
+
+  \vspace{0.5em}
+  The gap can shrink when the clusters overlap, or when a large width $\sigma$ joins
+  points of different clusters by strong edges.
+  \lecturesource{Spectral Clustering: Choosing the Number of Clusters.}
+\end{frame}
+
+\begin{frame}{A Graph Cut Behind the Eigenvectors}
+  A partition into sets $\A_{1},\dots,\A_{K}$ \hilite{cuts} every edge between two
+  different sets. The \hilite{normalized cut} of
+  \href{https://doi.org/10.1109/34.868688}{Shi and Malik (2000)} is:
+  \[
+    \text{Ncut}(\A_{1},\dots,\A_{K})
+      =\sum_{k=1}^{K}\frac{\text{cut}(\A_{k})}{\text{vol}(\A_{k})}
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item $\text{cut}(\A_{k})$ is the total weight of the edges that leave $\A_{k}$.
+    \item $\text{vol}(\A_{k})$ is the total degree of the vertices in $\A_{k}$.
+  \end{itemize}
+
+  \vspace{0.4em}
+  A good partition cuts only weak edges. For the same positive cut, a set with a small
+  volume, such as a lone point, adds a larger term to the sum.
+  \lecturesource{Spectral Clustering as a Relaxed Graph Cut: the normalized cut.}
+\end{frame}
+
+\begin{frame}{Spectral Clustering Solves a Relaxed Problem}
+  Write a partition as a matrix $\mathbf T\in\mathbb R^{n\times K}$, with entries
+  $\sqrt{d_{i}/\text{vol}(\A_{k})}$ when vertex $i$ is in $\A_{k}$, and zero otherwise.
+  The normalized cut equals the trace, the sum of the
+  diagonal entries, and we minimize:
+  \[
+    \min_{\A_{1},\dots,\A_{K}}\;\text{tr}\left(\mathbf T^{\top}\Lsym\mathbf T\right)
+    \quad\text{subject to}\quad\mathbf T^{\top}\mathbf T=\mathbf I
+  \]
+
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \hilite{Hard}: $\mathbf T$ must come from a partition.
+    \item \hilite{Relaxed}: allow any real $\mathbf T$ with orthonormal columns. The
+      eigenvectors of the $K$ smallest eigenvalues attain the minimum,
+      $\lambda_{1}+\dots+\lambda_{K}$.
+  \end{itemize}
+
+  \vspace{0.3em}
+  K-means on the scaled rows then gives a partition, which may not have the smallest
+  normalized cut.
+  \lecturesource{Spectral Clustering as a Relaxed Graph Cut: the relaxation box, with the entries of T = D^{1/2} H written out, and the two closing paragraphs.}
+\end{frame}
+
+\begin{frame}{Example: Customers by Income and Spending}
+  We standardize the annual income and the spending score of 200 customers, and use the
+  Gaussian similarity with $\sigma=0.5$.
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Eigenvalues}: the first five lie below $0.18$, and the sixth is about
+      $0.37$. The largest gap gives five clusters.
+    \item \hilite{Comparison}: spectral clustering and K-means agree on 199 of the 200
+      customers. These clusters are compact and well separated.
+  \end{itemize}
+
+  \vspace{0.5em}
+  On the two rings, K-means puts only about half of the points in the right ring.
+  Spectral clustering with a graph of neighbors puts every point in the right ring.
+  \slidenote{Example:}{\href{\examplelink}{Spectral clustering of a consumer spending dataset}}
+  \lecturesource{The example box. Companion example: Setup, Data, and Prerequisites, and Tasks 1--3, with the two rings from the paragraph Why use spectral clustering?}
+\end{frame}
+
+\begin{frame}{Summary}
+  Spectral clustering finds clusters from the eigenvectors of a graph, and can separate
+  clusters that K-means cannot.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Similarity graph.}} The Gaussian width sets how fast the edge
+      weights fall with distance. The neighbor count sets which edges remain.
+    \item \textbf{\ink{Laplacian.}} The number of zero eigenvalues equals the number of
+      connected components of the graph.
+    \item \textbf{\ink{Algorithm.}} Spectral clustering is K-means on the scaled rows of
+      an eigenvector matrix. The largest eigenvalue gap suggests the number of clusters.
+  \end{itemize}
+
+  \vspace{0.4em}
+  The Laplacian has one row per data point, and the cost grows quickly with $n$.
+  \lecturesource{Summary: the opening sentence, the three key takeaways, and the closing sentence.}
+\end{frame}
+
+\end{document}

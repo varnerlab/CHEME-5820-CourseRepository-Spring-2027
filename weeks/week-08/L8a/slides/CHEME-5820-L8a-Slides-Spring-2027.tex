@@ -1,0 +1,361 @@
+% L8a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is converted from the lecture's SVG in ../figs by `make figures`.
+%
+% Notation follows the lecture: the layers i = 0, 1, ..., L with m_i nodes, the input
+% x (augmented with a 1), the layer output z^(i) and its augmented form z-tilde^(i),
+% the parameter vector w_j^(i) and bias b_j^(i) of node j in layer i, the activation
+% function sigma_i, the layer function f_i, the matrix W_i with one row per node, all
+% parameters theta, and the prediction y-hat. The training slides follow the companion
+% backpropagation notebook: n training examples, loss L(theta), learning rate alpha,
+% and mini-batch size B.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L8a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-08}
+\newcommand{\lecturelink}{\repolink/L8a/CHEME-5820-L8a-Lecture-FeedforwardNetworks-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L8a/CHEME-5820-L8a-Example-FeedforwardDigits-Spring-2027.ipynb}
+\newcommand{\backproplink}{\repolink/L8a/CHEME-5820-L8a-Advanced-Backpropagation-Spring-2027.ipynb}
+\newcommand{\activationlink}{\repolink/L8a/CHEME-5820-L8a-Advanced-ActivationFunctions-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L8a lecture: Feedforward Neural Networks (FNNs).}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\z}{\mathbf z}
+\newcommand{\zt}{\tilde{\mathbf z}}
+\newcommand{\w}{\mathbf w}
+\newcommand{\W}{\mathbf W}
+\newcommand{\yh}{\hat{\mathbf y}}
+\newcommand{\Loss}{\mathcal L}
+
+\title{\texorpdfstring{{\vnheavy L8a}: Feedforward\\Neural Networks}{L8a: Feedforward Neural Networks}}
+\subtitle{\texorpdfstring{A neural network is a composition of simple functions\\[3pt]CHEME 5820 Cornell University}{A neural network is a composition of simple functions; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How does a neural network turn an input into a prediction, and how does it learn?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Architecture}: arrange nodes in layers, and pass information from the
+      input to the output without cycles.
+    \item \hilite{Function composition}: write the whole network as one function, built
+      from one function for each layer.
+    \item \hilite{Training}: compute the gradient of a loss function with
+      backpropagation, and update the parameters with gradient descent.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Feedforward Neural Networks (FNNs)}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Feedforward Neural Networks (FNNs)}
+
+  In a recurrent network, information can flow in cycles. In a feedforward neural
+  network (FNN), information flows in one direction only.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Classifying images of handwritten digits}
+
+  We'll build an FNN that reads images of handwritten digits. Then we'll compare its
+  accuracy on images that the network has seen and on new images.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{A Feedforward Neural Network}
+  \centering
+  \includegraphics[trim=476 20 206 38,clip,width=0.94\textwidth,height=0.62\paperheight,keepaspectratio]{assets/nn-4.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  This network has five input nodes, twelve hidden nodes, and three output nodes. Each
+  node connects to every node of the next layer.
+  \lecturesource{The figure and the first paragraph of Feedforward Neural Networks.
+    Figure: ../figs/nn-4.svg, cropped to the network.}
+\end{frame}
+
+\begin{frame}{Three Kinds of Layers}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Input layer}: each node passes one feature of the input to the next
+      layer, and does no computation.
+    \item \hilite{Hidden layers}: each node computes a new value from the outputs of the
+      previous layer. A network with several hidden layers is called a deep
+      neural network.
+    \item \hilite{Output layer}: the nodes produce the prediction of the network. In a
+      classification problem, the outputs can be the probabilities of the classes.
+  \end{itemize}
+
+  \vspace{0.7em}
+  We choose the number of hidden layers, and the number of nodes in each of them.
+  \lecturesource{Feedforward Neural Networks: the three layer bullets.}
+\end{frame}
+
+\begin{frame}{What Does One Node Compute?}
+  A hidden node takes the outputs $z_{1},\dots,z_{m}$ of the previous layer. The node has one
+  weight for each of these values, and a bias $b$:
+  \[
+    a=\underbrace{w_{1}z_{1}+w_{2}z_{2}+\dots+w_{m}z_{m}+b}_{\text{weighted sum plus bias}}
+    \qquad\qquad
+    \text{output}=\underbrace{\sigma(a)}_{\text{activation}}
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The weights and the bias are the \hilite{parameters} of the node.
+    \item The \hilite{activation function} $\sigma$ is usually nonlinear. Nonlinear
+      activations let the network learn relationships that a linear model cannot.
+  \end{itemize}
+  \lecturesource{Feedforward Neural Networks: the hidden layer bullet. Strengths: the non-linearity bullet. The sum is the lecture's inner product, written out.}
+\end{frame}
+
+\begin{frame}{Common Activation Functions}
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}l@{\hspace{1.8em}}l@{}}
+      \textbf{\ink{Name}} & \textbf{\ink{Function}} & \textbf{\ink{Common use}}\\
+      \hline
+      ReLU & $\max(0,a)$ & hidden layers of deep networks\\[0.35em]
+      Tanh & $\dfrac{e^{a}-e^{-a}}{e^{a}+e^{-a}}$ & hidden layers, output in $(-1,1)$\\[1.1em]
+      Sigmoid & $\dfrac{1}{1+e^{-a}}$ & two classes, output in $(0,1)$\\[1.1em]
+      Softmax & $\dfrac{e^{a_{j}}}{\sum_{k}e^{a_{k}}}$ & many classes, outputs sum to one
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.2em}
+  For softmax, $a_{j}$ is the value for class $j$, and the sum includes every class $k$. The
+  other functions act on one node at a time.
+  \slidenote{Advanced:}{\href{\activationlink}{Activation functions}}
+  \lecturesource{Feedforward Neural Networks: the output layer bullet. The functions: the companion activation functions notebook.}
+\end{frame}
+
+\begin{frame}{Notation for a Network with $L$ Layers}
+  Number the layers $i=0,1,\dots,L$, and let layer $i$ have $m_{i}$ nodes:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{\hspace{2em}}l@{}}
+      \textbf{\ink{Layer}} & \textbf{\ink{Index}} & \textbf{\ink{Number of nodes}}\\
+      \hline
+      Input & $i=0$ & $m_{0}=d_{in}$\\
+      Hidden & $i=1,\dots,L-1$ & $m_{i}$\\
+      Output & $i=L$ & $m_{L}=d_{out}$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  The vector $\z^{(i)}\in\mathbb R^{m_{i}}$ holds the outputs of layer $i$. The outputs of
+  the last layer are the prediction, $\yh=\z^{(L)}$.
+
+  \vspace{0.5em}
+  The input layer does no computation, and $L$ does not count the input layer.
+  \lecturesource{Function Composition: the layer numbering. Inputs, Outputs, and Parameters: the output vectors.}
+\end{frame}
+
+\begin{frame}{Add a One to Absorb the Bias}
+  Add a $1$ to the end of the output of layer $i-1$, and the bias becomes one more weight:
+  \[
+    \zt^{(i-1)}=\begin{pmatrix}z_{1}^{(i-1)}\\ \vdots\\ z_{m_{i-1}}^{(i-1)}\\ 1\end{pmatrix}
+    \qquad\qquad
+    \w_{j}^{(i)}=\begin{pmatrix}w_{j,1}^{(i)}\\ \vdots\\ w_{j,m_{i-1}}^{(i)}\\ b_{j}^{(i)}\end{pmatrix}
+  \]
+  The vector $\w_{j}^{(i)}$ holds the parameters of node $j$ in layer $i$. The weight
+  $w_{j,k}^{(i)}$ connects node $k$ in layer $i-1$ to node $j$ in layer $i$.
+
+  \vspace{0.5em}
+  The weighted sum plus the bias is now the inner product $(\zt^{(i-1)})^{\top}\w_{j}^{(i)}$. The
+  input vector $\x$ already has the extra $1$, and $\zt^{(0)}=\x$.
+  \lecturesource{Inputs, Outputs, and Parameters: the augmented vectors and the parameter vector of a node.}
+\end{frame}
+
+\begin{frame}{What Does One Layer Compute?}
+  Every node in layer $i$ uses the same input $\zt^{(i-1)}$, with its own parameters:
+  \[
+    \z^{(i)}=\sigma_{i}\begin{pmatrix}
+      (\zt^{(i-1)})^{\top}\w_{1}^{(i)}\\[2pt]
+      (\zt^{(i-1)})^{\top}\w_{2}^{(i)}\\
+      \vdots\\
+      (\zt^{(i-1)})^{\top}\w_{m_{i}}^{(i)}
+    \end{pmatrix}
+    =\sigma_{i}\bigl(\W_{i}\,\zt^{(i-1)}\bigr)
+  \]
+  The matrix $\W_{i}\in\mathbb R^{m_{i}\times(m_{i-1}+1)}$ has one row for each node, and the
+  row holds the weights and the bias of that node.
+
+  \vspace{0.5em}
+  ReLU, tanh, and sigmoid act on each entry separately. Softmax uses the whole vector.
+  \lecturesource{Layer Computations: the outputs of layers 1 and 2, written for a general layer i. Parameterization: the matrix of layer i.}
+\end{frame}
+
+\begin{frame}{A Network Is a Composition of Functions}
+  Let $f_{i}$ be the function of layer $i$. Each $f_{i}$ applies the matrix $\W_{i}$, and then the
+  activation $\sigma_{i}$. For $i>1$, the function $f_{i}$ first adds the $1$:
+  \[
+    \boxed{\;\yh=f_{\theta}(\x)=(f_{L}\circ f_{L-1}\circ\dots\circ f_{1})(\x)\;}
+  \]
+
+  \vspace{0.3em}
+  The symbol $\theta$ stands for all of the parameters of the network.
+
+  \vspace{0.6em}
+  A neural network is an ordinary function, and we can use calculus and linear algebra on
+  it. The derivatives with respect to $\theta$ will help us choose good parameters.
+  \lecturesource{Layer Computations: the composition of the layer functions and the Key Insight box.}
+\end{frame}
+
+\begin{frame}{How Many Parameters?}
+  In a fully connected layer $i$, each of the $m_{i}$ nodes has $m_{i-1}$ weights and one bias:
+  \[
+    \text{Number of parameters}
+      =\sum_{i=1}^{L}m_{i}\,(m_{i-1}+1)
+      =\underbrace{\sum_{i=1}^{L}m_{i}\,m_{i-1}}_{\text{weights}}
+      +\underbrace{\sum_{i=1}^{L}m_{i}}_{\text{biases}}
+  \]
+
+  \vspace{0.3em}
+  The network in the figure has $5$ inputs, $12$ hidden nodes, and $3$ outputs:
+  \[
+    \underbrace{12\,(5+1)}_{\text{hidden layer}}+\underbrace{3\,(12+1)}_{\text{output layer}}=72+39=111
+  \]
+  A small network already has more than one hundred parameters.
+  \lecturesource{How Many Parameters?: the formula. The count is the formula evaluated for the network in the figure.}
+\end{frame}
+
+\begin{frame}{Training: Minimize a Loss Function}
+  Each of the $n$ training examples has an input and a known output. The loss
+  $\Loss_{i}(\theta)$ measures the error of the prediction for example $i$. Training
+  minimizes the average loss:
+  \[
+    \Loss(\theta)=\frac1n\sum_{i=1}^{n}\Loss_{i}(\theta)
+  \]
+
+  \vspace{0.2em}
+  Step $k$ of gradient descent moves $\theta_{k}$ against the gradient, with learning rate $\alpha>0$:
+  \[
+    \theta_{k+1}=\theta_{k}-\alpha\,\nabla_{\theta}\Loss(\theta_{k}),\qquad k=0,1,2,\dots
+  \]
+  For regression, we often use the squared error. For classification, we often use the
+  cross-entropy, which is large when the correct class has a low probability.
+  \lecturesource{How Many Parameters?: the paragraph on training. The loss and the update: the companion backpropagation notebook.}
+\end{frame}
+
+\begin{frame}{Backpropagation Computes the Gradient}
+  An early layer affects the loss only through the later layers. \hilite{Backpropagation}
+  uses the chain rule to compute the gradient in two passes:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item \textbf{\ink{Forward pass.}} Compute the output of every layer, from the input to
+      the prediction $\yh$. Store the outputs.
+    \item \textbf{\ink{Backward pass.}} Start with the derivative of the loss with
+      respect to $\yh$. Pass the derivatives back, one layer at a time.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  Gradient descent then uses the gradient $\nabla_{\theta}\Loss$ to update the parameters.
+  \slidenote{Advanced:}{\href{\backproplink}{Backpropagation and gradient descent}}
+  \lecturesource{Third Learning Objective and the paragraph on training. The two passes: the companion backpropagation notebook.}
+\end{frame}
+
+\begin{frame}{Use Fewer Examples for Each Update}
+  The full gradient needs all $n$ training examples for a single update, which can
+  be expensive. Here are three common choices:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{}}
+      \textbf{\ink{Method}} & \textbf{\ink{Examples in each update}}\\
+      \hline
+      Gradient descent & all $n$ examples\\
+      Stochastic gradient descent & one random example\\
+      Mini-batch gradient descent & a random batch of $B$ examples
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  A larger batch usually gives a less noisy gradient, but each update costs more.
+  \slidenote{Advanced:}{\href{\backproplink}{Backpropagation and gradient descent}}
+  \lecturesource{Summary: the backpropagation takeaway. The three methods: the companion backpropagation notebook.}
+\end{frame}
+
+\begin{frame}{Example: Reading Handwritten Digits}
+  Each image has $28\times28=784$ pixels, and shows one digit from 0 to 9:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Build a network with $784$ inputs, one hidden layer of $512$ ReLU nodes, and a softmax
+      output for the ten digits. The network has $407{,}050$ parameters.
+    \item Train on 25,000 images, and minimize the cross-entropy loss. The notebook can
+      load a trained network and skip this step.
+    \item Test on 5,000 new images.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  The saved network is correct for $89.94\%$ of the training images and $89.90\%$ of the test
+  images. The two accuracies are nearly equal.
+  \slidenote{Example:}{\href{\examplelink}{Classifying images of handwritten digits}}
+  \lecturesource{The example box. Companion example: Tasks 1 and 2. The parameter count is the lecture's formula for this network.}
+\end{frame}
+
+\begin{frame}{Strengths of FNNs}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Universal approximation}: with enough hidden nodes and a suitable
+      activation function, an FNN can approximate any continuous function on a closed and
+      bounded set as closely as we want.
+    \item \hilite{Flexibility}: an FNN can be used for classification, regression, and
+      generative modeling, with data such as images, text, and time series.
+    \item \hilite{Nonlinearity}: an FNN can separate classes that no linear model can
+      separate.
+  \end{itemize}
+
+  \vspace{0.7em}
+  Universal approximation says that good parameters exist. Training may not find them.
+  \lecturesource{Strengths. The closed and bounded set and the activation function are conditions of the universal approximation theorem that the lecture links.}
+\end{frame}
+
+\begin{frame}{Weaknesses of FNNs}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Overfitting}: a large network can fit the training data and still predict new
+      data poorly. A penalty on large weights, or stopping the training early, can help.
+    \item \hilite{Computational cost}: training a deep network on a large dataset can be expensive.
+    \item \hilite{Interpretability}: it is hard to explain why a network made a
+      prediction. Methods such as \href{https://arxiv.org/abs/1602.04938}{LIME} and
+      \href{https://arxiv.org/abs/1705.07874}{SHAP} can help.
+  \end{itemize}
+
+  \vspace{0.7em}
+  In areas such as healthcare and finance, people may need to explain a prediction.
+  \lecturesource{Weaknesses.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A feedforward neural network turns an input into a prediction, one layer at a time.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Architecture.}} Each hidden and output layer applies a weight matrix and an
+      activation function. The network is the composition of these layers.
+    \item \textbf{\ink{Training.}} Backpropagation computes the gradient of the loss with the
+      chain rule, and gradient descent updates the parameters.
+    \item \textbf{\ink{Trade-offs.}} FNNs can approximate many functions, but they may
+      overfit, and they can be expensive to train and hard to interpret.
+  \end{itemize}
+
+  \vspace{0.4em}
+  More advanced networks build on layers, activation functions, and gradient descent.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}

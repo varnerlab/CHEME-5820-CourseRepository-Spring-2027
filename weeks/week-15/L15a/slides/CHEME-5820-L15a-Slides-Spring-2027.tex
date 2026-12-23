@@ -1,0 +1,483 @@
+% L15a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the light PDF of ../figs/gnn-schematic.svg, made by
+% `make figures`. The deck shows two crops of the figure, because the equations and
+% the legend in the full figure are too small for a slide.
+%
+% Notation follows the lecture: the graph G with N nodes, the adjacency matrix A
+% (A-hat with self-loops), the degree matrices D and D-hat, the neighborhood N(i),
+% the features x_i, the node vectors h_i^(l), the layer l, the number of layers L,
+% the propagation matrix P, the weights W^(l), and the attention weights alpha_ij.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L15a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-15}
+\newcommand{\lecturelink}{\repolink/L15a/CHEME-5820-L15a-Lecture-GraphNeuralNetworks-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L15a/CHEME-5820-L15a-Example-GraphNeuralNetworks-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L15a lecture: Graph Neural Networks (GNNs).}\par
+  #1\par[/Sources]}}
+\newcommand{\h}{\mathbf h}
+\newcommand{\x}{\mathbf x}
+\newcommand{\W}{\mathbf W}
+\newcommand{\A}{\mathbf A}
+\newcommand{\PP}{\mathbf P}
+\newcommand{\lay}[1]{^{(#1)}}
+\newcommand{\nbr}{\mathcal N(i)}
+
+\title{\texorpdfstring{{\vnheavy L15a}: Graph\\Neural Networks}{L15a: Graph Neural Networks}}
+\subtitle{\texorpdfstring{Let each node learn from its neighbors\\[3pt]CHEME 5820 Cornell University}{Let each node learn from its neighbors; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a network learn from data with a different structure in every input?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Graphs as inputs}: explain why a network for graphs must accept any
+      connectivity, and any order of the neighbors.
+    \item \hilite{Message, aggregate, update}: describe one layer of a graph neural
+      network, and what happens when we stack many layers.
+    \item \hilite{Learning tasks}: classify nodes, classify graphs, or predict links by
+      changing the readout and the loss.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Graph Neural Networks (GNNs)}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Graph Neural Networks (GNNs)}
+
+  We'll build a layer that lets each node of a graph learn from its neighbors, and
+  compare three versions of this layer.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Untrained GCN propagation on Zachary's Karate Club}
+
+  We'll pass a social network through a graph convolutional network (GCN) with random
+  weights, and look at what the structure of the graph alone can tell us.
+  \slidenote{Course:}{\href{https://web.stanford.edu/class/cs224w/}{Stanford CS224W:
+    Machine Learning with Graphs}}
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Many Problems Are Graphs}
+  A multilayer perceptron (MLP) expects a vector of fixed length. A recurrent neural
+  network (RNN) expects an ordered sequence. Many problems do not look like this:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item A \hilite{molecule} is a set of atoms connected by bonds.
+    \item A \hilite{social network} is a set of users connected by friendships.
+    \item A \hilite{citation graph} is a set of papers connected by references.
+  \end{itemize}
+
+  \vspace{0.5em}
+  A plain list of the nodes and their features leaves out the connections.
+  \lecturesource{Why Graph Neural Networks, and What is a Graph?: the first paragraph.}
+\end{frame}
+
+\begin{frame}{Two Demands on a Graph Neural Network}
+  A graph neural network (GNN) must meet two demands:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Variable connectivity}: graphs differ in size, and in which nodes are
+      connected.
+    \item \hilite{Permutation invariance}: the result for a node cannot depend on the
+      order in which we list its neighbors.
+  \end{itemize}
+
+  \vspace{0.6em}
+  A sum over the neighbors meets both demands. It accepts any number of neighbors, and
+  gives the same value in any order.
+  \lecturesource{Why Graph Neural Networks, and What is a Graph?: the two demands. The sum
+    is one of the permutation-invariant aggregators that the lecture lists in Message
+    Passing, GCN, and Two Generalizations.}
+\end{frame}
+
+\begin{frame}{Graph Notation}
+  Let $G=(\mathcal V,\mathcal E)$ be an undirected graph with $N$ nodes in $\mathcal V$ and
+  edges in $\mathcal E$. Node $i$ has the features $\x_{i}\in\mathbb R^{d}$. Row $i$ of the
+  matrix $\mathbf X\in\mathbb R^{N\times d}$ is $\x_{i}^{\top}$.
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The \hilite{adjacency matrix} $\A$ has $A_{ij}=1$ when an edge connects nodes $i$
+      and $j$. All other entries are $0$.
+    \item The \hilite{degree matrix} $\mathbf D$ is diagonal. The entry
+      $D_{ii}=\sum_{j}A_{ij}$ is the number of neighbors of node $i$.
+    \item The \hilite{neighborhood} $\nbr$ holds the nodes that share an edge with node $i$.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Edges can also have features $\mathbf e_{ij}$, such as the type of a bond.
+  \lecturesource{Why Graph Neural Networks, and What is a Graph?: the graph notation box and
+    the paragraph on edge features.}
+\end{frame}
+
+\begin{frame}{What Is a Layer in a GNN?}
+  One layer is one round in which every node updates itself. Each node must:
+
+  \vspace{0.3em}
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item Collect the vectors of its direct neighbors.
+    \item Pool these vectors into a single summary.
+    \item Mix the summary with its own vector, and store the result.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  All nodes update at the same time, and all nodes share the same weight matrices. An
+  MLP layer transforms one vector. A GNN layer transforms the vectors of all nodes at
+  once, and the edges decide which nodes exchange information.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: What is a layer in a GNN?
+    and the paragraph after the box.}
+\end{frame}
+
+\begin{frame}{The Message-Passing Layer}
+  Let $\h_{i}\lay{\ell}$ be the vector of node $i$ at layer $\ell$, with
+  $\h_{i}\lay{0}=\x_{i}$. Each layer applies three steps at every node:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \text{message}\quad & \mathbf m_{ij}\lay{\ell}
+        =\phi\lay{\ell}\bigl(\h_{i}\lay{\ell},\h_{j}\lay{\ell},\mathbf e_{ij}\bigr),
+        \quad j\in\nbr\\[3pt]
+      \text{aggregate}\quad & \mathbf a_{i}\lay{\ell}
+        =\textstyle\bigoplus_{j\in\nbr}\mathbf m_{ij}\lay{\ell}\\[3pt]
+      \text{update}\quad & \h_{i}\lay{\ell+1}
+        =\psi\lay{\ell}\bigl(\h_{i}\lay{\ell},\mathbf a_{i}\lay{\ell}\bigr)
+    \end{aligned}\;}
+  \]
+  where $\phi\lay{\ell}$ is the message function, $\bigoplus$ is the aggregator, and
+  $\psi\lay{\ell}$ is the update function. The weights that we train are in
+  $\phi\lay{\ell}$, in $\psi\lay{\ell}$, or in both.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the message-passing layer
+    box.}
+\end{frame}
+
+\begin{frame}{Why Does One Layer Fit Every Graph?}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Permutation invariance}: the aggregator $\bigoplus$ can be a sum, a mean,
+      or a maximum. The same layer then handles a node with three neighbors and a node
+      with thirty.
+    \item \hilite{Weight sharing}: all nodes use the same functions $\phi\lay{\ell}$ and
+      $\psi\lay{\ell}$. The number of parameters depends on the lengths of the
+      vectors, not on the number of nodes.
+  \end{itemize}
+
+  \vspace{0.7em}
+  We'll compare three GNN layers, which make different choices of $\phi$, $\bigoplus$, and
+  $\psi$.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: Permutation invariance and
+    Weight sharing across nodes.}
+\end{frame}
+
+\begin{frame}{Two Layers Reach Two Hops}
+  \centering
+  % the graphs of the full figure, without its title, equations, and legend
+  \begin{tikzpicture}[inner sep=0pt,outer sep=0pt]
+    \node[anchor=south west] (g) at (0,0) {\includegraphics[width=\textwidth,
+      trim=8pt 94pt 180.5pt 46pt,clip]{assets/gnn-schematic.pdf}};
+    % hide the first points of the arrow to the readout, which is not on this slide
+    \fill[white,overlay] ($(g.south east)+(-0.83mm,2mm)$) rectangle ($(g.north east)+(0.3mm,-2mm)$);
+  \end{tikzpicture}
+
+  \vspace{0.9em}
+  \raggedright
+  With $L$ layers, the vector $\h_{i}\lay{L}$ can depend only on nodes within $L$ hops of
+  node $i$. After two layers, node 1 can have information from node 4, but not from
+  node 5.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the L-hop statement after
+    the message-passing box. Figure: a crop of ../figs/gnn-schematic.svg. The reach of
+    node 1 applies the L-hop statement to the graph in the figure.}
+\end{frame}
+
+\begin{frame}{GCN: Update the Whole Graph at Once}
+  \href{https://arxiv.org/abs/1609.02907}{Kipf and Welling (2017)} write a graph
+  convolutional network (GCN) layer for all nodes at once:
+  \[
+    \boxed{\;\mathbf H\lay{\ell+1}=\sigma\bigl(\PP\,\mathbf H\lay{\ell}\,\W\lay{\ell}\bigr),
+      \qquad \mathbf H\lay{0}=\mathbf X\;}
+  \]
+
+  \vspace{0.2em}
+  Row $i$ of $\mathbf H\lay{\ell}$ is the transposed vector of node $i$, $(\h_{i}\lay{\ell})^{\top}$.
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item The \hilite{propagation matrix} $\PP\in\mathbb R^{N\times N}$ mixes each node with
+      its neighbors.
+    \item The \hilite{weight matrix} $\W\lay{\ell}$ is trained, and is shared by all nodes.
+    \item The \hilite{activation} $\sigma$, such as ReLU or tanh, acts on each entry.
+  \end{itemize}
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the GCN propagation rule.}
+\end{frame}
+
+\begin{frame}{The Propagation Matrix}
+  Add the identity matrix $\mathbf I_{N}$ to connect each node to itself, and scale by the
+  degrees of the nodes:
+  \[
+    \PP=\hat{\mathbf D}^{-1/2}\,\hat{\A}\,\hat{\mathbf D}^{-1/2},
+      \qquad \hat{\A}=\A+\mathbf I_{N}
+  \]
+  The matrix $\hat{\mathbf D}$ is diagonal, and holds the degrees
+  $\hat d_{i}=1+\sum_{j}A_{ij}$. Each entry of $\PP$ is:
+  \[
+    \boxed{\;P_{ij}=\frac{\hat A_{ij}}{\sqrt{\hat d_{i}\,\hat d_{j}}}\;}
+  \]
+
+  \vspace{0.2em}
+  Training never changes $\PP$. All eigenvalues of $\PP$ lie between $-1$ and $1$, and
+  repeated multiplication by $\PP$ does not blow up the vectors.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the GCN propagation rule and
+    the bullets on self-loops and symmetric normalization.}
+\end{frame}
+
+\begin{frame}{Too Many Layers: Oversmoothing}
+  Each multiplication by $\PP$ mixes a node with its neighbors. After many layers, the
+  vectors of the nodes can point in almost the same direction.
+
+  \vspace{0.6em}
+  This effect is called \hilite{oversmoothing}. The vectors then say little about what
+  makes each node different.
+
+  \vspace{0.6em}
+  A GNN needs more layers to use information from distant nodes, but oversmoothing keeps
+  the number of layers small. In practice, we usually use two to four layers.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the oversmoothing paragraph.
+    Tasks, Applications, and a Comparison to Other Architectures: the two consequences.
+    Companion example, Task 3: every row is a multiple of the same vector.}
+\end{frame}
+
+\begin{frame}{GraphSAGE: Split Self from Neighbors}
+  \href{https://arxiv.org/abs/1706.02216}{Hamilton, Ying, and Leskovec (2017)} split the
+  GCN weights in two, and let us choose the aggregator:
+  \[
+    \boxed{\;\h_{i}\lay{\ell+1}=\sigma\Bigl(
+      \underbrace{\bigl(\W_{\text{self}}\lay{\ell}\bigr)^{\top}\h_{i}\lay{\ell}
+        \vphantom{\textstyle\bigoplus_{j\in\nbr}}}_{\text{the node itself}}
+      +\underbrace{\bigl(\W_{\text{neigh}}\lay{\ell}\bigr)^{\top}
+        \textstyle\bigoplus_{j\in\nbr}\h_{j}\lay{\ell}}_{\text{its neighbors}}\Bigr)\;}
+  \]
+
+  \vspace{0.3em}
+  The aggregator $\bigoplus$ can be the mean or the maximum, for example.
+
+  \vspace{0.4em}
+  The network can treat a node differently from its neighbors. The price is twice as many
+  weights as in a GCN layer of the same size.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the GraphSAGE update rule.}
+\end{frame}
+
+\begin{frame}{GAT: Learn How Much Each Neighbor Matters}
+  The graph attention network (GAT) of
+  \href{https://arxiv.org/abs/1710.10903}{Veličković and coauthors (2018)} learns the
+  weight of each neighbor:
+  \[
+    \boxed{\;\h_{i}\lay{\ell+1}=\sigma\Bigl(\textstyle\sum_{j\in\nbr\cup\{i\}}
+      \alpha_{ij}\lay{\ell}\,\W\lay{\ell}{}^{\!\top}\,\h_{j}\lay{\ell}\Bigr)\;}
+  \]
+
+  \vspace{0.3em}
+  The attention weight $\alpha_{ij}\lay{\ell}$ says how much node $i$ listens to node $j$.
+  The weights of node $i$ are positive, and sum to one.
+
+  \vspace{0.4em}
+  A GCN pools with weights that come from the degrees of the nodes. A GAT pools with
+  weights that depend on the features of the nodes.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the GAT attention rule.}
+\end{frame}
+
+\begin{frame}{Where Do the Attention Weights Come From?}
+  For node $i$, score its neighbors and itself. A softmax turns the scores into weights:
+  \[
+    e_{ij}\lay{\ell}=\mathrm{LeakyReLU}\Bigl(\mathbf a\lay{\ell}{}^{\top}\bigl[
+      \W\lay{\ell}{}^{\!\top}\h_{i}\lay{\ell};\;\W\lay{\ell}{}^{\!\top}\h_{j}\lay{\ell}\bigr]\Bigr),
+    \qquad
+    \alpha_{ij}\lay{\ell}=\frac{\exp\bigl(e_{ij}\lay{\ell}\bigr)}
+      {\sum_{k\in\nbr\cup\{i\}}\exp\bigl(e_{ik}\lay{\ell}\bigr)}
+  \]
+
+  \vspace{0.3em}
+  The semicolon joins the transformed vectors of the two nodes into one vector. The
+  attention vector $\mathbf a\lay{\ell}$ is trained, and turns the joined vector into one
+  number.
+
+  \vspace{0.4em}
+  A GAT typically runs several copies of this calculation in parallel, called attention
+  heads, and joins their outputs.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the attention score, the
+    softmax, and the parallel heads in the GAT attention rule.}
+\end{frame}
+
+\begin{frame}{Three Layers, One Template}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{}}
+      \textbf{\ink{Layer}} & \textbf{\ink{How neighbors are pooled}} & \textbf{\ink{Weights to train}}\\
+      \hline
+      GCN & sum, with weights from the degrees & $\W\lay{\ell}$\\
+      GraphSAGE & an aggregator that we choose & $\W_{\text{self}}\lay{\ell}$ and
+        $\W_{\text{neigh}}\lay{\ell}$\\
+      GAT & sum, with learned weights & $\W\lay{\ell}$ and $\mathbf a\lay{\ell}$ for each head
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  All three layers pass messages, aggregate them, and update the nodes. They differ in how
+  they pool the neighbors.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: GCN, GraphSAGE, and GAT in
+    one table. Summary: the third key takeaway.}
+\end{frame}
+
+\begin{frame}{One Network, Three Tasks: Classify Nodes}
+  The \hilite{readout} turns the final node vectors into a prediction. We change only the
+  readout and the loss between tasks.
+
+  \vspace{0.6em}
+  \textbf{\ink{Node classification:}} Output weights $\W_{\text{out}}$ and a bias
+  $\mathbf b_{\text{out}}$ turn the vector of each node into the probabilities of $C$
+  classes:
+  \[
+    \hat{\mathbf y}_{i}=\mathrm{softmax}\bigl(\W_{\text{out}}^{\top}\,\h_{i}\lay{L}
+      +\mathbf b_{\text{out}}\bigr)
+  \]
+
+  \vspace{0.2em}
+  We train with the cross-entropy on the labeled nodes. The unlabeled nodes still
+  contribute their features and their edges.
+  \lecturesource{Tasks, Applications, and a Comparison to Other Architectures: the readout,
+    and Node classification in Three GNN tasks.}
+\end{frame}
+
+\begin{frame}{Classify a Graph: Pool the Nodes}
+  \centering
+  % the last two boxes of the full figure, without its title, equations, and legend
+  \begin{tikzpicture}[inner sep=0pt,outer sep=0pt]
+    \node[anchor=south west] (g) at (0,0) {\includegraphics[width=0.82\textwidth,
+      trim=322pt 94pt 12pt 46pt,clip]{assets/gnn-schematic.pdf}};
+    % hide the end of the arrow from layer 1, which is not on this slide, and close the box
+    \path let \p1=(g.north east) in coordinate (w) at (\x1/288.945,\y1/86.646);
+    \fill[white,overlay] let \p1=(w) in (-0.3mm,20*\y1) rectangle (7.6*\x1,70*\y1);
+    \draw[line width=0.55pt,black!55] let \p1=(w) in (6.98*\x1,20*\y1) -- (6.98*\x1,70*\y1);
+  \end{tikzpicture}
+
+  \vspace{0.7em}
+  \raggedright
+  A mean, a sum, or a maximum pools all node vectors into one vector $\mathbf z_{G}$, and a
+  dense classifier gives the prediction $\hat y$. For example, each graph is a molecule, and
+  the label says whether the molecule is toxic.
+  \lecturesource{Tasks, Applications, and a Comparison to Other Architectures: Graph
+    classification in Three GNN tasks, and the paragraph on molecular property
+    prediction. Figure: a crop of ../figs/gnn-schematic.svg. The lecture text writes h_G
+    for the pooled vector, and the figure writes z_G.}
+\end{frame}
+
+\begin{frame}{Predict Links: Score a Pair of Nodes}
+  \textbf{\ink{Link prediction:}} Does an edge connect the nodes $i$ and $j$? A trained
+  matrix $\mathbf M$, which is symmetric for an undirected graph, gives the pair a score:
+  \[
+    s_{ij}=\bigl(\h_{i}\lay{L}\bigr)^{\top}\mathbf M\,\h_{j}\lay{L}
+  \]
+  A sigmoid turns the score $s_{ij}$ into the probability of an edge.
+
+  \vspace{0.6em}
+  We train with the binary cross-entropy on a mix of true edges and corrupted edges. A
+  \hilite{corrupted edge} is a pair of nodes that the graph does not connect.
+  \lecturesource{Tasks, Applications, and a Comparison to Other Architectures: Link
+    prediction in Three GNN tasks.}
+\end{frame}
+
+\begin{frame}{MLP, RNN, and GNN}
+  \begin{center}
+    \small
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.1em}}l@{\hspace{1.1em}}l@{\hspace{1.1em}}l@{}}
+      & \textbf{\ink{MLP}} & \textbf{\ink{RNN}} & \textbf{\ink{GNN}}\\
+      \hline
+      Input & vector of fixed length & sequence & graph of any size\\
+      Operation & matrix multiply & recurrence on a state & pool the neighbors\\
+      Weights shared & no & across time steps & across nodes\\
+      Permutation invariance & not built in & not built in & over neighbors\\
+      Typical data & tables & text, audio & molecules, networks
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  One trained GNN can handle graphs of any size, if all nodes have the same $d$ features.
+  \lecturesource{Tasks, Applications, and a Comparison to Other Architectures: Comparison of
+    architectures, and the two consequences.}
+\end{frame}
+
+\begin{frame}{Example: The Karate Club}
+  Zachary recorded 78 friendships between the 34 members of a karate club. The club later
+  split into two factions.
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Build the propagation matrix $\PP$ from the friendships. The only feature of a
+      member is a one-hot ID.
+    \item Apply GCN layers with random weights, and plot the first two principal
+      components of the node vectors.
+    \item Draw new weights, add more layers, and compare the vectors of the nodes.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  We never train the weights. How much of the split can the graph alone show us?
+  \slidenote{Example:}{\href{\examplelink}{Untrained GCN propagation on Zachary's Karate Club}}
+  \lecturesource{The Example section. Companion example: Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{What Did the Example Show?}
+  The \hilite{cosine similarity} of two vectors is one when they point in the same
+  direction. The table shows its mean over all pairs of nodes:
+
+  \vspace{0.3em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}c@{\hspace{1.4em}}c@{\hspace{1.4em}}c@{\hspace{1.4em}}c@{\hspace{1.4em}}c@{}}
+      \textbf{\ink{Layers}} & 1 & 3 & 4 & 5 & 20\\
+      \hline
+      Mean cosine similarity & 0.42 & 0.58 & 0.75 & 0.95 & \hilite{1.00}
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  In the plot of the example, two layers with random weights already separate most members
+  of the two factions. With 20 layers, all vectors point in almost the same direction,
+  which is oversmoothing.
+  \lecturesource{Message Passing, GCN, and Two Generalizations: the oversmoothing paragraph.
+    Companion example, Tasks 2 and 3: the two-dimensional plots and the depth table.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A GNN is a stack of layers that pass messages between neighbors.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{One shared rule.}} Each node uses only information from itself and
+      its neighbors. The same weights work on graphs of different sizes.
+    \item \textbf{\ink{Depth.}} Each layer adds one hop. Too many layers blur the differences
+      between the nodes.
+    \item \textbf{\ink{Pooling.}} The pooling weights come from the graph in a GCN, and are
+      learned in a GAT. In GraphSAGE, we choose the aggregator.
+  \end{itemize}
+
+  \vspace{0.4em}
+  With a new readout and a new loss, the same network can learn a new task.
+  \lecturesource{Summary: the three key takeaways. Tasks, Applications, and a Comparison to
+    Other Architectures: the network body is identical across the three tasks.}
+\end{frame}
+
+\end{document}

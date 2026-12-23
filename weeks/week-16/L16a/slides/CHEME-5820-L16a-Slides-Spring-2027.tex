@@ -1,0 +1,404 @@
+% L16a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the light TikZ PDF in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the measurements x_t, the control u_t, the set U of
+% allowed controls, the encoder f_theta, the predictor g_phi, the readout h, the
+% predicted embedding z-hat, the target y-star, the horizon H, the number of plans N,
+% the number of elites M, the number of iterations I, and the goal embedding z-star.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L16a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-16}
+\newcommand{\lecturelink}{\repolink/L16a/CHEME-5820-L16a-Lecture-PlanningWithWorldModels-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L16a/CHEME-5820-L16a-Example-PlanTankTemperature-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L16a lecture: System Two: Plan with a World Model.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\uu}{\mathbf u}
+\newcommand{\zh}{\hat{\mathbf z}}
+\newcommand{\enc}{f_{\theta}}
+\newcommand{\pred}{g_{\phi}}
+
+\title{\texorpdfstring{{\vnheavy L16a}: System Two:\\Plan with a World Model}{L16a: System Two: Plan with a World Model}}
+\subtitle{\texorpdfstring{Imagine many plans, and carry out a piece of one\\[3pt]CHEME 5820 Cornell University}{Imagine many plans, and carry out a piece of one; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we choose an action now, when its effect comes later?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Planning as optimization}: find the sequence of controls with the lowest
+      predicted cost, without touching the real system.
+    \item \hilite{The cross-entropy method}: draw random plans, keep the best ones, and draw
+      new plans near them.
+    \item \hilite{Model errors}: correct a plan with new measurements, and keep the search
+      close to the training data.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{System Two: Plan with a World Model}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{System Two: Plan with a World Model}
+
+  Previously, a decision model answered in a single pass. Today, we'll look ahead with a
+  world model, compare several plans, and only then act.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Plan the temperature of a tank}
+
+  We'll plan the heater settings of a stirred tank, correct the plan when the feed turns
+  cold, and see how a planner can fool itself.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{When Should We Cut the Heat?}
+  We want to warm up a tank quickly, and then stay at the target. The heater warms the wall,
+  and the wall warms the liquid with a delay.
+
+  \vspace{0.6em}
+  We must cut the heat \hilite{before} the liquid reaches its target. The hot wall keeps
+  warming the liquid after the cut.
+
+  \vspace{0.6em}
+  The right action now depends on what will happen later. A \hilite{planner} imagines what
+  several plans would do, compares the results, and only then acts.
+  \lecturesource{Introduction: the first two paragraphs. Companion example, The Tank: the
+    heater warms the wall, and the wall warms the liquid with a delay.}
+\end{frame}
+
+\begin{frame}{Two Ways to Choose an Action}
+  \href{https://openreview.net/forum?id=BZ5a1r-kVsf}{LeCun (2022)} describes two modes for a
+  machine:
+
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.3em}}l@{\hspace{1.3em}}l@{}}
+      & \textbf{\ink{Mode 1 (System 1)}} & \textbf{\ink{Mode 2 (System 2)}}\\
+      \hline
+      How it decides & one pass through a network & search over imagined futures\\
+      What it needs & examples or rewards & a world model and a cost\\
+      Work per decision & small & large\\
+      New goal & may need new training & change the cost
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  The two modes can work together. We can train a fast network to imitate the plans of a
+  slow planner.
+  \lecturesource{Fast and Slow Decisions: the table and the last paragraph.}
+\end{frame}
+
+\begin{frame}{Why Plan? The Goal Can Change}
+  Suppose we train a network only to hold a tank at 55~°C. This network knows nothing about
+  65~°C, and we would have to train it again.
+
+  \vspace{0.7em}
+  A world model describes how the tank behaves, whatever temperature we want. For a new
+  target, we only change the cost:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The \hilite{world model} predicts what a plan will do.
+    \item The \hilite{cost} says how much we like the result.
+  \end{itemize}
+  \lecturesource{Fast and Slow Decisions: the paragraph after the table. The Planning
+    Problem: changing the cost does not change the world model.}
+\end{frame}
+
+\begin{frame}{The Parts of a Planner}
+  A world model has an encoder and a predictor, with trained parameters $\theta$ and $\phi$. We
+  also need a readout:
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The \hilite{encoder} $\enc$ turns the measurements $\x_{t}$ at step $t$ into
+      an embedding, the vector $\zh_{t}$ that sums up the state of the system.
+    \item The \hilite{predictor} $\pred$ takes an embedding and a control $\uu_{t}$, and
+      predicts the next embedding $\zh_{t+1}$.
+    \item The \hilite{readout} $h$ maps an embedding to the quantity that we want to control,
+      such as a temperature.
+  \end{itemize}
+
+  \vspace{0.5em}
+  A \hilite{plan} is a sequence of controls $\uu_{t},\dots,\uu_{t+H-1}$ from the set
+  $\mathcal U$ of allowed controls. The number of steps $H$ is the \hilite{horizon} of the
+  plan.
+  \lecturesource{The Planning Problem: the first paragraph and the definition of a plan.}
+\end{frame}
+
+\begin{frame}{The Planning Problem}
+  The best plan keeps the predicted quantity as close as possible to the target $y^{\star}$:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \min_{\uu_{t},\dots,\uu_{t+H-1}}\quad
+        & \frac1H\sum_{k=1}^{H}\bigl(h(\zh_{t+k})-y^{\star}\bigr)^{2}
+        && \text{mean squared error}\\
+      \text{subject to}\quad & \zh_{t}=\enc(\x_{t}) && \text{encode the measurements once}\\
+      & \zh_{t+k}=\pred(\zh_{t+k-1},\uu_{t+k-1}) && \text{predict each embedding}\\
+      & \uu_{t+k-1}\in\mathcal U,\quad k=1,\dots,H && \text{allowed controls}
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.2em}
+  The planner tries each plan in the model, and not on the real system. Trying a bad plan
+  costs only computer time.
+  \lecturesource{The Planning Problem: the planning box and the paragraph after the box.}
+\end{frame}
+
+\begin{frame}{Why Does the Horizon Matter?}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{A short horizon}: with $H=1$, the planner sees only the next minute. It
+      can heat until the liquid reaches the target, and the hot wall can then carry the
+      temperature past the target.
+    \item \hilite{A longer horizon}: the plan includes the delayed effect of the wall. The
+      planner can cut the heat in time.
+  \end{itemize}
+
+  \vspace{0.7em}
+  The cost can also hold other terms, such as the energy that the heater uses.
+  \lecturesource{The Planning Problem: Why does the horizon matter? and the other cost
+    terms.}
+\end{frame}
+
+\begin{frame}{How Do We Search for a Plan?}
+  The cost is a complicated function of the plan. We have two ways to search:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Follow the gradient}: the search can stop at a poor local minimum.
+    \item \hilite{Draw random plans}: the search needs only the value of the cost. A world
+      model can compute the cost of hundreds of plans at once.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Blind random draws are wasteful. The \hilite{cross-entropy method} learns where the good
+  plans are as it searches.
+  \lecturesource{Search for a Plan: the first two paragraphs.}
+\end{frame}
+
+\begin{frame}{Algorithm: The Cross-Entropy Method}
+  \textbf{\ink{Initialize:}} Given the measurements $\x_{t}$, a world model, a cost, and the
+  horizon $H$, choose the number of plans $N$, of elites $M<N$, and of iterations $I$. Set a
+  mean and a standard deviation for every control.
+
+  \vspace{0.4em}
+  \textbf{\ink{For}} $i=1,\dots,I$ \textbf{\ink{do}}:
+  \begin{enumerate}\setlength{\itemsep}{0.2em}
+    \item \textbf{\ink{Draw}} $N$ plans from normal distributions with these means and
+      standard deviations. Move every control into the allowed range.
+    \item \textbf{\ink{Imagine}} each plan with the world model, and compute its cost.
+    \item \textbf{\ink{Select}} the $M$ plans with the lowest costs, which are the elites.
+    \item \textbf{\ink{Refit}} the distributions to the elites, and save the best plan so far.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  \textbf{\ink{Output:}} The plan with the lowest predicted cost among all the draws.
+  \lecturesource{Search for a Plan: Algorithm: The Cross-Entropy Method.}
+\end{frame}
+
+\begin{frame}{Example: Plan the Temperature of a Tank}
+  The planner chooses the heater settings with a trained world model. A simulator stands in
+  for the true tank:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Plan a warm-up from 30~°C to 55~°C, and run the plan on the true tank.
+    \item Let the feed turn cold. Compare a single plan with a new plan every five minutes.
+    \item Let the planner use heater settings that the model never saw in training.
+  \end{enumerate}
+
+  \vspace{0.5em}
+  Each iteration of the search draws 500 plans and keeps 25 elites. The
+  warm-up search settles after about five of the ten iterations.
+  \slidenote{Example:}{\href{\examplelink}{Plan the temperature of a tank}}
+  \lecturesource{The Example section. Search for a Plan: the number of plans, elites, and
+    iterations. Companion example: Tasks 1--3.}
+\end{frame}
+
+\begin{frame}{What Does the Plan Look Like?}
+  The plan heats near the largest allowed setting for 25 minutes, and then turns the heater
+  down. The table shows the true tank after 40 minutes:
+
+  \vspace{0.3em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{2em}}l@{}}
+      \textbf{\ink{Heater settings}} & \textbf{\ink{Distance to the target of 55 °C}}\\
+      \hline
+      The plan & \hilite{within 2 °C}\\
+      One constant setting & about 8 °C below
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.5em}
+  The constant setting would eventually reach the target. The plan is much faster.
+  \lecturesource{Search for a Plan: What does the plan look like?}
+\end{frame}
+
+\begin{frame}{Imagine Many Plans, Carry Out a Piece of One}
+  \centering
+  \includegraphics[width=\textwidth,height=0.6\paperheight,keepaspectratio]{assets/Fig-Imagined-Plans.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The planner picks the red plan. We apply only the thick part, read the sensors, and plan
+  again from the new state.
+  \lecturesource{Plan Again: the figure and its caption. Figure:
+    ../figs/Fig-Imagined-Plans/Fig-Imagined-Plans.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Model Predictive Control}
+  A plan that never uses new measurements cannot react to a surprise. We repeat three steps
+  at each decision time:
+
+  \vspace{0.3em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item \hilite{Measure} the system, and encode the measurements.
+    \item \hilite{Plan}: find the best plan over the horizon $H$.
+    \item \hilite{Act}: apply only the first control of the plan, until the next decision time.
+  \end{enumerate}
+
+  \vspace{0.6em}
+  Engineers have controlled chemical plants this way for decades, with models from physics
+  or from plant data. Our world model learned from recorded runs.
+  \lecturesource{Plan Again: the first two paragraphs and Model predictive control.}
+\end{frame}
+
+\begin{frame}{What Happens When the Feed Turns Cold?}
+  The world model has never seen a cold feed. After an hour with a cold feed:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{A single plan}: the tank is more than 13~°C below the target.
+    \item \hilite{A new plan every five minutes}: the tank is about 4~°C below the target.
+  \end{itemize}
+
+  \vspace{0.6em}
+  \textbf{\ink{Why does an error remain?}} The measurements correct the starting point of
+  every plan, but not the model. The model still expects a warm feed, and every plan heats a
+  little too weakly.
+  \lecturesource{Plan Again: the cold feed and Why does replanning not remove the whole
+    error?}
+\end{frame}
+
+\begin{frame}{How Can a Planner Fool Itself?}
+  Every model makes errors. Suppose the predicted cost of a plan has two parts:
+  \[
+    \text{predicted cost}=\text{true cost}+\text{model error}
+  \]
+
+  \vspace{0.2em}
+  The planner picks the lowest predicted cost. A plan can win for two reasons:
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Its true cost is low.
+    \item The model error is negative, so that the plan looks better than it is.
+  \end{itemize}
+
+  \vspace{0.4em}
+  When we search through more plans, we can find more plans of the \hilite{second kind}.
+  \lecturesource{When the Planner Fools Itself: the first three paragraphs. The equation
+    writes out the sentence of the second paragraph.}
+\end{frame}
+
+\begin{frame}{A Plan That Looks Better and Performs Worse}
+  We warm up the cold tank again, now to 65~°C. No training run used a setting above $0.6$,
+  and the true heater delivers little more power above $0.6$:
+
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}c@{\hspace{1em}}c@{\hspace{1.8em}}c@{\hspace{1em}}c@{}}
+      & \multicolumn{2}{c}{\textbf{\ink{Final temperature}}\hspace{1.2em}} & \multicolumn{2}{c@{}}{\textbf{\ink{Cost (°C²)}}}\\
+      \textbf{\ink{Allowed settings}} & predicted & true & predicted & true\\
+      \hline
+      Up to 0.6 & 63 °C & 60 °C & 308 & 400\\
+      Up to 1.0 & \hilite{65 °C} & \hilite{53 °C} & \hilite{159} & \hilite{415}
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.3em}
+  The model prefers the second plan, which is worse on the true tank. The planner relied on
+  heat that the heater cannot deliver, and cut the heat too early.
+  \lecturesource{When the Planner Fools Itself: the example, the table, and the paragraph
+    after the table.}
+\end{frame}
+
+\begin{frame}{Three Protections}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Stay close to the training data}: allow only controls and states that the
+      model saw, or add a cost for leaving them.
+    \item \hilite{Ask several models}: train several world models from different random
+      starts, and add a cost where they disagree.
+    \item \hilite{Learn from the difference}: compare each prediction with the next
+      measurement. Add the runs with large errors to the training data, and train again.
+  \end{itemize}
+
+  \vspace{0.6em}
+  A real plant also needs safety limits that do not depend on any learned model.
+  \lecturesource{When the Planner Fools Itself: Three protections and the last paragraph.}
+\end{frame}
+
+\begin{frame}{Goals in the Embedding}
+  Sometimes we cannot write the goal as a number, but we can show an example of it. Let
+  $\x^{\star}$ be the measurements of a good run, with the embedding
+  $\mathbf z^{\star}=\enc(\x^{\star})$. The cost becomes a squared distance between embeddings:
+  \[
+    \boxed{\;\text{cost}=\bigl\lVert\zh_{t+H}-\mathbf z^{\star}\bigr\rVert^{2}\;}
+  \]
+
+  \vspace{0.2em}
+  This cost needs no readout and no labels.
+  \href{https://arxiv.org/abs/2506.09985}{Assran and coauthors (2025)} planned the movements
+  of a robot arm by comparing embeddings. The goal was a picture of the finished task.
+  \slidenote{Earlier work:}{\href{https://arxiv.org/abs/1811.04551}{Hafner and coauthors
+    (2018)} planned in a learned embedding with the cross-entropy method.}
+  \lecturesource{Goals in the Embedding.}
+\end{frame}
+
+\begin{frame}{Looking Back at the Course}
+  This course began with one line of linear algebra, which compares a question with stored
+  examples. The same line returned in \hilite{Hopfield networks}, \hilite{transformers},
+  \hilite{contrastive learning}, and \hilite{decision models}.
+
+  \vspace{0.6em}
+  A world model adds the ability to look ahead, so that we can choose what to do.
+  \lecturesource{Summary: the closing paragraph.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A planner uses a world model to compare many plans before it acts.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Optimization.}} We search for the controls with the lowest predicted
+      cost. For a new goal, we change the cost and keep the model.
+    \item \textbf{\ink{Measure and plan again.}} New measurements correct the starting point
+      of the next plan, and the planner can react to a surprise.
+    \item \textbf{\ink{Model errors.}} A search can pick a plan because the model is wrong about
+      it. We should trust a plan only where the model has seen data.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Imagine many plans, act, measure, and then plan again.
+  \lecturesource{Summary: the opening sentence and the three key takeaways.}
+\end{frame}
+
+\end{document}

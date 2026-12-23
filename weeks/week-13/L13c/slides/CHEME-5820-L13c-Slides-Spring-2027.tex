@@ -1,0 +1,438 @@
+% L13c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the L8c deck. Both figures are
+% the light TikZ PDFs in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the input u, the hidden state x in R^h, the matrices A,
+% B, C, and D, the predicted output y-hat, the step Delta, the discrete matrices A-bar
+% and B-bar, the eigenvector matrix V, the diagonal matrix Lambda (bold), the state z in
+% the basis of the eigenvectors, the number of modes M, the eigenvalues lambda_m, the
+% discrete eigenvalues a-bar_m, the weights b-bar_m and c_m, the learned numbers alpha_m,
+% omega_m, and s, the memory length tau_m, the lag ell, the kernel kappa_ell, and the
+% input X, the output Y, and the output Z of a block.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L13c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-13}
+\newcommand{\lecturelink}{\repolink/L13c/CHEME-5820-L13c-Lecture-StructuredStateSpaceModels-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L13c/CHEME-5820-L13c-Example-S4LanguageModel-Spring-2027.ipynb}
+\newcommand{\advancedlink}{\repolink/L13c/CHEME-5820-L13c-Advanced-KernelGradient-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L13c lecture: Structured State Space (S4) Models.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\z}{\mathbf z}
+\newcommand{\X}{\mathbf X}
+\newcommand{\A}{\mathbf A}
+\newcommand{\B}{\mathbf B}
+\newcommand{\C}{\mathbf C}
+\newcommand{\Vv}{\mathbf V}
+\newcommand{\Lam}{\symbf{\Lambda}}
+\newcommand{\Ab}{\bar{\mathbf A}}
+\newcommand{\Bb}{\bar{\mathbf B}}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Real}{\operatorname{Re}}
+
+\title{\texorpdfstring{{\vnheavy L13c}: Structured\\State Space (S4) Models}{L13c: Structured State Space (S4) Models}}
+\subtitle{\texorpdfstring{A language model that remembers without attention\\[3pt]CHEME 5820 Cornell University}{A language model that remembers without attention; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  Can a language model use the past without attention?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{A learned memory}: replace a fixed state matrix with a learned diagonal
+      matrix that keeps the model stable for any value of the parameters.
+    \item \hilite{One layer, two ways}: compute all the outputs of a layer together for
+      training, and one step at a time for generating text.
+    \item \hilite{A deep model}: stack the layers in blocks, and compare the deep model
+      with a transformer of about the same size.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Structured State Space (S4) Models}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Structured State Space (S4) Models}
+
+  We'll study a model that keeps a summary of the past in a hidden state. We'll learn
+  the memory from data, and stack the layers into a language model.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{A language model without attention}
+
+  We'll compare a deep S4 model with a small transformer that was trained on the same
+  plays by Shakespeare.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Which Passage Was Written without Attention?}
+  Two small language models continued the same prompt, and only one of the models has
+  attention layers. Here are three lines of each passage:
+
+  \vspace{0.5em}
+  \textbf{\ink{Passage A}}\\[0.3em]
+  {\small\ttfamily BUCKINGHAM:\\
+  We have straight with like and what so fair arch\\
+  The banishes, our readiness less of thy safect\par}
+
+  \vspace{0.7em}
+  \textbf{\ink{Passage B}}\\[0.3em]
+  {\small\ttfamily POMPEY:\\
+  Have this despair, God, good my lord,\\
+  That his with back and I in a infection;\par}
+
+  \vspace{0.6em}
+  The two models have about the same number of parameters.
+  \lecturesource{Introduction: Passage A and Passage B, three lines of each.}
+\end{frame}
+
+\begin{frame}{A Linear State Space Model}
+  An input signal $u(t)\in\R$ drives a hidden state $\x(t)\in\R^{h}$. The hidden state and
+  the current input determine the predicted output $\hat y(t)$:
+  \begin{align*}
+    \dot{\x}(t) &= \A\,\x(t)+\B\,u(t) && \text{state equation}\\
+    \hat y(t) &= \C\,\x(t)+D\,u(t) && \text{output equation}
+  \end{align*}
+
+  \vspace{0.2em}
+  The hidden state summarizes the input up to time $t$. The state matrix is
+  $\A\in\R^{h\times h}$, the input matrix is $\B\in\R^{h\times1}$, and the output matrix is
+  $\C\in\R^{1\times h}$. The number $D\in\R$ passes the input directly to the output.
+  \lecturesource{From a Fixed Memory to a Learned Memory: the State space model box.}
+\end{frame}
+
+\begin{frame}{Step the Model through a Sequence}
+  A text is a sequence of characters, so we move in steps of size $\Delta>0$. If the input
+  $u_{k}$ is constant over step $k$, we can solve the state equation exactly:
+  \[
+    \x_{k}=\Ab\,\x_{k-1}+\Bb\,u_{k},\qquad
+    \hat y_{k}=\C\,\x_{k}+D\,u_{k},\qquad \x_{0}=\mathbf 0
+  \]
+
+  \vspace{0.2em}
+  The discrete matrices depend on the step:
+  \[
+    \Ab=e^{\Delta\A},\qquad \Bb=\A^{-1}\bigl(e^{\Delta\A}-\mathbf I\bigr)\B
+  \]
+  Here $\mathbf I$ is the identity matrix, and the state matrix $\A$ must have an inverse.
+  Holding the input constant over each step is called a \hilite{zero-order hold}.
+  \lecturesource{From a Fixed Memory to a Learned Memory: the zero-order hold.}
+\end{frame}
+
+\begin{frame}{What Does the Hidden State Remember?}
+  Substitute the update into itself, back to $\x_{0}=\mathbf 0$. The hidden state is a
+  weighted sum of every input so far:
+  \[
+    \x_{k}=\sum_{j=1}^{k}\underbrace{\Ab^{\,k-j}\,\Bb}_{\text{weight of }u_{j}}\,u_{j}
+  \]
+
+  \vspace{0.2em}
+  Every later step multiplies the contribution of the input $u_{j}$ by $\Ab$ again. If every eigenvalue of $\Ab$ has magnitude below one, the weights of old inputs shrink
+  toward zero. The hidden state is then a \hilite{fading memory} of the input.
+  \lecturesource{From a Fixed Memory to a Learned Memory: What does the hidden state remember?}
+\end{frame}
+
+\begin{frame}{A Fixed Memory or a Learned Memory}
+  \centering
+  \includegraphics[width=\textwidth,height=0.56\paperheight,keepaspectratio]{assets/Fig-Learned-Memory.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  With the \href{https://arxiv.org/abs/2008.07669}{LegS rule}, the hidden state holds a
+  polynomial approximation of the past. A learned memory can keep the part of the past that
+  helps the prediction.
+  \lecturesource{From a Fixed Memory to a Learned Memory: A fixed memory and a learned memory. Figure: ../figs/Fig-Learned-Memory.}
+\end{frame}
+
+\begin{frame}{A Diagonal State Matrix}
+  Suppose that $\A=\Vv\Lam\Vv^{-1}$. The columns of $\Vv$ are the eigenvectors, and the
+  diagonal matrix $\Lam$ holds the eigenvalues. Write the hidden state in the basis of the
+  eigenvectors, $\z(t)=\Vv^{-1}\x(t)$:
+  \begin{align*}
+    \dot{\z}(t) &= \Lam\,\z(t)+\bigl(\Vv^{-1}\B\bigr)\,u(t)\\
+    \hat y(t) &= \bigl(\C\Vv\bigr)\,\z(t)+D\,u(t)
+  \end{align*}
+
+  \vspace{0.2em}
+  The diagonal model gives the same output for every input. We learn the input and output
+  matrices from data, so we never compute $\Vv$. Each step is cheaper, because we multiply by
+  $h$ numbers, not $h^{2}$.
+  \lecturesource{A Diagonal State Matrix: Do we lose anything with a diagonal matrix?}
+\end{frame}
+
+\begin{frame}{One Equation for Each Mode}
+  Each eigenvalue $\lambda_{m}\in\mathbb C$ that we keep gives one \hilite{mode}
+  $x_{k,m}\in\mathbb C$, an entry of the hidden state $\z$ at step $k$. A model with $M$
+  modes computes:
+  \begin{align*}
+    x_{k,m} &= \bar a_{m}\,x_{k-1,m}+\bar b_{m}\,u_{k}\\
+    \hat y_{k} &= \Real\Bigl(\sum_{m=1}^{M}c_{m}\,x_{k,m}\Bigr)+D\,u_{k}
+  \end{align*}
+  with $\bar a_{m}=e^{\Delta\lambda_{m}}$ and
+  $\bar b_{m}=(\bar a_{m}-1)\,b_{m}/\lambda_{m}$, where $b_{m},c_{m}\in\mathbb C$ are
+  learned weights.
+
+  \vspace{0.6em}
+  Complex eigenvalues of a real matrix come in conjugate pairs. We keep one eigenvalue of
+  each pair, and take the real part of the output. The learned weights $c_{m}$ absorb the
+  missing factor of two.
+  \lecturesource{A Diagonal State Matrix: the Diagonal state space model box.}
+\end{frame}
+
+\begin{frame}{Where Should the Eigenvalues Start?}
+  The eigenvalues of the LegS matrix $\A$ seem like a natural choice. However, the
+  eigenvectors are nearly linearly dependent. For $h=32$ states, we cannot invert $\Vv$
+  accurately, so we start from a nearby matrix:
+  \[
+    \A+\mathbf p\mathbf p^{\top},\qquad p_{n}=\sqrt{n-\tfrac12},\qquad n=1,\dots,h
+  \]
+
+  \vspace{0.2em}
+  The eigenvectors of the nearby matrix are orthogonal, and every eigenvalue has the form
+  $\lambda=-\tfrac12+i\,\omega$, where $i=\sqrt{-1}$ and $\omega\in\R$ is a frequency.
+
+  \vspace{0.6em}
+  \href{https://arxiv.org/abs/2206.11893}{Gu et al. (2022)} showed that a diagonal model
+  can be about as accurate as the first S4 model, if the eigenvalues start from good
+  values.
+  \lecturesource{A Diagonal State Matrix: the structured form, and Where should the eigenvalues start?}
+\end{frame}
+
+\begin{frame}{Stable for Any Parameters}
+  If $\Real(\lambda_{m})>0$, the contribution of an old input to mode $m$ grows at every step.
+  We rule this out by the way that we write the eigenvalues and the step:
+  \[
+    \lambda_{m}=-e^{\alpha_{m}}+i\,\omega_{m},\qquad \Delta=e^{s}
+  \]
+  We learn the real numbers $\alpha_{m}$, $\omega_{m}$, and $s$ from data. For any values:
+  \[
+    \boxed{\;|\bar a_{m}|=e^{\Delta\Real(\lambda_{m})}
+      =\exp\bigl(-\Delta\,e^{\alpha_{m}}\bigr)<1\;}
+  \]
+
+  \vspace{0.2em}
+  The frequency $\omega_{m}$ does not change the magnitude. No gradient step can make the
+  recurrence unstable.
+  \slidenote{Advanced:}{\href{\advancedlink}{The gradient of the convolution kernel}}
+  \lecturesource{Stable for Any Parameters: the two forms and the box. Optional Advanced Material.}
+\end{frame}
+
+\begin{frame}{How Long Does a Mode Remember?}
+  The contribution of an input to mode $m$ shrinks by the factor $|\bar a_{m}|$ at every
+  step. The contribution falls to $1/e$ of its starting size, about 37\%, after
+  $\tau_{m}$ steps:
+  \[
+    \tau_{m}=\frac{1}{\Delta\,e^{\alpha_{m}}}
+  \]
+
+  \vspace{0.2em}
+  We call $\tau_{m}$ the \hilite{memory length} of mode $m$. For the starting real part of
+  $-\tfrac12$:
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item A step of $\Delta=0.1$ gives a memory length of 20 characters.
+    \item A step of $\Delta=0.001$ gives a memory length of 2,000 characters.
+  \end{itemize}
+
+  \vspace{0.3em}
+  An S4 layer runs many models with starting steps between these two values.
+  \lecturesource{Stable for Any Parameters: How long does a mode remember?}
+\end{frame}
+
+\begin{frame}{The Convolution Kernel}
+  Substitute the weighted sum for each mode into the output. The weight of an input depends
+  only on the \hilite{lag} $\ell=k-j$, the number of steps since the input arrived:
+  \[
+    \hat y_{k}=\sum_{j=1}^{k}
+      \underbrace{\Real\Bigl(\sum_{m=1}^{M}c_{m}\,\bar a_{m}^{\,k-j}\,\bar b_{m}\Bigr)}_{\kappa_{k-j}}
+      \,u_{j}+D\,u_{k}
+  \]
+
+  \vspace{0.2em}
+  The weights of all the lags form the \hilite{convolution kernel} of the model:
+  \[
+    \kappa_{\ell}=\Real\Bigl(\sum_{m=1}^{M}c_{m}\,\bar a_{m}^{\,\ell}\,\bar b_{m}\Bigr),
+    \qquad \ell=0,1,2,\dots
+  \]
+  \lecturesource{One Layer, Two Ways: the derivation of the convolution kernel.}
+\end{frame}
+
+\begin{frame}{One Layer, Two Ways}
+  The recurrence and the convolution give the same output at every step $k$:
+  \[
+    \boxed{\;\hat y_{k}
+      =\underbrace{\Real\Bigl(\sum_{m=1}^{M}c_{m}\,x_{k,m}\Bigr)+D\,u_{k}}_{\text{recurrence}}
+      =\underbrace{\sum_{\ell=0}^{k-1}\kappa_{\ell}\,u_{k-\ell}+D\,u_{k}}_{\text{convolution}}\;}
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Train with the convolution}: we know the whole text, so we can compute
+      the outputs at all the steps in parallel.
+    \item \hilite{Generate with the recurrence}: each new character updates the $M$ modes.
+      The work per character does not grow with the length of the text.
+  \end{itemize}
+  \lecturesource{One Layer, Two Ways: the boxed result and the two jobs.}
+\end{frame}
+
+\begin{frame}{Where Should the Nonlinearity Go?}
+  A stack of linear layers is still a linear map. A language model needs nonlinear
+  functions, and we could put them in three places:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.55em}
+    \item \textbf{\ink{Inside the recurrence.}} A nonlinear update of the hidden state has no
+      convolution kernel, so training must wait for each step.
+    \item \textbf{\ink{After a single layer.}} One linear layer must then hold all of the
+      memory.
+    \item \textbf{\ink{Between many layers.}} Each layer stays linear, and keeps both its
+      recurrence and its convolution.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Deep S4 models put the nonlinearity \hilite{between the layers}.
+  \lecturesource{Deep S4 Models: Three places for the nonlinearity.}
+\end{frame}
+
+\begin{frame}{The S4 Block}
+  Let $\X\in\R^{L\times d}$ hold $L$ characters, with $d$ channels for each character. An
+  S4 layer gives each channel its own state space model. The block computes:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \mathbf Y &= \X+\operatorname{Mix}\Bigl(\operatorname{GELU}\bigl(
+        \operatorname{S4}(\operatorname{LayerNorm}(\X))\bigr)\Bigr)\\
+      \mathbf Z &= \mathbf Y+\operatorname{FFN}\bigl(\operatorname{LayerNorm}(\mathbf Y)\bigr)
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.3em}
+  GELU is a smooth version of the ReLU function. An S4 layer keeps the channels separate, so
+  $\operatorname{Mix}$, a linear map with a bias, combines them afterward. The layer
+  normalization and the feedforward network (FFN) are those of a transformer block.
+  \lecturesource{Deep S4 Models: The S4 Block.}
+\end{frame}
+
+\begin{frame}{One Box Changes}
+  \centering
+  \includegraphics[width=\textwidth,height=0.56\paperheight,keepaspectratio]{assets/Fig-S4-Block.pdf}
+
+  \vspace{0.4em}
+  \raggedright
+  An S4 layer reads only the current and the past inputs, and weights each input by its lag.
+  The S4 block needs no causal mask and no position embedding.
+  \lecturesource{Deep S4 Models: One box changes, and the paragraph after it. Figure: ../figs/Fig-S4-Block.}
+\end{frame}
+
+\begin{frame}{Generate Text with the Recurrence}
+  \textbf{\ink{Initialize:}} Given a trained deep S4 model, a prompt, a number of new
+  characters $T$, and a positive temperature. Compute $\bar a_{m}$ and $\bar b_{m}$ for every mode,
+  and set every hidden state to zero.
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item \textbf{\ink{Read.}} For each character of the prompt, update the hidden states
+      of every S4 layer. Keep the last logits, the scores for the next character.
+    \item For $t=1,\dots,T$ \textbf{\ink{do}}:
+      \begin{enumerate}\setlength{\itemsep}{0.3em}
+        \item \textbf{\ink{Draw.}} Divide the logits by the temperature, and draw the next
+          character from their softmax. Append the character to the text.
+        \item \textbf{\ink{Update.}} Read the new character, update the hidden states, and
+          compute the logits.
+      \end{enumerate}
+  \end{enumerate}
+
+  \vspace{0.4em}
+  \textbf{\ink{Output:}} The prompt, followed by $T$ new characters.
+  \lecturesource{Deep S4 Models: Algorithm, Generate Text with the Recurrence.}
+\end{frame}
+
+\begin{frame}{S4 Next to Attention}
+  The deep S4 model wrote Passage A, without attention. NanoGPT, a transformer, wrote
+  Passage B. We trained both models on the same text:
+
+  \vspace{0.4em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}l@{\hspace{1.6em}}l@{}}
+       & \textbf{\ink{Deep S4 model}} & \textbf{\ink{NanoGPT}}\\
+      \hline
+      Reads the past with & state space models & attention\\
+      Number of parameters & 208,128 & 215,552\\
+      Loss on held-out text & 1.57 & 1.59\\
+      Keeps while it generates & a state of fixed size & the characters in its window
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.4em}
+  The loss is the mean cross-entropy per character, in natural-log units. We trained each
+  model once, so a difference of 0.02 does not show that one model is better.
+  \lecturesource{S4 Next to Attention: the table and the paragraph after it.}
+\end{frame}
+
+\begin{frame}{Two Ways to Use the Past}
+  An S4 layer weights a past character by its lag, and attention weights it by its content:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \hilite{A hidden state has a fixed size}: the deep S4 model compresses everything
+      that it has read. The work per character never grows, but the hidden state must forget
+      some of the text.
+    \item \hilite{Attention looks back}: the transformer keeps every character in its
+      window. An old character can count as much as a recent one, but the number of
+      attention weights grows with the square of the window length.
+  \end{itemize}
+  \lecturesource{S4 Next to Attention: the two bullets.}
+\end{frame}
+
+\begin{frame}{Example: How Much of the Past Do We Use?}
+  We'll load the two trained models, and measure how they use the past:
+
+  \vspace{0.3em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Generate.}} With the same random draws, the convolution and the
+      recurrence give the same 128 characters. The recurrence is much faster.
+    \item \textbf{\ink{Compute the memory lengths.}} In each layer, at least 10\% of the modes
+      have a memory length above 700 characters.
+    \item \textbf{\ink{Shorten the past.}} Let each model read only the last $n$ characters. Both
+      losses change little beyond $n=16$.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  Many modes remember far more than the average prediction needs.
+  \slidenote{Example:}{\href{\examplelink}{A language model without attention}}
+  \lecturesource{Companion example: Tasks 1--3 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{Summary}
+  A deep S4 model learns a stable linear memory in each layer, and puts the nonlinearity
+  between the layers.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Stable memory.}} The real part of each eigenvalue is the negative of
+      an exponential, so old inputs fade for any parameters.
+    \item \textbf{\ink{Two ways.}} We train on a whole sequence in parallel with the
+      convolution, and generate one character at a time with the recurrence.
+    \item \textbf{\ink{S4 block.}} State space models replace attention, and the rest of the
+      transformer block stays the same.
+  \end{itemize}
+
+  \vspace{0.4em}
+  A deep S4 model can read a text of any length, but it must learn what to forget.
+  \lecturesource{Summary: the introduction, the three key takeaways, and the closing sentence.}
+\end{frame}
+
+\end{document}

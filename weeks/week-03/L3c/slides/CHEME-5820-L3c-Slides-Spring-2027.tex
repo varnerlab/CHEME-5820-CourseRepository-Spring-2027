@@ -1,0 +1,389 @@
+% L3c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figures come from ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: the class probabilities p-hat(x), the predicted class
+% y-hat, the confidence c-hat, the bins b = 1,...,B with n_b examples, the scoring rule
+% S(q,y) of a prediction q, the true probabilities p, the one-hot vector e_y, the logits
+% z_j, the temperature T, the cost matrix C with entries C_ay, the expected cost R(a|x),
+% the deferral cost d, and the cumulative probabilities Q_l of the ranked probability score.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L3c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-03}
+\newcommand{\lecturelink}{\repolink/L3c/CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L3c/CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L3c lecture, Bayesian Decision-Making at the Pit Wall.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\ph}{\hat{\mathbf p}}
+\newcommand{\p}{\mathbf p}
+\newcommand{\q}{\mathbf q}
+\newcommand{\R}{\mathbb R}
+
+
+\title{\texorpdfstring{{\vnheavy L3c} Bayesian Decision-Making\\at the Pit Wall}{L3c Bayesian Decision-Making at the Pit Wall}}
+\subtitle{\texorpdfstring{Should we bring Norris in this lap?\\[3pt]CHEME 5820 Cornell University}{Should we bring Norris in this lap?}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Sochi, Lap 49}
+  Lando Norris leads Lewis Hamilton in the 2021 Russian Grand Prix. Rain has reached parts of the track.
+
+  \vspace{0.4em}
+  Norris is on \hilite{slicks}, the dry-weather tyres. Valtteri Bottas has stopped for \hilite{intermediates}, which give him more grip in the wet.
+
+  \vspace{0.7em}
+  \textbf{\ink{You're the strategist at McLaren.}} Suppose there's a one-in-four chance the rain will intensify next lap.
+
+  \vspace{0.3em}
+  Do you pit now or stay out for one more lap?
+  \slidenote{Race report}{\href{https://www.formula1.com/en/latest/article/unpicking-the-six-laps-that-turned-the-russian-gp-upside-down-and-how-bottas.1pDfX3cUW64xBYTRXpOC5x}{Formula 1, Mark Hughes}}
+  \lecturesource{Opening scenario. All probabilities and losses are classroom assumptions.}
+\end{frame}
+
+\begin{frame}{Objectives for Today}
+  Which observation would persuade you to change your call?
+  \vspace{0.6em}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item \hilite{Choose an action.} Find the probability at which a stop becomes worthwhile.
+    \item \hilite{Update the forecast.} Apply Bayes' rule to a sector time and calculate what the information is worth.
+    \item \hilite{Check the probabilities.} Measure the calibration of a digit reader and decide when to ask a clerk for help.
+  \end{enumerate}
+  \slidenote{Lecture}{\href{\lecturelink}{Bayesian Decision-Making at the Pit Wall}}
+  \lecturesource{Learning objectives.}
+\end{frame}
+
+\begin{frame}{What Does a Wrong Call Cost?}
+  Suppose the rain either intensifies or eases. The table gives the extra seconds lost relative to the faster choice in each case.
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}lrr@{}}
+    \textbf{\ink{Action}} & \textbf{\ink{Rain intensifies}} & \textbf{\ink{Rain eases}}\\
+    \hline
+    Pit for intermediates & 0 & 12\\
+    Stay out on slicks & 24 & 0
+    \end{tabular}
+  \end{center}
+  These hypothetical losses already account for the stop. A zero means we chose the faster strategy under those conditions.
+  \lecturesource{What Does a Wrong Call Cost? The two actions and hypothetical loss table.}
+\end{frame}
+
+\begin{frame}{Make the First Call}
+  Let $p$ be the probability of heavier rain on the next lap. Weight the time lost in each weather condition by its probability.
+  \[
+    \begin{aligned}
+      R(\text{pit}) &= 0\cdot p+12(1-p) = 12(1-p),\\
+      R(\text{stay}) &= 24p+0\cdot(1-p) = 24p.
+    \end{aligned}
+  \]
+  At $p=0.25$, the expected loss is $9$ seconds for pitting and $6$ seconds for staying out.
+  \vspace{0.6em}
+
+  \textbf{\ink{Stay out.}} At what probability would you change your mind?
+  \lecturesource{What Does a Wrong Call Cost? The first comparison.}
+\end{frame}
+
+\begin{frame}{When Should We Pit?}
+  We pit when the expected loss from stopping is smaller.
+  \[
+    12(1-p)<24p \quad\Longleftrightarrow\quad 12<36p
+    \quad\Longleftrightarrow\quad \boxed{p>1/3}
+  \]
+  At $p=1/3$, both calls cost $8$ seconds in expectation.
+  \vspace{0.7em}
+
+  Suppose $p=0.40$. The rain is more likely to ease, yet we should pit. Waiting on the wrong tyres costs twice as much as stopping unnecessarily.
+  \lecturesource{When should we change the call? Threshold and the 0.40 forecast.}
+\end{frame}
+
+\begin{frame}{What Does a Sector Time Tell Us?}
+  A sector is a section of the track. Let $S$ mean that the car on intermediates is faster through the sector than the car on slicks.
+  \vspace{0.4em}
+
+  Let $H$ mean heavier rain on the next lap and $H^c$ mean easing rain. Our model assumes
+  \[
+    P(H)=0.25,\qquad P(S\mid H)=0.80,\qquad P(S\mid H^c)=0.20.
+  \]
+  The $0.80$ tells us how often intermediates are faster given heavier rain. What we need is $P(H\mid S)$.
+  \lecturesource{What Does a Sector Time Tell Us? Prior and likelihoods.}
+\end{frame}
+
+\begin{frame}{The Car on Intermediates Is Faster}
+  In 100 hypothetical cases, our prior probability of $0.25$ puts 25 in the heavier rain column and 75 in the easing rain column.
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}lrrr@{}}
+      & \textbf{\ink{Heavier rain}} & \textbf{\ink{Easing rain}} & \textbf{\ink{Total}}\\
+      \hline
+      \hilite{Intermediates faster} & \hilite{20} & \hilite{15} & \hilite{35}\\
+      Intermediates no faster & 5 & 60 & 65\\
+      \hline
+      Total & 25 & 75 & 100
+    \end{tabular}
+  \end{center}
+  Which denominator answers the question on the pit wall? Of the 35 cases with faster intermediates, 20 are followed by heavier rain.
+  \lecturesource{Count the cases first. The hypothetical frequency table.}
+\end{frame}
+
+\begin{frame}{Bayes' Rule}
+  The \hilite{posterior probability} of heavier rain is the fraction of cases with heavier rain among the cases with faster intermediates.
+  \[
+    \begin{aligned}
+    P(H\mid S)&=\frac{P(S\mid H)P(H)}{P(S\mid H)P(H)+P(S\mid H^c)P(H^c)}\\[4pt]
+    &=\frac{0.80(0.25)}{0.80(0.25)+0.20(0.75)}=\frac{20}{35}=\frac47.
+    \end{aligned}
+  \]
+  \textbf{\ink{Box this lap.}} The updated probability exceeds one third. We expect to lose $36/7$ seconds if we pit and $96/7$ seconds if we stay out.
+  \lecturesource{Bayes' rule. The new call and both expected losses.}
+\end{frame}
+
+\begin{frame}{What Is One Sector Time Worth?}
+  If intermediates are no faster, the probability of heavier rain is $5/65=1/13$. We stay out in those 65 cases.
+  \begin{center}
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{@{}lr@{}}
+      \textbf{\ink{Strategy}} & \textbf{\ink{Extra seconds in 100 cases}}\\
+      \hline
+      Stay out without the signal & $25(24)=600$\\
+      Pit only if intermediates are faster & $15(12)+5(24)=300$
+    \end{tabular}
+  \end{center}
+  The sector time saves $(600-300)/100=\hilite{3}$ seconds per decision on average if it arrives before pit entry. Would you give up four seconds to get it?
+  \lecturesource{How Much Is the Information Worth? Both branches and the value before observing the signal.}
+\end{frame}
+
+\begin{frame}{One More Lot?}
+  An etch chamber has a $4/7$ probability of process drift. Both cleaning and running another lot of wafers are permitted.
+  \vspace{0.5em}
+
+  An unnecessary cleaning costs 6,000 dollars. Running another lot after drift costs 4,000 dollars. The expected extra costs in dollars are
+  \[
+    R(\text{clean})=6000\,\frac37,\qquad R(\text{run})=4000\,\frac47.
+  \]
+  \textbf{\ink{Run one more lot.}} Cleaning becomes preferable above a drift probability of $0.60$. Why does the same probability lead to a different action?
+  \lecturesource{One more lot? Hypothetical etch costs and cleaning threshold.}
+\end{frame}
+
+
+\begin{frame}{One Rule for Both Decisions}
+  Let $\x$ be the information available to us. The \hilite{cost matrix} $\mathbf C$ has one row per action $a$ and one column for each of $K$ outcomes $y$. Let $\hat p_y(\x)$ estimate the probability of $y$.
+  \[
+    R(a\mid\x)=\sum_{y=1}^K C_{ay}\,\hat p_y(\x),
+    \qquad \boxed{a^\star=\arg\min_a R(a\mid\x)}
+  \]
+  With posterior probabilities, this is the Bayes decision rule. We use the same probabilities in every row because our choice cannot affect the weather.
+  \lecturesource{From a Forecast to a Decision. Expected cost and the Bayes decision rule.}
+\end{frame}
+
+\begin{frame}{When Should a Machine Ask for Help?}
+  A bank's classifier reads a digit on a check. It can report one of ten digits or ask a clerk. A mistake costs one unit and a correct reading costs zero.
+  \[
+    \hat y=\arg\max_j\hat p_j(\x),\qquad \hat c=\max_j\hat p_j(\x).
+  \]
+  The estimated cost of reading the most probable digit $\hat y$ is $1-\hat c$. The clerk charges $d=0.20$. We read automatically when
+  \[
+    1-\hat c\le d \quad\Longleftrightarrow\quad \boxed{\hat c\ge 0.80}.
+  \]
+  \lecturesource{When should a machine ask for help? Deferral with equal mistake costs.}
+\end{frame}
+
+\begin{frame}{Would You Have Sent These Digits to the Clerk?}
+  In the companion example, 126 validation images have confidence above $0.80$ and at most $0.90$. The rule accepts them all.
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}lr@{}}
+      \textbf{\ink{All 126 digits}} & \textbf{\ink{Cost units}}\\
+      \hline
+      Estimated from mean confidence & $126(1-0.856)\approx18.1$\\
+      Actual cost, with 88 correct & $126-88=38$\\
+      Clerk review & $126(0.20)=25.2$
+    \end{tabular}
+  \end{center}
+  For this group, asking the clerk would have saved $12.8$ units.
+  \slidenote{Example}{\href{\examplelink}{Calibration of an overconfident digit reader}}
+  \lecturesource{Can We Trust the Probabilities Near the Threshold? Companion example, Task 2, ninth bin.}
+\end{frame}
+
+\begin{frame}{Calibration Can Change the Call}
+  Suppose a forecaster predicts heavier rain with probability $0.40$. Across all such cases, the rain intensifies only a quarter of the time.
+  \vspace{0.6em}
+
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item At $0.40$, the forecast sends us into the pits.
+    \item At $0.25$, the observed frequency puts us below the threshold of one third. We stay out.
+  \end{itemize}
+  \vspace{0.4em}
+  A calibrated event probability matches the long-run frequency of the event among forecasts at that probability.
+  \lecturesource{Calibration. A hypothetical group of forecasts near the threshold.}
+\end{frame}
+
+\begin{frame}{Which Probability Should We Check?}
+  In the bank, the event we care about is a correct reading. For a classifier with calibrated confidence, at each reported confidence $c$,
+  \[
+    P(\hat y=y\mid\hat c=c)=c.
+  \]
+  Here $y$ is the true digit. Accuracy below $c$ means overconfidence.
+  \vspace{0.6em}
+
+  Every misread digit has the same cost. If different mistakes have different costs, we must also check the probabilities assigned to the other possible digits.
+  \lecturesource{Calibration. Confidence calibration and the limitation under unequal costs.}
+\end{frame}
+
+\begin{frame}{Confidence Bins}
+  We divide the confidence range into $B$ equal-width bins. With ten bins, the ninth contains confidences above $0.80$ and at most $0.90$.
+
+  \vspace{0.4em}
+  For each nonempty bin $b$ with $n_b$ examples, compute the mean confidence and accuracy.
+  \[
+    \text{acc}(b)=\frac{1}{n_{b}}\sum_{i\in b}\mathbb 1\bigl[\hat y_{i}=y_{i}\bigr],
+    \qquad
+    \text{conf}(b)=\frac{1}{n_{b}}\sum_{i\in b}\hat c_{i}
+  \]
+  The ninth bin in our example has mean confidence $0.856$ and accuracy $0.698$. Where does that point lie relative to the diagonal?
+  \lecturesource{Reliability Diagrams and Expected Calibration Error: the bins, the accuracy, and the mean confidence.}
+\end{frame}
+
+\begin{frame}{The Reliability Diagram}
+  \centering
+  \includegraphics[width=\textwidth,height=0.63\paperheight,keepaspectratio]{assets/Fig-Reliability-Gap.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  This schematic plots accuracy against mean confidence. The red arrow measures overconfidence in one bin. Sampling variation can also contribute to a gap.
+  \lecturesource{Reliability Diagrams and Expected Calibration Error: the figure and its caption.
+    Figure: ../figs/Fig-Reliability-Gap/Fig-Reliability-Gap.pdf (light TikZ build).}
+\end{frame}
+
+
+
+\begin{frame}{A Small Average Can Hide an Expensive Error}
+  The \hilite{expected calibration error} (ECE) averages the absolute gaps. Each nonempty bin gets a weight equal to its share of the $n$ images.
+  \[
+    \text{ECE}=\sum_{b:\,n_b>0}\frac{n_b}{n}\left|\text{acc}(b)-\text{conf}(b)\right|.
+  \]
+  Our ninth bin contributes $(126/2000)(0.856-0.698)\approx 0.010$ to the ECE of $0.052$.
+  \vspace{0.5em}
+
+  Which bins matter most when the review threshold is $0.80$?
+  \lecturesource{Reliability Diagrams and Expected Calibration Error. The ninth bin.}
+\end{frame}
+
+\begin{frame}{The Digit Stays the Same}
+  Suppose the most probable digit is still seven after we adjust the reader's confidence from $0.85$ to $0.75$.
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}lrrl@{}}
+      \textbf{\ink{Confidence}} & \textbf{\ink{Read}} & \textbf{\ink{Clerk}} & \textbf{\ink{Choice}}\\
+      \hline
+      $0.85$ & $0.15$ & $0.20$ & Read as seven\\
+      $0.75$ & $0.25$ & $0.20$ & Ask the clerk
+    \end{tabular}
+  \end{center}
+  Accuracy cannot distinguish these two predictions. How can we score the probabilities themselves?
+  \lecturesource{Can We Change the Decision Without Changing the Digit? Example of a seven.}
+\end{frame}
+
+\begin{frame}{Scoring Probability Forecasts}
+  A \hilite{strictly proper scoring rule} has its smallest expected loss only at the true probabilities.
+  \vspace{0.5em}
+
+  For a forecast $\q$ and true class $y$, let $e_{yj}$ equal one when $j=y$ and zero otherwise. We use two losses.
+  \[
+    S_{\log}(\q,y)=-\log q_y,\qquad
+    S_{\text{Brier}}(\q,y)=\sum_{j=1}^{K}(q_j-e_{yj})^2.
+  \]
+  Log loss penalizes a tiny probability on the true digit. The Brier score measures the squared distance to its one-hot vector.
+  \lecturesource{Scoring a probability forecast. Log loss and Brier score.}
+\end{frame}
+
+\begin{frame}{Temperature Scaling}
+  At the pit wall, new evidence changed our forecast. Here we use labeled images to adjust the confidence in a forecast for the same image.
+  \vspace{0.5em}
+
+  Divide each class score, or logit, $z_j(\x)$ by a positive temperature $T$ before applying softmax.
+  \[
+    q_j(\x;T)=\frac{\exp(z_j(\x)/T)}{\sum_{k=1}^{K}\exp(z_k(\x)/T)}.
+  \]
+  The order of the logits stays the same. For unequal logits, $T>1$ lowers the largest probability.
+  \lecturesource{Temperature scaling. The adjusted softmax and the distinction from a Bayesian update.}
+\end{frame}
+
+\begin{frame}{Does the Adjustment Help?}
+  Choose the temperature from a grid $\mathcal T$ of positive values using the log loss on $n_v$ validation images held out of training.
+  \[
+    \hat T=\arg\min_{T\in\mathcal T}\left[-\frac{1}{n_v}\sum_{i=1}^{n_v}\log q_{y_i}(\x_i;T)\right].
+  \]
+  In the example, $\hat T=1.95$. The validation ECE falls from $0.052$ to $0.024$ while accuracy stays at $89.25\%$.
+  \vspace{0.4em}
+
+  In the lab, we'll measure cost on a separate test set. How many mistakes must we prevent to pay for ten extra reviews?
+  \lecturesource{Temperature scaling. Companion example, Task 3, and the lab question.}
+\end{frame}
+
+\begin{frame}{Two Classes and an Inspector}
+  \centering
+  \includegraphics[width=\textwidth,height=0.57\paperheight,keepaspectratio]{assets/Fig-Temperature-Decisions.pdf}
+
+  \raggedright
+  The inspector reviews banknotes with a probability of forgery between $0.20$ and $0.80$. Both outlined errors enter that band after scaling, even though their predicted classes stay the same.
+  \lecturesource{What changes when there are just two classes? Figure from Fig-Temperature-Decisions.}
+\end{frame}
+
+\begin{frame}{Further Reading — Log Loss}
+  Let $\p$ be the true distribution. For positive probabilities, the expected log loss splits into two sums.
+  \[
+    -\sum_{y=1}^{K}p_{y}\log q_{y}
+      =\underbrace{-\sum_{y=1}^{K}p_{y}\log p_{y}}_{\text{does not depend on }\q}
+      +\underbrace{\sum_{y=1}^{K}p_{y}\log\frac{p_{y}}{q_{y}}}_{D_{\text{KL}}(\p\,\|\,\q)}
+  \]
+  The Kullback--Leibler divergence $D_{\text{KL}}(\p\,\|\,\q)$ is zero at $\q=\p$ and positive otherwise.
+
+  \vspace{0.4em}
+  Reporting the true probabilities gives the smallest expected log loss.
+  \lecturesource{Further Reading, Why Do These Scores Work? The Log Loss.}
+\end{frame}
+
+\begin{frame}{Further Reading — Brier Score}
+  The \hilite{Brier score} is $S_{\mathrm{Brier}}(\q,y)=\sum_{j}(q_{j}-e_{yj})^{2}$. The one-hot entry $e_{yj}$ is
+  one for the true class $j=y$, and zero otherwise. The expected score is
+  \begin{align*}
+    \sum_{j=1}^{K}E\Bigl[\bigl(q_{j}-e_{yj}\bigr)^{2}\Bigr]
+      &=\sum_{j=1}^{K}\bigl(q_{j}^{2}-2q_{j}p_{j}+p_{j}\bigr)
+      && E[e_{yj}]=E[e_{yj}^{2}]=p_{j}\\
+      &=\sum_{j=1}^{K}\bigl(q_{j}-p_{j}\bigr)^{2}+\sum_{j=1}^{K}p_{j}(1-p_{j})
+      && \text{complete the square}
+  \end{align*}
+  The first sum is zero only at $\q=\p$, and the second sum does not depend on $\q$. Reporting the true probabilities minimizes the expected Brier score.
+  \lecturesource{Further Reading, Why Do These Scores Work? The Brier Score.}
+\end{frame}
+
+
+
+\begin{frame}{Further Reading — Ordered Answers}
+  Suppose a reactor has $L$ ordered levels of temperature deviation. For boundary $\ell$, compare the forecast $Q_\ell=\sum_{m\leq\ell}q_m$ with the observation $E_\ell=\mathbf 1[y\leq\ell]$.
+  \[
+    \text{RPS}(\q,y)=\frac{1}{L-1}\sum_{\ell=1}^{L-1}(Q_\ell-E_\ell)^2.
+  \]
+  If the true level is five out of five, putting all the probability on level four misses one boundary. Putting it on level one misses all four. The ranked probability scores are $0.25$ and $1$.
+  \lecturesource{Further Reading, Questions with Ordered Answers. Ranked probability score.}
+\end{frame}
+
+\begin{frame}{Summary}
+  What changed between our first call and our second?
+  \vspace{0.7em}
+  \begin{itemize}\setlength{\itemsep}{0.65em}
+    \item \hilite{Costs set the threshold.} Waiting on the wrong tyres was twice as costly as stopping unnecessarily.
+    \item \hilite{Evidence changed the call.} The sector time raised our probability of heavier rain from one quarter to four sevenths.
+    \item \hilite{Calibration matters near the threshold.} The reader underestimated how many digits it would misread.
+  \end{itemize}
+  \vspace{0.5em}
+  What would you tell Norris if you had to decide before the sector time arrived?
+  \lecturesource{Summary and closing question.}
+\end{frame}
+
+\end{document}

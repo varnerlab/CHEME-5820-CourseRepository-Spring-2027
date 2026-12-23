@@ -1,0 +1,393 @@
+% L11c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is the SVG file in ../figs, converted by `make figures`.
+%
+% Notation follows the lecture: the input x with d_in entries, the code z with d
+% entries, the reconstruction x-hat, the encoder f_enc and decoder f_dec with
+% parameters theta, the weight matrices W_enc and W_dec, the bias vectors b_enc and
+% b_dec, the activation functions sigma_enc and sigma_dec, the principal directions
+% phi_i, the corrupted input x-tilde, and the sparsity weight lambda.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L11c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-11}
+\newcommand{\lecturelink}{\repolink/L11c/CHEME-5820-L11c-Lecture-Autoencoders-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L11c/CHEME-5820-L11c-Example-AutoencoderDigits-Spring-2027.ipynb}
+\newcommand{\adamlink}{\repolink/L11c/CHEME-5820-L11c-Advanced-Adam-Spring-2027.ipynb}
+\newcommand{\lablink}{\repolink/L11d/CHEME-5820-L11d-Lab-FaceAutoencoder-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L11c lecture: Autoencoders: Learning Compressed Representations.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\z}{\mathbf z}
+\newcommand{\xhat}{\hat{\mathbf x}}
+\newcommand{\Wenc}{\mathbf W_{\text{enc}}}
+\newcommand{\Wdec}{\mathbf W_{\text{dec}}}
+
+\title{\texorpdfstring{{\vnheavy L11c}: Autoencoders}{L11c: Autoencoders: Learning Compressed Representations}}
+\subtitle{\texorpdfstring{Learning compressed representations\\[3pt]CHEME 5820 Cornell University}{Learning compressed representations; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  Can a network learn an embedding from any kind of data, not only from text?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Autoencoder}: an encoder compresses the input into a short code, and
+      a decoder rebuilds the input from the code.
+    \item \hilite{Linear autoencoders and PCA}: without activation functions, an
+      autoencoder can recover the subspace of principal component analysis (PCA).
+    \item \hilite{Regularized autoencoders}: noise or a sparsity penalty discourages
+      the network from copying its input.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Autoencoders: Learning Compressed Representations}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Autoencoders: Learning Compressed Representations}
+
+  Previously, we learned word embeddings from the words that appear together in a
+  corpus. Today, we'll learn an embedding by asking a network to rebuild its own
+  input.
+
+  \vspace{1.0em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{Train an Autoencoder on MNIST}
+
+  We'll represent each image of a handwritten digit with two numbers. Then we'll
+  compare the results of the autoencoder and PCA.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{The Autoencoder Architecture}
+  \centering
+  \includegraphics[width=\textwidth,height=0.655\paperheight,keepaspectratio,trim=0 30 0 0,clip]{assets/Fig-Autoencoder-Architecture.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  The input $\x$ passes through a narrow \hilite{bottleneck}, which gives the code $\z$.
+  The loss compares the output $\xhat$ with $\x$.
+  \lecturesource{The architecture figure and the first paragraph of Autoencoder Architecture.
+    Figure: ../figs/Fig-Autoencoder-Architecture.svg, converted to a light PDF. The labels
+    below the network are cropped because two of them overlap.}
+\end{frame}
+
+\begin{frame}{Encoder and Decoder}
+  An autoencoder is a feedforward network with two parts:
+  \begin{align*}
+    \z &= f_{\text{enc}}(\x;\theta_{\text{enc}})\in\mathbb R^{d}
+      && \text{encoder: input $\x\in\mathbb R^{d_{\text{in}}}$ to code $\z$}\\
+    \xhat &= f_{\text{dec}}(\z;\theta_{\text{dec}})\in\mathbb R^{d_{\text{in}}}
+      && \text{decoder: code $\z$ to reconstruction $\xhat$}
+  \end{align*}
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \hilite{Bottleneck}: the code has fewer entries than the input,
+      $d<d_{\text{in}}$. The narrow layer pushes the network to keep the features
+      that help to rebuild $\x$.
+    \item \hilite{Embedding}: the code $\z$ is the learned embedding of $\x$.
+  \end{itemize}
+
+  \vspace{0.4em}
+  The parameters $\theta=(\theta_{\text{enc}},\theta_{\text{dec}})$ are the weights and
+  biases. In the figure, each part has one hidden layer with $m_{1}$ nodes.
+  \lecturesource{Autoencoder Architecture: the autoencoder definition and the paragraph on the bottleneck constraint.}
+\end{frame}
+
+\begin{frame}{The Reconstruction Loss}
+  The mean squared error (MSE) loss averages the squared distance between each input
+  $\x^{(n)}$ and its reconstruction, over $N$ examples:
+  \[
+    \boxed{\;\mathcal L(\theta)=\frac1N\sum_{n=1}^{N}
+      \bigl\|\x^{(n)}-\xhat^{(n)}(\theta)\bigr\|_{2}^{2}\;}
+  \]
+
+  \vspace{0.2em}
+  We compute the gradient by backpropagation, as for any feedforward network. Only
+  the target is different: the network predicts $\x$ itself, and needs no labels.
+
+  \vspace{0.5em}
+  The example uses the Adam optimizer, a form of gradient descent that adapts the step
+  size of each parameter.
+  \slidenote{Advanced:}{\href{\adamlink}{The Adam Optimizer}}
+  \lecturesource{Autoencoder Architecture, Reconstruction Loss: the MSE loss and the paragraph on Adam.}
+\end{frame}
+
+\begin{frame}{A Loss for Inputs between 0 and 1}
+  For inputs such as pixel values in $[0,1]$, we can use the binary cross-entropy
+  instead of the MSE:
+  \[
+    \mathcal L_{\text{BCE}}(\theta)=-\frac1N\sum_{n=1}^{N}\sum_{i=1}^{d_{\text{in}}}
+      \Bigl[x_{i}^{(n)}\log\hat x_{i}^{(n)}+\bigl(1-x_{i}^{(n)}\bigr)\log\bigl(1-\hat x_{i}^{(n)}\bigr)\Bigr]
+  \]
+
+  \vspace{0.2em}
+  The loss treats each output $\hat x_{i}$ as the probability that pixel $i$ is on. The
+  loss falls as $\hat x_{i}$ moves toward $x_{i}$.
+
+  \vspace{0.5em}
+  The output layer of the decoder uses a sigmoid activation, which keeps every
+  $\hat x_{i}$ strictly between 0 and 1.
+  \lecturesource{Autoencoder Architecture, Reconstruction Loss: the binary cross-entropy loss.}
+\end{frame}
+
+\begin{frame}{The Linear Autoencoder}
+  Suppose the encoder and the decoder each have one layer, with no activation function
+  and no bias vector:
+  \[
+    \z=\Wenc\,\x,\qquad \xhat=\Wdec\,\z
+    \qquad\Longrightarrow\qquad
+    \xhat=\underbrace{\Wdec\,\Wenc}_{\text{rank at most }d}\,\x
+  \]
+
+  \vspace{0.2em}
+  The weight matrices are $\Wenc\in\mathbb R^{d\times d_{\text{in}}}$ and
+  $\Wdec\in\mathbb R^{d_{\text{in}}\times d}$. Every reconstruction lies in the space
+  spanned by the $d$ columns of $\Wdec$.
+
+  \vspace{0.5em}
+  Training looks for the $d$-dimensional subspace that loses the least information
+  about the data, measured by squared error.
+  \lecturesource{Linear Autoencoders and PCA: the linear autoencoder definition and the paragraph on the best rank-d approximation.}
+\end{frame}
+
+\begin{frame}{The Linear Autoencoder Recovers PCA}
+  \vspace{0.1em}
+  Suppose the data are centered, with distinct, nonzero singular values. PCA finds the $d$
+  orthogonal directions $\symbfit{\phi}_{1},\dots,\symbfit{\phi}_{d}$ that capture the most
+  variance. These directions give the best rank-$d$ approximation (Eckart-Young theorem).
+  At the minimum MSE:
+  \[
+    \boxed{\;\mathrm{colspan}(\Wdec)=\mathrm{span}(\symbfit{\phi}_{1},\dots,\symbfit{\phi}_{d})\;}
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The columns of $\Wdec$ span the PCA subspace, but do not have to be the
+      directions $\symbfit{\phi}_{i}$ themselves.
+    \item A linear autoencoder cannot reconstruct the data better than PCA. To go
+      beyond PCA, we need nonlinear activations.
+  \end{itemize}
+  \slidenote{Reference:}{\href{https://doi.org/10.1016/0893-6080(89)90014-2}{Baldi and Hornik (1989)}}
+  \lecturesource{Linear Autoencoders and PCA: the Connection to PCA box.}
+\end{frame}
+
+\begin{frame}{The Nonlinear Autoencoder}
+  Each layer adds a bias vector, $\mathbf b_{\text{enc}}$ or $\mathbf b_{\text{dec}}$, and
+  applies an activation function:
+  \[
+    \boxed{\;
+    \begin{aligned}
+      \z &= \sigma_{\text{enc}}\bigl(\Wenc\,\x+\mathbf b_{\text{enc}}\bigr)\\
+      \xhat &= \sigma_{\text{dec}}\bigl(\Wdec\,\z+\mathbf b_{\text{dec}}\bigr)
+    \end{aligned}\;}
+  \]
+
+  \vspace{0.2em}
+  The functions $\sigma_{\text{enc}}$ and $\sigma_{\text{dec}}$, such as ReLU, sigmoid,
+  or tanh, act on each entry. We can use the same loss function.
+
+  \vspace{0.5em}
+  With more layers, the encoder can bend the input space before compressing it. The
+  code can then follow data on a curved surface, which PCA can only approximate with
+  a flat subspace.
+  \lecturesource{Nonlinear Autoencoders: the nonlinear autoencoder definition and Why does nonlinearity matter?}
+\end{frame}
+
+\begin{frame}{Architecture Choices}
+  We'll consider four design choices:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Bottleneck dimension} $d$: a smaller $d$ compresses more, but can lose
+      features.
+    \item \hilite{Depth}: more layers can learn more complex maps, but can need more data.
+      The decoder often mirrors the layer sizes of the encoder.
+    \item \hilite{Activation functions}: use ReLU for hidden layers. For the output,
+      use sigmoid for data in $[0,1]$, and linear for unbounded data.
+    \item \hilite{Tied weights}: setting $\Wdec=\Wenc^{\top}$ halves the number of
+      weights to learn.
+  \end{itemize}
+  \lecturesource{Nonlinear Autoencoders, Architecture Choices: the four design considerations.}
+\end{frame}
+
+\begin{frame}{An Autoencoder Can Learn Nothing Useful}
+  A low reconstruction loss does not prove that the code is useful. Consider a linear
+  autoencoder with $d=d_{\text{in}}$, where each weight matrix is the identity matrix:
+  \[
+    \Wenc=\Wdec=\mathbf I
+    \qquad\Longrightarrow\qquad
+    \z=\x,\quad \xhat=\x,\quad \mathcal L=0
+  \]
+
+  \vspace{0.2em}
+  The reconstruction is perfect, but the code is only a copy of the input.
+
+  \vspace{0.5em}
+  A bottleneck does not always prevent this problem. Even with $d<d_{\text{in}}$, a deep
+  network can memorize the training examples. \hilite{Regularization} adds a constraint
+  that favors shared structure over memorized examples.
+  \lecturesource{Regularized Autoencoders: the opening paragraphs and the extreme case.}
+\end{frame}
+
+\begin{frame}{Denoising Autoencoders}
+  A \hilite{denoising autoencoder} corrupts each input on purpose, and learns to
+  recover the clean input:
+  \[
+    \boxed{\;\mathcal L_{\text{DAE}}(\theta)=\frac1N\sum_{n=1}^{N}
+      \bigl\|\underbrace{\x^{(n)}}_{\text{clean}}-f_{\text{dec}}\bigl(f_{\text{enc}}(\underbrace{\tilde{\x}^{(n)}}_{\text{corrupted}})\bigr)\bigr\|_{2}^{2}\;}
+  \]
+
+  \vspace{0.1em}
+  To make $\tilde{\x}$, add Gaussian noise to $\x$, or set a random fraction of its
+  entries to zero.
+
+  \vspace{0.5em}
+  A copy of the corrupted input keeps the noise, and the noise adds to the loss.
+  Training rewards an encoder that finds the signal under the noise.
+  \slidenote{Reference:}{\href{https://dl.acm.org/doi/10.1145/1390156.1390294}{Vincent et al. (2008)}}
+  \lecturesource{Regularized Autoencoders, Denoising Autoencoders.}
+\end{frame}
+
+\begin{frame}{Denoising and Hopfield Networks}
+  Previously, we used classical Hopfield networks to recover a stored pattern from a
+  corrupted pattern. The two networks solve this problem in different ways:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{}}
+      & \textbf{\ink{Hopfield network}} & \textbf{\ink{Denoising autoencoder}}\\
+      \hline
+      Weights & Hebbian rule & gradient descent\\
+      Recovery & repeated updates lower an energy & one feedforward pass\\
+      Goal & a stored memory & the clean input
+    \end{tabular}
+  \end{center}
+  \lecturesource{Regularized Autoencoders, Denoising Autoencoders: the Connection to Hopfield networks box.}
+\end{frame}
+
+\begin{frame}{Sparse Autoencoders}
+  A \hilite{sparse autoencoder} adds a penalty on the entries of the code:
+  \[
+    \boxed{\;\mathcal L_{\text{SAE}}(\theta)
+      =\underbrace{\frac1N\sum_{n=1}^{N}\bigl\|\x^{(n)}-\xhat^{(n)}\bigr\|_{2}^{2}}_{\text{reconstruction}}
+      +\underbrace{\lambda\sum_{n=1}^{N}\bigl\|\z^{(n)}\bigr\|_{1}}_{\text{sparsity}}\;}
+  \]
+
+  \vspace{0.1em}
+  Here $\|\z\|_{1}=\sum_{j}|z_{j}|$, and $\lambda>0$ is the weight of the penalty. The
+  penalty encourages each input to use few active units, and different units can
+  represent different features.
+
+  \vspace{0.5em}
+  A sparse code can be as long as the input or longer, $d\ge d_{\text{in}}$, because the
+  penalty discourages a copy that keeps every unit active.
+  \lecturesource{Regularized Autoencoders, Sparse Autoencoders.}
+\end{frame}
+
+\begin{frame}{The Encoder Is an Embedding Method}
+  After training, the encoder alone turns any input into an embedding:
+  \[
+    \x\in\mathbb R^{d_{\text{in}}}\;\longrightarrow\;\z=f_{\text{enc}}(\x)\in\mathbb R^{d}
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Use the code} for classification, clustering, or retrieval. We can also plot the codes when $d=2$ or $d=3$.
+    \item \hilite{Embed any data type}. The training signal is the input itself, and the method
+      works for images, spectra, molecular descriptors, and time series.
+  \end{itemize}
+  \lecturesource{Autoencoders as Embedding Methods: the first two paragraphs.}
+\end{frame}
+
+\begin{frame}{Embeddings Compared}
+  The table lists each embedding, and the signal that trains the embedding:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.3em}}l@{\hspace{1.3em}}l@{}}
+      \textbf{\ink{Method}} & \textbf{\ink{Embedding}} & \textbf{\ink{Training signal}}\\
+      \hline
+      CBOW, Skip-Gram & column of the input weights & words in a context window\\
+      GloVe & word vector + context vector & co-occurrence counts\\
+      Autoencoder & code $\z=f_{\text{enc}}(\x)$ & reconstruction of the input
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  The word embedding methods learn from words that occur together. An autoencoder needs
+  only data for which the reconstruction loss makes sense.
+  \lecturesource{Autoencoders as Embedding Methods: the Embeddings across methods box.}
+\end{frame}
+
+\begin{frame}{Example: An Autoencoder on MNIST}
+  We'll train a nonlinear autoencoder on 10,000 images of handwritten digits. Each image
+  has $28\times28=784$ pixels:
+  \[
+    \underbrace{784\to128\to2}_{\text{encoder}}\qquad\qquad
+    \underbrace{2\to128\to784}_{\text{decoder}}
+  \]
+
+  \vspace{0.1em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Train the network with the MSE loss and the Adam optimizer.
+    \item Plot the two-number code of each image, colored by digit.
+    \item Compare the codes and the reconstructions with those of PCA, for $d=2$.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  In our run, the squared error per pixel was 0.043, compared with 0.054 for PCA.
+  \slidenote{Example:}{\href{\examplelink}{Train an Autoencoder on MNIST}}
+  \lecturesource{The example box. Companion example: Tasks 1--3. The two errors are mean
+    squared errors over the training images, from a run of the example code. The PCA error
+    uses the two principal components that the example computes.}
+\end{frame}
+
+\begin{frame}{Lab: Face Arithmetic}
+  In the lab, we'll use a nonlinear autoencoder trained on 400 grayscale images of the
+  faces of 40 people:
+
+  \vspace{0.5em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item Move along a line between the codes of two faces, and decode each point to
+      morph one face into the other.
+    \item Add and subtract codes, and test whether an attribute such as a smile moves to
+      a new face.
+    \item Compare the autoencoder with PCA.
+  \end{enumerate}
+  \slidenote{Lab:}{\href{\lablink}{Face Arithmetic with Autoencoders}}
+  \lecturesource{Lab section, and the introduction and Tasks 1--3 of the lab notebook.}
+\end{frame}
+
+\begin{frame}{Summary}
+  An autoencoder learns an embedding by rebuilding its input from a short code.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Bottleneck.}} A narrow layer pushes the network to keep the
+      features that help to rebuild the input.
+    \item \textbf{\ink{PCA.}} On centered data, a linear autoencoder can recover the PCA subspace.
+      Nonlinear activations can follow curved structure.
+    \item \textbf{\ink{Regularization.}} Noise or a sparsity penalty discourages the
+      network from copying its input.
+  \end{itemize}
+
+  \vspace{0.4em}
+  The same idea works for text, images, spectra, and time series.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}

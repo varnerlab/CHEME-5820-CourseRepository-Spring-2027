@@ -1,0 +1,347 @@
+% L12c lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the L8c deck. The figure is
+% the lecture's SVG, converted to a light PDF by `make figures`.
+%
+% Notation follows the lecture: the input x_t in R^{d_in}, the hidden state h_t and
+% the cell state c_t in R^h, the output y_t in R^{d_out}, the forget, input, and
+% output gates f_t, i_t, and o_t, the candidate cell state c-tilde_t, the input
+% weights W, the recurrent weights U, the biases b, the output weights V_y, the
+% sigmoid sigma, the output activation sigma_y, the hidden activation sigma_h of the
+% Elman RNN, the Jacobian J_t and preactivation a_t, the GRU update and reset gates
+% z_t and r_t, and the candidate hidden state h-tilde_t.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L12c}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-12}
+\newcommand{\lecturelink}{\repolink/L12c/CHEME-5820-L12c-Lecture-LSTM-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/L12c/CHEME-5820-L12c-Example-LSTMBioreactor-Spring-2027.ipynb}
+\newcommand{\simulationlink}{\repolink/L12c/CHEME-5820-L12c-Advanced-BioreactorSimulation-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L12c lecture: Long Short-Term Memory (LSTM) Networks.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\h}{\mathbf h}
+\newcommand{\cs}{\mathbf c}
+\newcommand{\din}{d_{\text{in}}}
+\newcommand{\dout}{d_{\text{out}}}
+
+\title{\texorpdfstring{{\vnheavy L12c}: Long Short-Term\\Memory Networks}{L12c: Long Short-Term Memory Networks}}
+\subtitle{\texorpdfstring{Gates that decide what to remember and what to forget\\[3pt]CHEME 5820 Cornell University}{Gates that decide what to remember and what to forget; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can a recurrent neural network (RNN) remember an input from long ago?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{LSTM gates and the cell state}: explain how three gates control
+      the cell state, and why the cell state reduces vanishing gradients.
+    \item \hilite{LSTM and GRU equations}: compute the outputs of an LSTM and of a gated
+      recurrent unit (GRU), and count the parameters of each network.
+    \item \hilite{Choosing a network}: compare the LSTM, the GRU, and the Elman
+      RNN by memory and by number of parameters.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Long Short-Term Memory (LSTM) Networks}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Long Short-Term Memory (LSTM) Networks}
+
+  We'll study two recurrent networks with gates: the Long Short-Term Memory (LSTM)
+  network and the Gated Recurrent Unit (GRU). The gates control what information the
+  network keeps from one time step to the next.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{LSTM networks for fed-batch bioreactor prediction}
+
+  We'll use an LSTM to predict seven states of a fed-batch cell culture from the current
+  states and the policy that turns the glucose feed on and off.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{Review: The Elman RNN}
+  At each time step $t$, an Elman RNN reads the input $\x_{t}\in\mathbb R^{\din}$. The
+  network then overwrites its hidden state $\h_{t}\in\mathbb R^{h}$ and computes an
+  output:
+  \begin{align*}
+    \h_{t} &= \sigma_{h}\bigl(\mathbf U_{h}\h_{t-1}+\mathbf W_{x}\x_{t}+\mathbf b_{h}\bigr)
+      && \text{hidden state}\\
+    \mathbf y_{t} &= \sigma_{y}\bigl(\mathbf W_{y}\h_{t}+\mathbf b_{y}\bigr)
+      && \text{output, } \mathbf y_{t}\in\mathbb R^{\dout}
+  \end{align*}
+
+  \vspace{0.2em}
+  Training estimates the weight matrices $\mathbf U_{h}$, $\mathbf W_{x}$, and
+  $\mathbf W_{y}$, and the biases $\mathbf b_{h}$ and $\mathbf b_{y}$. The
+  activation functions are $\sigma_{h}$ and $\sigma_{y}$.
+  \lecturesource{Recap: Training Challenges with RNNs, the Elman RNN Architecture box.}
+\end{frame}
+
+\begin{frame}{Vanishing and Exploding Gradients}
+  The gradient of the loss with respect to an early hidden state contains a product of
+  transposed Jacobians, one for each later time step:
+  \[
+    \mathbf J_{t}=\mathbf U_{h}^{\top}\operatorname{diag}\bigl(\sigma_{h}'(\mathbf a_{t})\bigr),
+    \qquad
+    \lVert\mathbf J_{t}\rVert_{2}\le\lVert\mathbf U_{h}\rVert_{2}
+  \]
+  where $\mathbf a_{t}$ is the argument of $\sigma_{h}$, and the bound holds for
+  $\tanh$ and the sigmoid.
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \hilite{Vanishing}: if the largest singular value
+      $\lVert\mathbf U_{h}\rVert_{2}$ is below one, the product shrinks toward zero
+      exponentially fast.
+    \item \hilite{Exploding}: the product can grow exponentially only if
+      $\lVert\mathbf U_{h}\rVert_{2}$ is above one.
+  \end{itemize}
+
+  \vspace{0.3em}
+  Both problems make long-range dependencies hard to learn.
+  \lecturesource{Recap: the Vanishing and exploding gradients box.}
+\end{frame}
+
+\begin{frame}{The Idea: Add a Cell State}
+  \href{https://doi.org/10.1162/neco.1997.9.8.1735}{Hochreiter and Schmidhuber (1997)}
+  introduced a second state, which can pass through many time steps with little change:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \textbf{\ink{Elman RNN.}} A nonlinear function overwrites the only state,
+      the hidden state $\h_{t}$, at every time step.
+    \item \textbf{\ink{LSTM.}} The network also carries a \hilite{cell state}
+      $\cs_{t}\in\mathbb R^{h}$. Gates update the cell state entry by entry, not by a
+      matrix multiplication.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Three gates control how much the network keeps, writes, and exposes.
+  \lecturesource{Recap: the closing paragraph. What are LSTM Networks: the introduction and the box How are LSTMs different from Elman RNNs?}
+\end{frame}
+
+\begin{frame}{The LSTM Cell}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\paperheight,keepaspectratio]{assets/lstm_cell.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  The cell state runs along the top. We'll write the equation for each box, starting with
+  the three gates.
+  \lecturesource{The LSTM cell figure. Figure: ../figs/lstm\_cell.svg, converted to a light PDF.}
+\end{frame}
+
+\begin{frame}{The Three Gates}
+  Each gate reads the input $\x_{t}$ and the previous hidden state $\h_{t-1}$, with
+  its own weights and bias:
+  \begin{align*}
+    \mathbf f_{t} &= \sigma\bigl(\mathbf W_{f}\x_{t}+\mathbf U_{f}\h_{t-1}+\mathbf b_{f}\bigr)
+      && \text{forget gate: how much to keep}\\
+    \mathbf i_{t} &= \sigma\bigl(\mathbf W_{i}\x_{t}+\mathbf U_{i}\h_{t-1}+\mathbf b_{i}\bigr)
+      && \text{input gate: how much to write}\\
+    \mathbf o_{t} &= \sigma\bigl(\mathbf W_{o}\x_{t}+\mathbf U_{o}\h_{t-1}+\mathbf b_{o}\bigr)
+      && \text{output gate: how much to expose}
+  \end{align*}
+
+  \vspace{0.2em}
+  The sigmoid $\sigma$ keeps every entry of a gate between zero and one. An entry near
+  zero blocks its part of the state, and an entry near one lets it pass.
+  \slidenote{Sizes:}{$\mathbf W\in\mathbb R^{h\times\din}$, $\mathbf U\in\mathbb R^{h\times h}$,
+    and $\mathbf b\in\mathbb R^{h}$ for each gate.}
+  \lecturesource{LSTM Network: Mathematical Formulation, the three gate equations and the paragraph on the role of each gate.}
+\end{frame}
+
+\begin{frame}{Update the Cell State}
+  The cell state keeps part of its old value and adds part of a candidate
+  $\tilde{\cs}_{t}$:
+  \begin{align*}
+    \tilde{\cs}_{t} &= \tanh\bigl(\mathbf W_{c}\x_{t}+\mathbf U_{c}\h_{t-1}+\mathbf b_{c}\bigr)\\[0.3em]
+    \cs_{t} &= \underbrace{\mathbf f_{t}\odot\cs_{t-1}}_{\text{keep}}
+      +\underbrace{\mathbf i_{t}\odot\tilde{\cs}_{t}}_{\text{write}}
+  \end{align*}
+
+  \vspace{0.2em}
+  The symbol $\odot$ is the element-wise product, and the weights and bias of the
+  candidate have the same sizes as those of a gate. With $\mathbf f_{t}$ near one and
+  $\mathbf i_{t}$ near zero, the cell state stays almost unchanged.
+  \lecturesource{LSTM Network: Mathematical Formulation, the candidate and cell state equations.}
+\end{frame}
+
+\begin{frame}{A Direct Path for the Gradient}
+  Follow the gradient backward $k$ time steps along the cell state, with the gates and
+  the candidate held fixed. Each step multiplies the gradient by the forget gate:
+  \[
+    \frac{\partial\cs_{t}}{\partial\cs_{t-1}}=\operatorname{diag}(\mathbf f_{t})
+    \qquad\Longrightarrow\qquad
+    \frac{\partial\cs_{t}}{\partial\cs_{t-k}}=\prod_{j=0}^{k-1}\operatorname{diag}(\mathbf f_{t-j})
+  \]
+
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item No weight matrix and no activation derivative appear in this path.
+    \item The closer the forget gates are to one, the more slowly the gradient decays
+      along this path.
+  \end{itemize}
+  \lecturesource{What are LSTM Networks: the gradient argument of the box How are LSTMs different from Elman RNNs?, with the derivative of the cell state update written out.}
+\end{frame}
+
+\begin{frame}{From the Cell State to the Output}
+  The output gate selects the part of the cell state that becomes the hidden state:
+  \begin{align*}
+    \h_{t} &= \mathbf o_{t}\odot\tanh(\cs_{t}) && \text{hidden state}\\
+    \mathbf y_{t} &= \sigma_{y}\bigl(\mathbf V_{y}\h_{t}+\mathbf b_{y}\bigr) && \text{output}
+  \end{align*}
+
+  \vspace{0.3em}
+  The matrix $\mathbf V_{y}\in\mathbb R^{\dout\times h}$ and the bias
+  $\mathbf b_{y}\in\mathbb R^{\dout}$ map the hidden state to the output. The output
+  activation $\sigma_{y}$ depends on the targets. A sigmoid suits targets scaled to
+  between zero and one, and a linear function suits targets of any size.
+  \lecturesource{LSTM Network: Mathematical Formulation, the hidden state and output equations.}
+\end{frame}
+
+\begin{frame}{Count the Parameters of an LSTM}
+  Four parts of the cell have their own weights and bias: the three gates and the
+  candidate. Each part holds $h(h+\din+1)$ parameters:
+  \[
+    \boxed{\;N_{\text{LSTM}}=\underbrace{4h\,(h+\din+1)}_{\text{gates and candidate}}
+      +\underbrace{\dout(h+1)}_{\text{output}}\;}
+  \]
+
+  \vspace{0.2em}
+  For the bioreactor example, $\din=10$, $h=128$, and $\dout=7$:
+  \[
+    N_{\text{LSTM}}=4\cdot128\cdot139+7\cdot129=71{,}168+903=72{,}071
+  \]
+  The count does not depend on the length of the sequence, because every time step
+  uses the same weights.
+  \lecturesource{Parameter Count LSTM and Numerical Example: Parameter Count.}
+\end{frame}
+
+\begin{frame}{Example: A Fed-Batch Bioreactor}
+  We'll predict seven states of a simulated 14-day cell culture one hour ahead:
+
+  \vspace{0.3em}
+  \begin{enumerate}\setlength{\itemsep}{0.45em}
+    \item \textbf{\ink{Build.}} The inputs are the seven states at hour $t$, the maximum feed
+      rate, and the two glucose levels that turn the feed on and off.
+    \item \textbf{\ink{Train.}} For 40 feed policies, the network reads the true states.
+    \item \textbf{\ink{Test.}} For 10 other policies, the network reads its own
+      predictions after hour zero.
+  \end{enumerate}
+
+  \vspace{0.3em}
+  In the test, an error in one state can grow and spread to the other states.
+  \slidenote{Example:}{\href{\examplelink}{LSTM networks for fed-batch bioreactor prediction}
+    \hspace{0.6em}{\vnmedium Data:}\hspace{0.4em}\href{\simulationlink}{fed-batch culture simulation}}
+  \lecturesource{The example box. Companion example: Tasks 1--4 and the key takeaways.}
+\end{frame}
+
+\begin{frame}{The Gated Recurrent Unit (GRU)}
+  \href{https://arxiv.org/abs/1406.1078}{Cho et al. (2014)} simplified the LSTM in two
+  ways:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{One state}: a GRU has no separate cell state. The hidden state
+      $\h_{t}\in\mathbb R^{h}$ also stores the memory.
+    \item \hilite{Two gates}: the \emph{update gate} replaces the forget and input
+      gates. The \emph{reset gate} controls how much of the previous hidden state
+      enters the candidate.
+  \end{itemize}
+
+  \vspace{0.5em}
+  For the same dimensions, a GRU has fewer parameters than an LSTM. A GRU is also less
+  flexible, because one gate sets both what to keep and what to write.
+  \lecturesource{GRU Network: Mathematical Formulation, the introduction and the key architectural difference.}
+\end{frame}
+
+\begin{frame}{The GRU Equations}
+  The update gate $\mathbf z_{t}$ and the reset gate $\mathbf r_{t}$ have the same form
+  as the LSTM gates:
+  \begin{align*}
+    \mathbf z_{t} &= \sigma\bigl(\mathbf W_{z}\x_{t}+\mathbf U_{z}\h_{t-1}+\mathbf b_{z}\bigr)
+      && \text{update gate}\\
+    \mathbf r_{t} &= \sigma\bigl(\mathbf W_{r}\x_{t}+\mathbf U_{r}\h_{t-1}+\mathbf b_{r}\bigr)
+      && \text{reset gate}\\
+    \tilde{\h}_{t} &= \tanh\bigl(\mathbf W_{h}\x_{t}+\mathbf U_{h}(\mathbf r_{t}\odot\h_{t-1})+\mathbf b_{h}\bigr)
+      && \text{candidate}\\
+    \h_{t} &= \underbrace{(1-\mathbf z_{t})\odot\h_{t-1}}_{\text{keep}}
+      +\underbrace{\mathbf z_{t}\odot\tilde{\h}_{t}}_{\text{write}}
+      && \text{hidden state}
+  \end{align*}
+
+  \vspace{0.1em}
+  To write more of the candidate, a GRU must keep less of the old hidden state. The output
+  $\mathbf y_{t}$ has the same form as the output of the LSTM.
+  \lecturesource{GRU Network: Mathematical Formulation, the GRU Architecture box.}
+\end{frame}
+
+\begin{frame}{Compare the Three Networks}
+  For the same dimensions, the three counts differ only in the number of parts that
+  have their own weights and bias:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.8em}}l@{\hspace{1.8em}}r@{}}
+      \textbf{\ink{Network}} & \textbf{\ink{Number of parameters}} & \textbf{\ink{Bioreactor}}\\
+      \hline
+      Elman RNN & $1\,h(h+\din+1)+\dout(h+1)$ & 18,695\\
+      GRU & $3\,h(h+\din+1)+\dout(h+1)$ & 54,279\\
+      LSTM & $4\,h(h+\din+1)+\dout(h+1)$ & 72,071
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  The last column uses $\din=10$, $h=128$, and $\dout=7$. The LSTM has almost four
+  times as many parameters as the Elman RNN.
+  \lecturesource{Parameter Count GRU, and Computational Complexity and Parameter Scaling: the comparison box and the numerical example.}
+\end{frame}
+
+\begin{frame}{Choose a Network and Its Size}
+  Gates help a network learn long-range dependencies, but gates also add parameters:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Hidden dimension}: the $h^{2}$ term dominates for a large $h$.
+      Doubling $h$ roughly quadruples the number of parameters.
+    \item \hilite{Sequence length}: the count does not change, because every time step
+      uses the same weights.
+    \item \hilite{LSTM or GRU}: the two networks can perform about equally well. Before the
+      output layer, a GRU has three quarters of the parameters of an LSTM. An LSTM is more
+      flexible because of its separate cell state.
+  \end{itemize}
+  \lecturesource{Computational Complexity and Parameter Scaling: the Scaling behavior analysis box.}
+\end{frame}
+
+\begin{frame}{Summary}
+  LSTM and GRU networks use gates to control what a recurrent network remembers.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Cell state.}} The cell state gives the gradient a direct path
+      through many time steps. Three gates learn what to keep, write, and expose.
+    \item \textbf{\ink{GRU.}} One update gate replaces the forget and input gates, and the
+      hidden state is the only state.
+    \item \textbf{\ink{Cost.}} In our example, an LSTM has about four times as many
+      parameters as an Elman RNN, and a GRU has about three times as many.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Gated networks can learn much longer dependencies than an Elman RNN.
+  \lecturesource{Summary: the introduction and the three key takeaways.}
+\end{frame}
+
+\end{document}

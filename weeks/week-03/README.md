@@ -1,24 +1,26 @@
-# Week 3 — Softmax regression and calibrated decisions
+# Week 3 — Softmax regression and Bayesian decision-making
 
-Week 3 extends logistic regression from two classes to many, and tests whether the predicted
-probabilities can be trusted. The L3a lecture derives softmax regression, and its example trains a
-softmax model on images of handwritten digits. The L3b lab compares a softmax model with ten
-one-versus-rest logistic regression classifiers. The L3c lecture develops calibration, proper
-scoring rules, temperature scaling, and decisions with a cost matrix. The L3d lab uses calibration,
-temperature scaling, and a cost matrix to decide which digits a bank's check-reading machine sends
-to a clerk. All four meetings use the digits file
-`data/mnist-digits-1000.jld2`, which holds 1,000 images of each digit from the MNIST dataset.
+In L3a we derive softmax regression and train a classifier to read handwritten digits.
+In L3b we compare that model with ten one-versus-rest logistic regression classifiers.
+
+L3c opens on lap 49 at Sochi. We use a hypothetical weather forecast and a sector time to
+decide whether to call Lando Norris into the pits. We then apply the same decision rule to
+an etch chamber and a bank's check reader.
+
+The L3c example measures how often the digit reader is right in each confidence range.
+In L3d we test whether adjusting its confidence reduces the cost of mistakes and clerk reviews.
+The digit data in `data/mnist-digits-1000.jld2` include 1,000 images of each digit.
 
 ## Learning objectives
 
-By the end of the week, students should be able to:
+By the end of the week, students should be able to complete six tasks.
 
-1. derive the softmax model, the cross-entropy loss, and its gradient from maximum likelihood;
-2. train a softmax regression model with minibatch stochastic gradient descent and an L2 penalty;
-3. compare a softmax model with one-versus-rest binary classifiers by their accuracy, their confusion matrices, and the sums of their scores;
-4. measure the calibration of a classifier with a reliability diagram and the expected calibration error;
-5. score predicted probabilities with the log loss and the Brier score, and fit a temperature on validation data; and
-6. choose the action with the minimum expected cost under a cost matrix.
+1. Derive the cross-entropy loss and its gradient from the likelihood of a softmax model.
+2. Train a softmax regression model with minibatch stochastic gradient descent and an L2 penalty.
+3. Compare softmax and one-versus-rest classifiers using accuracy, confusion matrices and the sums of their scores.
+4. Use Bayes' rule to update a probability and calculate the expected value of an observation.
+5. Choose the action with the lowest expected cost and determine when that choice changes.
+6. Assess calibration with a reliability diagram. Score probabilities with log loss and the Brier score, then test the effect of temperature scaling on decisions.
 
 ## Class-meeting sequence
 
@@ -26,7 +28,7 @@ By the end of the week, students should be able to:
 |---|---|---|---|
 | L3a | Mon. Feb. 8 | Softmax regression | [Lecture](L3a/CHEME-5820-L3a-Lecture-SoftmaxRegression-Spring-2027.ipynb) · [Example](L3a/CHEME-5820-L3a-Example-SoftmaxDigits-Spring-2027.ipynb) |
 | L3b | Tue. Feb. 9 | Softmax regression versus one-versus-rest | [Lab](L3b/CHEME-5820-L3b-Lab-SoftmaxVersusOneVersusRest-Spring-2027.ipynb) |
-| L3c | Wed. Feb. 10 | Calibration and decisions | [Lecture](L3c/CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb) · [Example](L3c/CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb) |
+| L3c | Wed. Feb. 10 | Bayesian Decision-Making at the Pit Wall | [Lecture](L3c/CHEME-5820-L3c-Lecture-CalibrationAndDecisions-Spring-2027.ipynb) · [Example](L3c/CHEME-5820-L3c-Example-OverconfidentDigits-Spring-2027.ipynb) |
 | L3d | Thu. Feb. 11 | Calibrated decisions for a check-reading machine | [Lab](L3d/CHEME-5820-L3d-Lab-CalibratedCheckReading-Spring-2027.ipynb) |
 
 ## Read first from CHEME 5800

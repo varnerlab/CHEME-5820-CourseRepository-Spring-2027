@@ -1,0 +1,303 @@
+% L1a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. Both figures are the light TikZ PDFs in ../figs, copied by `make figures`.
+%
+% Notation follows the lecture: n stored examples x_1, ..., x_n in R^m, the matrix
+% X with the examples as columns, the question vector s, the answer s', the weights
+% w_i, and the number beta. The transformer slide follows the example: a head
+% compares s with the columns of X and averages the columns of Y.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L1a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027}
+\newcommand{\lecturelink}{\repolink/blob/main/weeks/week-01/L1a/CHEME-5820-L1a-Lecture-CourseIntroduction-Spring-2027.ipynb}
+\newcommand{\examplelink}{\repolink/blob/main/weeks/week-01/L1a/CHEME-5820-L1a-Example-OneEquation-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L1a lecture: What Can a Machine Learn from Data?}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\s}{\mathbf s}
+\newcommand{\X}{\mathbf X}
+\DeclareMathOperator{\softmax}{softmax}
+
+\title{\texorpdfstring{{\vnheavy L1a}: What Can a Machine\\Learn from Data?}{L1a: What Can a Machine Learn from Data?}}
+\subtitle{\texorpdfstring{One line of linear algebra, and a map of the course\\[3pt]CHEME 5820 Cornell University}{One line of linear algebra, and a map of the course; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  What does a model learn from, and what will we build this semester?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Attention}: compare a question with stored examples, and average
+      the examples so that the closest ones count most.
+    \item \hilite{Sources of learning}: learn from data with labels, from data without
+      labels, or from labels that the data supplies.
+    \item \hilite{The course}: see how the parts fit together, and what you will do
+      in the lectures and labs.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{What Can a Machine Learn from Data?}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Example}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{What Can a Machine Learn from Data?}
+
+  We'll see what a model learns from, what we'll build this semester, and how the
+  lectures and labs work. We'll end with a live demo.
+
+  \vspace{1.3em}
+  \textbf{\ink{Example:}}
+  \href{\examplelink}{One equation that remembers, draws, and writes}
+
+  We'll apply one line of linear algebra to images of handwritten digits. Then we'll
+  find the same line inside a small transformer, a network that writes text.
+  \lecturesource{Introduction and the Example section.}
+\end{frame}
+
+\begin{frame}{One Line of Linear Algebra}
+  Suppose we store $n$ examples with $m$ entries each, such as images with $m$ pixels,
+  as the columns $\x_{1},\dots,\x_{n}$ of a matrix $\X\in\mathbb R^{m\times n}$. Which
+  stored examples look like a new vector $\s\in\mathbb R^{m}$?
+
+  \vspace{0.3em}
+  One line answers the question with a new vector $\s^{\prime}\in\mathbb R^{m}$:
+  \[
+    \boxed{\;\s^{\prime}=\X\,\softmax\left(\beta\,\X^{\top}\s\right)\;}
+  \]
+
+  \vspace{0.3em}
+  The softmax function and the number $\beta\geq0$ set the weights of an average. This
+  line is called \hilite{attention}, the central calculation inside large language
+  models.
+  \lecturesource{Can one line of linear algebra remember, draw, and write? The opening paragraph, the boxed line, and the attention paragraph.}
+\end{frame}
+
+\begin{frame}{One Step of the Calculation}
+  \centering
+  \includegraphics[width=\textwidth,height=0.62\paperheight,keepaspectratio]{assets/Fig-One-Line.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  The stored 3 looks most like the covered image, and it gets most of the weight.
+  The weighted average brings back the bottom half of the 3.
+  \lecturesource{Can one line of linear algebra remember, draw, and write? The figure and its caption.
+    Figure: ../figs/Fig-One-Line/Fig-One-Line.pdf (light TikZ build).}
+\end{frame}
+
+\begin{frame}{Compare, Weigh, and Average}
+  We read the line from right to left:
+
+  \vspace{0.3em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item \hilite{Compare.} The number $\x_{i}^{\top}\s$ is large when the stored
+      example $\x_{i}$ looks like $\s$. In the demo, every stored image has length one.
+    \item \hilite{Weigh.} The softmax function turns the $n$ numbers into positive
+      weights that add up to one:
+      \[
+        w_{i}=\frac{e^{\beta\,\x_{i}^{\top}\s}}{\sum_{j=1}^{n}e^{\beta\,\x_{j}^{\top}\s}}
+        \qquad i=1,2,\dots,n
+      \]
+    \item \hilite{Average.} Multiply each stored example by its weight, and add the
+      results: $\s^{\prime}=\sum_{i=1}^{n}w_{i}\,\x_{i}$.
+  \end{enumerate}
+  \lecturesource{Can one line of linear algebra remember, draw, and write? The three bullets: Compare, Weigh, and Average.}
+\end{frame}
+
+\begin{frame}{One Number Controls the Average}
+  The number $\beta\ge0$ sets how much the closest examples count:
+
+  \vspace{0.8em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}
+    \begin{tabular}{@{}l@{\hspace{2.2em}}l@{\hspace{2.2em}}l@{}}
+      \textbf{\ink{Value}} & \textbf{\ink{Weights}} & \textbf{\ink{Average}}\\
+      \hline
+      $\beta=0$ & $w_{i}=1/n$ for every example & all of the examples equally\\
+      large $\beta$ & almost $1$ for the single closest example & almost only that example
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.8em}
+  Can the same line restore a damaged image, draw a digit, and help a computer write
+  like Shakespeare? We'll find out in the demo.
+  \lecturesource{Can one line of linear algebra remember, draw, and write? The paragraph on beta and the closing questions.}
+\end{frame}
+
+\begin{frame}{What Does a Model Learn From?}
+  A model learns from examples. The main question is what comes with each example:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Supervised learning}: the examples have labels. The model learns
+      to predict the label of a new example.
+    \item \hilite{Unsupervised learning}: the examples have no labels. The model
+      learns groups and other structure in the examples.
+    \item \hilite{Self-supervised learning}: the examples supply their own labels. The
+      model learns to predict one part of an example from the rest.
+  \end{itemize}
+  \lecturesource{What does a model learn from? The opening paragraph and the first three columns of the table.}
+\end{frame}
+
+\begin{frame}{Three Chemical Engineering Examples}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Supervised}: we have structural features of 1,055 chemicals, each labeled
+      as readily biodegradable or not. The model predicts the label of a new
+      chemical.
+    \item \hilite{Unsupervised}: we have sensor records of many fermentation batches.
+      The model finds groups of batches that behaved alike.
+    \item \hilite{Self-supervised}: we have the sensor record of a bioreactor run. The
+      model predicts the next hour from the hours before it.
+  \end{itemize}
+  \lecturesource{What does a model learn from? The last column of the table.}
+\end{frame}
+
+\begin{frame}{Why Does the Source of the Labels Matter?}
+  In supervised learning, a label often costs an experiment, or the time of an expert.
+  Self-supervised learning takes its labels from the data. We hide one part of the data,
+  and ask the model to fill in the hidden part.
+
+  \vspace{0.8em}
+  \textbf{\ink{Today's demo:}} The transformer read about one million characters of
+  Shakespeare's plays. It learned to predict the next character from the
+  characters before it.
+  \lecturesource{What does a model learn from? The two paragraphs after the table.}
+\end{frame}
+
+\begin{frame}{Where Are We Going?}
+  \centering
+  \includegraphics[width=\textwidth,height=0.64\paperheight,keepaspectratio]{assets/Fig-Course-Map.pdf}
+
+  \vspace{0.2em}
+  \raggedright
+  The course has four parts. The words Remember, Draw, and Write mark the weeks behind
+  each part of today's demo.
+  \lecturesource{Where are we going? The opening sentence, the course map, and its caption.
+    Figure: ../figs/Fig-Course-Map/Fig-Course-Map.pdf (light TikZ build). The week numbers are part of the course map.}
+\end{frame}
+
+\begin{frame}{The Four Parts of the Course}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item \hilite{Group and classify}: find groups in unlabeled data, and predict
+      classes.
+    \item \hilite{Remember and generate}: build networks that recall stored
+      examples, and then add noise to generate new samples.
+    \item \hilite{Embed and forecast}: turn words and images into short vectors, and
+      forecast a process over time.
+    \item \hilite{Write, predict, and plan}: train a transformer that writes text, and
+      plan the feed of a reactor with a learned model.
+  \end{enumerate}
+  \lecturesource{Where are we going? The four bullets after the course map.}
+\end{frame}
+
+\begin{frame}{How Does the Course Work?}
+  We meet four times a week, twice for a lecture and twice for a lab:
+
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Lectures, Monday and Wednesday}: each lecture has a notebook, with
+      links to examples that you can run on your laptop.
+    \item \hilite{Labs, Tuesday and Thursday}: you will work in pairs. Starting on
+      Thursday, you will predict a result, check one number, and explain the result to
+      your partner.
+  \end{itemize}
+
+  \vspace{0.6em}
+  There are no classes on February 15 and 16 (February break), or in the week of
+  March~29 (spring break).
+  \lecturesource{How does the course work? The lectures and labs bullets. Where are we going? The break dates.}
+\end{frame}
+
+\begin{frame}{Check-Ins and Course Materials}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Check-ins}: each lab ends with a check-in on Canvas. The TA writes
+      the session code on the board, and you submit the check-in during the lab.
+    \item \hilite{Materials}: each week's notebooks and data come in one ZIP file on
+      the \href{\repolink/releases}{Releases~page}. Extract the whole file, and open the
+      extracted folder in VS Code.
+  \end{itemize}
+
+  \vspace{0.6em}
+  \textbf{\ink{Before tomorrow's lab:}} Download the week 0 bundle from the
+  \href{\repolink/releases}{Releases page}, and follow the setup steps in its
+  \texttt{weeks/week-00/README.md} file. Bring your laptop.
+  \lecturesource{How does the course work? The check-ins and materials bullets, and the paragraph on tomorrow's lab.}
+\end{frame}
+
+\begin{frame}{Demo: Make Three Predictions}
+  Before we run the demo, make three predictions:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item \hilite{Remember.} We cover the bottom half of a stored image. Will the line
+      bring back the same image?
+    \item \hilite{Draw.} We start from pure static. When we turn $\beta$ up, will the
+      drawings become more original?
+    \item \hilite{Write.} A small transformer has learned only to predict the next
+      character. Will it write real words?
+  \end{enumerate}
+  \slidenote{Example:}{\href{\examplelink}{One equation that remembers, draws, and writes}}
+  \lecturesource{Demo: the three predictions and the example box.}
+\end{frame}
+
+\begin{frame}{What Did the Demo Show?}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item \hilite{Remember.} After ten passes at $\beta=200$, the line brought
+      back the same image 990 times out of 1,000. The other ten times, it brought back
+      another image of the same digit.
+    \item \hilite{Draw.} The drawings became less original. At $\beta=5$, each
+      drawing is a blurry average. At $\beta=40$, most drawings are near copies of
+      stored images.
+    \item \hilite{Write.} The trained transformer writes mostly real words, in
+      sentences that make little sense.
+  \end{enumerate}
+  \lecturesource{Companion example: Check in Task 1, What do we see? in Task 2, and After training in Task 3.}
+\end{frame}
+
+\begin{frame}{The Same Line inside a Transformer}
+  An attention layer of the transformer has several heads. Each head
+  makes two vectors for every character, a column of $\X$ and a column of $\mathbf Y$,
+  and one vector $\s$ for the last character. The head computes:
+  \[
+    \mathbf Y\,\softmax\left(\beta\,\X^{\top}\s\right)
+    \qquad\text{with}\qquad\beta=\frac{1}{\sqrt{8}}
+  \]
+
+  \vspace{0.2em}
+  This is our one line, with one change. The head compares $\s$ with the columns of
+  $\X$, but it averages the columns of another matrix, $\mathbf Y$.
+
+  \vspace{0.5em}
+  Training decides what the vectors hold. Each vector has eight entries, and the number
+  of entries sets $\beta$.
+  \lecturesource{Companion example: Look inside, in Task 3.}
+\end{frame}
+
+\begin{frame}{Summary}
+  We met one line of linear algebra, and saw what models learn from.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Attention.}} Attention is a weighted average of stored examples.
+      The number $\beta$ sets how much the closest examples count.
+    \item \textbf{\ink{Labels.}} Supervised learning needs a label from outside.
+      Self-supervised learning takes its labels from the data.
+    \item \textbf{\ink{The course.}} The drawings are averages or near copies of stored images.
+      Next, we build models that learn from data.
+  \end{itemize}
+
+  \vspace{0.4em}
+  Tomorrow, we'll set up your laptop, so that you can run the demo yourself.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}

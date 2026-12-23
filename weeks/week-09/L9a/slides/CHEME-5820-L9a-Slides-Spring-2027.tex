@@ -1,0 +1,405 @@
+% L9a lecture companion. Notebook hashes and coverage are recorded in README.md.
+% Style files and Cornell seal are copied unchanged from the CHEME 5800 Fall 2026
+% decks. The figure is converted from the lecture's SVG in ../figs by `make figures`.
+%
+% Notation follows the lecture: the vocabulary V with N_V words, token IDs k_j, the bag
+% of words vector x, the corpus D with N documents, the co-occurrence matrix M and the
+% window size m, the CBOW input x, hidden layer h with d_h nodes, scores u, weight
+% matrices W1 and W2, prediction y-hat, target y, loss L, and learning rate eta.
+% The lecture uses N for the number of documents and for the number of word and
+% context pairs. The deck writes N_pairs for the number of pairs.
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage{vnslides}
+\renewcommand{\vnlecturecode}{L9a}
+\newcommand{\repolink}{https://github.com/varnerlab/CHEME-5820-CourseRepository-Spring-2027/blob/main/weeks/week-09}
+\newcommand{\lecturelink}{\repolink/L9a/CHEME-5820-L9a-Lecture-BagOfWordsAndCBOW-Spring-2027.ipynb}
+\newcommand{\bowlink}{\repolink/L9a/CHEME-5820-L9a-Example-BagOfWords-Spring-2027.ipynb}
+\newcommand{\cbowlink}{\repolink/L9a/CHEME-5820-L9a-Example-CBOW-Spring-2027.ipynb}
+\newcommand{\sgdlink}{\repolink/L9a/CHEME-5820-L9a-Advanced-CBOWStochasticGradientDescent-Spring-2027.ipynb}
+\newcommand{\lecturesource}[1]{\note{[Sources]\par
+  \href{\lecturelink}{L9a lecture: Text Embeddings: From Word Counts to Learned Representations.}\par
+  #1\par[/Sources]}}
+\newcommand{\x}{\mathbf x}
+\newcommand{\h}{\mathbf h}
+\newcommand{\uu}{\mathbf u}
+\newcommand{\y}{\mathbf y}
+\newcommand{\yh}{\hat{\mathbf y}}
+\newcommand{\Wone}{\mathbf W_{1}}
+\newcommand{\Wtwo}{\mathbf W_{2}}
+\newcommand{\Vocab}{\mathcal V}
+\newcommand{\NV}{N_{\mathcal V}}
+\newcommand{\Loss}{\mathcal L}
+
+\title{\texorpdfstring{{\vnheavy L9a}: Text Embeddings}{L9a: Text Embeddings}}
+\subtitle{\texorpdfstring{Turn words into vectors: first count, then learn\\[3pt]CHEME 5820 Cornell University}{Turn words into vectors: first count, then learn; CHEME 5820 Cornell University}}
+\author{Copyright Jeffrey Varner 2027. All Rights Reserved}
+
+\begin{document}
+\special{pdf:minorversion 7}
+\vntitlepage
+
+\begin{frame}{Objectives for Today}
+  How can we turn words into vectors that a machine learning model can use?
+
+  \vspace{0.5em}
+  {\large\textbf{\ink{Today's concepts}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \hilite{Bag of words}: represent a document by its word counts, and identify what
+      the counts leave out.
+    \item \hilite{TF-IDF and PMI}: give more weight to distinctive words, and measure which
+      words appear together.
+    \item \hilite{Continuous bag of words (CBOW)}: train a network to predict a word from its
+      context, and use the learned weights as word vectors.
+  \end{itemize}
+  \slidenote{Lecture:}{\href{\lecturelink}{Text embeddings: from word counts to learned representations}}
+  \lecturesource{Introduction and three Learning Objectives.}
+\end{frame}
+
+\begin{frame}{Lecture and Examples}
+  \textbf{\ink{Lecture:}}
+  \href{\lecturelink}{Text embeddings: from word counts to learned representations}
+
+  Models need vectors of numbers, and language is made of symbols. A \hilite{text embedding}
+  converts text into vectors.
+
+  \vspace{1.0em}
+  \textbf{\ink{Example 1:}}
+  \href{\bowlink}{Bag of words, TF-IDF, and PMI}
+
+  We'll compute word counts, TF-IDF scores, and PMI values for six short sentences.
+
+  \vspace{1.0em}
+  \textbf{\ink{Example 2:}}
+  \href{\cbowlink}{Training a CBOW model}
+
+  We'll train a small network on the same six sentences, and compare the word vectors.
+  \lecturesource{Introduction and the Examples section.}
+\end{frame}
+
+\begin{frame}{Break the Text into Tokens}
+  A \hilite{token} is the unit of text that we work with. The \hilite{vocabulary} $\Vocab$ is
+  the set of possible tokens, and $\NV$ is its size.
+
+  \vspace{0.3em}
+  Here are three ways to tokenize \emph{My grandma makes the best apple pie.}
+
+  \vspace{0.5em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}l@{\hspace{1.6em}}l@{\hspace{1.6em}}l@{}}
+      \textbf{\ink{Tokens}} & \textbf{\ink{Example}} & \textbf{\ink{What to expect}}\\
+      \hline
+      Characters & 36 tokens here & small vocabulary, long sequences\\
+      Words & 8 tokens here & cannot represent a new word\\
+      Sub-words & pieces such as \emph{ing} & with single characters, can build any word
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.6em}
+  The spaces count as characters, and the period counts as a word token.
+  \lecturesource{Tokens and Vocabulary: the definition of the vocabulary and the three kinds of tokenization.}
+\end{frame}
+
+\begin{frame}{From Tokens to Numbers}
+  Each token in the vocabulary gets an index, called its \hilite{token ID}. A text with $n$
+  tokens becomes a sequence of IDs $k_{1},k_{2},\dots,k_{n}$.
+
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \textbf{\ink{Control tokens.}} Special tokens get their own IDs. The tokens
+      \texttt{bos} and \texttt{eos} mark the beginning and the end of a sequence. The
+      token \texttt{mask} hides a word.
+    \item \textbf{\ink{One-hot vectors.}} The vector for a token with the ID $k_{j}$ has a $1$ in
+      position $k_{j}$, and a $0$ in every other position.
+  \end{itemize}
+
+  \vspace{0.6em}
+  A one-hot vector says which token we have. It says nothing about the meaning.
+  \lecturesource{Tokens and Vocabulary: token IDs, control tokens, and one-hot vectors.}
+\end{frame}
+
+\begin{frame}{Bag of Words (BoW)}
+  The \hilite{bag of words} vector $\x\in\mathbb R^{\NV}$ represents a whole document. The
+  entry $x_{j}$ counts how many times word $j$ of the vocabulary appears.
+
+  \vspace{0.6em}
+  Take the document \emph{The grandma makes the pie}, in lowercase and without the period:
+
+  \vspace{0.6em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{@{}l@{\hspace{1.5em}}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{}}
+      \textbf{\ink{Word}} & apple & best & grandma & makes & my & pie & the\\
+      \hline
+      \textbf{\ink{Count}} & $0$ & $0$ & $1$ & $1$ & $0$ & $1$ & $2$
+    \end{tabular}
+  \end{center}
+
+  \vspace{0.7em}
+  The word \emph{the} appears twice. The vector does not keep the order of the words.
+  \lecturesource{Bag of Words (BoW): the definition and the example.}
+\end{frame}
+
+\begin{frame}{What Does Bag of Words Miss?}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \hilite{Size}: the vector has one entry for every word in the vocabulary, which can have more than
+      100,000 words. For a short document, most entries are zero.
+    \item \hilite{Order}: \emph{The dog bit the man} and \emph{The man bit the dog} have
+      the same vector, but different meanings.
+    \item \hilite{Meaning}: the one-hot vector of \emph{grandma} is orthogonal to the vector of
+      \emph{grandmother}, and also to the vector of \emph{truck}.
+  \end{itemize}
+
+  \vspace{0.7em}
+  Common words such as \emph{the} can also dominate the counts, but carry little information.
+  \lecturesource{Bag of Words (BoW): the three limitations and the closing paragraph.}
+\end{frame}
+
+\begin{frame}{TF-IDF: Weight the Counts}
+  \hilite{TF-IDF} scores a term $t$ in a document $d$. The corpus has $N$ documents:
+  \[
+    \text{TF-IDF}(t,d)=
+      \underbrace{\text{tf}(t,d)}_{\text{term frequency}}\cdot
+      \underbrace{\ln\left(\frac{N}{\text{number of documents with }t}\right)}_{\text{inverse document frequency}}
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{Term frequency.}} Count the term $t$ in the document $d$. We often
+      divide the count by the number of words in $d$.
+    \item \textbf{\ink{Inverse document frequency.}} This factor is large for a rare term,
+      and zero for a term that appears in every document.
+  \end{itemize}
+  \lecturesource{Term Frequency-Inverse Document Frequency (TF-IDF): the definition.}
+\end{frame}
+
+\begin{frame}{Reading a TF-IDF Score}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \textbf{\ink{Large score.}} Usually, the term is frequent in this document, and rare in the
+      other documents. The term is \hilite{distinctive}, and likely tells us about the topic.
+    \item \textbf{\ink{Small score.}} The term is rare in this document, or the term
+      appears in many documents. Words such as \emph{the} appear in nearly every document.
+  \end{itemize}
+
+  \vspace{0.8em}
+  TF-IDF does not tell us that \emph{machine} and \emph{learning} often appear together.
+  \lecturesource{Term Frequency-Inverse Document Frequency (TF-IDF): the interpretation. Pointwise Mutual Information (PMI): the first paragraph.}
+\end{frame}
+
+\begin{frame}{Count the Words That Appear Together}
+  Choose a window of $m$ words on each side of a word. The entry $M[w,c]$ of the
+  \hilite{co-occurrence matrix} counts how often the context word $c$ appears in the window
+  around a word $w$.
+
+  \vspace{0.5em}
+  Divide by the total number of pairs, $N_{\text{pairs}}=\sum_{w,c}M[w,c]$, to estimate the
+  probabilities:
+  \[
+    P(w,c)=\frac{M[w,c]}{N_{\text{pairs}}},\qquad
+    P(w)=\sum_{c}P(w,c),\qquad
+    P(c)=\sum_{w}P(w,c)
+  \]
+  In a random pair, $P(w)$ is the probability of the word $w$, and $P(c)$ is the probability of
+  the context word $c$.
+  \lecturesource{Pointwise Mutual Information (PMI): the co-occurrence matrix and the estimated probabilities.}
+\end{frame}
+
+\begin{frame}{Pointwise Mutual Information (PMI)}
+  PMI compares the probability of an observed pair with the probability that we would
+  expect if the two words were independent:
+  \[
+    \boxed{\;\text{PMI}(w,c)=\log_{2}\frac{P(w,c)}{P(w)\,P(c)}\;}
+  \]
+
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{\ink{Positive.}} The words appear together more often than expected.
+    \item \textbf{\ink{Near zero.}} The words appear together about as often as expected.
+    \item \textbf{\ink{Negative.}} The words appear together less often than expected.
+  \end{itemize}
+
+  \vspace{0.5em}
+  The positive PMI replaces negative values with zero:
+  $\text{PPMI}(w,c)=\max(\text{PMI}(w,c),0)$.
+  \lecturesource{Pointwise Mutual Information (PMI): the definition, the interpretation, and positive PMI.}
+\end{frame}
+
+\begin{frame}{Example 1: Six Short Sentences}
+  Compare the sentences \emph{Machine learning is fun.} and \emph{Machine learning is great.}
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.6em}
+    \item \textbf{\ink{Counts.}} The sentences share six of their seven tokens, with the period,
+      \texttt{bos}, and \texttt{eos}. The cosine of the angle between their vectors is $0.86$.
+    \item \textbf{\ink{TF-IDF.}} With a smoothed inverse document frequency, the similarity falls to
+      $0.30$. The shared tokens are common, and get small weights.
+    \item \textbf{\ink{PMI.}} Without \texttt{bos} and \texttt{eos}, the PMI of \emph{machine} and
+      \emph{learning} is $1.18$. They appear together about $2.3$ times as often as expected.
+  \end{enumerate}
+  \slidenote{Example:}{\href{\bowlink}{Bag of words, TF-IDF, and PMI}}
+  \lecturesource{The first example box. Companion example: Tasks 1, 2, and 3. The similarity uses the start and end tokens, as the example does.}
+\end{frame}
+
+\begin{frame}{From Counting to Learning}
+  \centering
+  \includegraphics[width=0.86\textwidth,height=0.60\paperheight,keepaspectratio]{assets/Fig-CBOW-Architecture.pdf}
+
+  \vspace{0.3em}
+  \raggedright
+  Count vectors are often long and mostly zero. The \hilite{continuous bag of words} (CBOW)
+  network learns a short vector, with $d_{h}$ entries, for each word.
+  \lecturesource{The last paragraph of Pointwise Mutual Information (PMI) and the figure. Figure: ../figs/Fig-CBOW-Architecture.svg.}
+\end{frame}
+
+\begin{frame}{Predict a Word from Its Context}
+  CBOW predicts the \hilite{target word} at position $t$ from the \hilite{context words}
+  around the target. With a window of size $m$, the context positions are:
+  \[
+    \mathcal C=\{t-m,\dots,t-1,\;t+1,\dots,t+m\}
+  \]
+  At the ends of a sentence, the window is shorter. We add the one-hot vectors
+  $\mathbf v_{w_{k}}$ of the context words $w_{k}$ to form the input $\x$ of the network:
+  \[
+    \x=\sum_{k\in\mathcal C}\mathbf v_{w_{k}}
+  \]
+  We can also use the average. The input ignores the order of the context words, as a
+  bag of words does.
+  \lecturesource{Continuous Bag of Words (CBOW): the definition and the input vector in Architecture.}
+\end{frame}
+
+\begin{frame}{The CBOW Forward Pass}
+  The hidden layer $\h$ has $d_{h}$ entries, usually far fewer than $\NV$. The matrices $\Wone$
+  and $\Wtwo$ hold the weights:
+  \begin{align*}
+    \h&=\Wone\,\x & &\Wone\in\mathbb R^{d_{h}\times\NV}\\[2pt]
+    \uu&=\Wtwo\,\h & &\Wtwo\in\mathbb R^{\NV\times d_{h}}\\[2pt]
+    \hat y_{i}&=\frac{e^{u_{i}}}{\sum_{j=1}^{\NV}e^{u_{j}}} & &i=1,\dots,\NV
+  \end{align*}
+  The vector $\uu$ holds one score for each word in the vocabulary. The softmax function
+  turns the scores into the probabilities $\hat y_{i}$ that word $i$ is the target.
+  \lecturesource{Continuous Bag of Words (CBOW): the four steps of the CBOW Model definition.}
+\end{frame}
+
+\begin{frame}{Why No Activation Function?}
+  The hidden layer $\h=\Wone\x$ is a linear map. There are two reasons:
+
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \hilite{Cost}: a linear layer is cheap to compute, even for a corpus with billions of words.
+    \item \hilite{Vector arithmetic}: a linear map preserves sums and differences. Trained
+      word vectors can show analogies such as:
+      \[
+        \text{vector(King)}-\text{vector(Man)}+\text{vector(Woman)}\approx\text{vector(Queen)}
+      \]
+  \end{itemize}
+
+  \vspace{0.2em}
+  Networks with nonlinear hidden layers can learn patterns that CBOW cannot.
+  \lecturesource{Continuous Bag of Words (CBOW): the Why no activation function box.}
+\end{frame}
+
+\begin{frame}{The Loss Rewards the Target Word}
+  The one-hot vector $\y$ marks the target word. The \hilite{cross-entropy loss} of a pair is:
+  \[
+    \Loss=-\sum_{i=1}^{\NV}y_{i}\ln\hat y_{i}=-\ln\hat y_{\text{target}}
+  \]
+  Only the target word has $y_{i}=1$, and one term remains.
+
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The loss is near zero when the target word has a probability near one.
+    \item The loss is large when the target word has a small probability.
+  \end{itemize}
+
+  \vspace{0.5em}
+  Minimizing the loss maximizes the likelihood of the target word, given its context.
+  \lecturesource{Training: the cross-entropy loss. The last form of the loss follows because the target vector is one-hot.}
+\end{frame}
+
+\begin{frame}{Train with Stochastic Gradient Descent}
+  \hilite{Stochastic gradient descent} (SGD) updates the weights after each training pair
+  $(\x,\y)$. Backpropagation computes the two gradients, and $\eta>0$ is the learning rate:
+  \[
+    \Wone\leftarrow\Wone-\eta\,\frac{\partial\Loss}{\partial\Wone},\qquad\qquad
+    \Wtwo\leftarrow\Wtwo-\eta\,\frac{\partial\Loss}{\partial\Wtwo}
+  \]
+
+  \vspace{0.2em}
+  Both gradients start from the prediction error $\yh-\y$.
+
+  \vspace{0.5em}
+  An \hilite{epoch} is one pass through all training pairs. We train for many epochs, and
+  track the average loss.
+  \slidenote{Advanced:}{\href{\sgdlink}{Stochastic gradient descent and the CBOW gradients}}
+  \lecturesource{Training: the stochastic gradient descent updates. The prediction error: the companion advanced notebook.}
+\end{frame}
+
+\begin{frame}{The Columns of $\mathbf W_{1}$ Are the Embeddings}
+  After training, we do not need the predictions. We keep the matrix $\Wone$:
+  \[
+    \Wone=\begin{pmatrix}\;\mathbf e_{1} & \mathbf e_{2} & \cdots & \mathbf e_{\NV}\;\end{pmatrix}
+    \in\mathbb R^{d_{h}\times\NV}
+  \]
+  The column $\mathbf e_{i}\in\mathbb R^{d_{h}}$ is the \hilite{embedding} of word $i$. To find the
+  embedding of a word, look up its column. The matrix $\Wone$ is called a
+  \hilite{lookup table}.
+
+  \vspace{0.6em}
+  A count vector is long, and often mostly zero. An embedding is short, with few zeros.
+  \lecturesource{Extracting the Embeddings: the definition of the word embeddings and the lookup table.}
+\end{frame}
+
+\begin{frame}{The Softmax Bottleneck}
+  The softmax function divides by a sum over the whole vocabulary:
+  \[
+    \hat y_{i}=\frac{e^{u_{i}}}{\underbrace{\textstyle\sum_{j=1}^{\NV}e^{u_{j}}}_{\text{one term for every word}}}
+  \]
+
+  \vspace{0.3em}
+  A large vocabulary can have about one million words. Then the sum has one million terms for
+  every training pair, and can become the bottleneck of the training.
+  \lecturesource{Extracting the Embeddings: the practical note on the softmax bottleneck.}
+\end{frame}
+
+\begin{frame}{Example 2: Train a Small CBOW Model}
+  We'll use the same six sentences, up to two context tokens on each side, and embeddings with
+  five entries:
+
+  \vspace{0.4em}
+  \begin{enumerate}\setlength{\itemsep}{0.5em}
+    \item Build $49$ training pairs, and train for $500$ epochs. The average loss falls from
+      about $3.4$ to about $1.5$.
+    \item Compare \emph{fun} and \emph{great}, which appear in similar contexts. In most runs,
+      the cosine similarity of their embeddings is above $0.7$.
+    \item Compare \emph{machine} and \emph{learning}, which appear side by side. The
+      similarity of their embeddings is much lower.
+  \end{enumerate}
+
+  \vspace{0.4em}
+  CBOW tends to give similar embeddings to words that appear in similar contexts.
+  \slidenote{Example:}{\href{\cbowlink}{Training a CBOW model}}
+  \lecturesource{The second example box. Companion example: Tasks 1, 2, and 3. The example sets no random seed; the values describe repeated runs with random initial weights.}
+\end{frame}
+
+\begin{frame}{Summary}
+  We can count words to build vectors, or learn the vectors by predicting words.
+
+  \vspace{0.4em}
+  {\large\textbf{\ink{Key takeaways}}}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{\ink{BoW and TF-IDF.}} BoW counts the words in a document. TF-IDF gives more
+      weight to words that are distinctive for a document.
+    \item \textbf{\ink{PMI.}} PMI compares how often two words appear together with how
+      often we would expect, if the words were independent.
+    \item \textbf{\ink{CBOW.}} A network with one linear hidden layer predicts a word from its
+      context. The columns of $\Wone$ are the word embeddings.
+  \end{itemize}
+
+  \vspace{0.4em}
+  More advanced embeddings build on these ideas.
+  \lecturesource{Summary: the three key takeaways and the closing sentence.}
+\end{frame}
+
+\end{document}
